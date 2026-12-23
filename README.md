@@ -1,0 +1,32 @@
+# Singularity
+
+Survivors-like 2D top-down post-apo cyber. Fondation jouable (Slice 0, greybox).
+
+## Documentation
+
+- [GDD.md](./GDD.md) — vision, boucle, progression persistante, hors-scope
+- [AGENTS.md](./AGENTS.md) — stack, architecture, conventions, commandes
+- [ROADMAP.md](./ROADMAP.md) — jalons en petites PR jouables
+
+## Lancer le jeu
+
+```bash
+npm install
+npm run dev
+```
+
+Ouvrir l’URL affichée par Vite (par défaut `http://127.0.0.1:5173`).
+
+## Contrôles
+
+- Déplacement : **WASD**, **ZQSD** (AZERTY) ou **flèches**
+- Level-up : clic sur une upgrade, ou touches **1 / 2 / 3**
+- Relancer : bouton **Rejouer** sur l’écran Game Over
+
+## Qualité
+
+```bash
+npm run typecheck
+npm test
+npm run build
+```
