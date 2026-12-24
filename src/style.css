@@ -271,33 +271,6 @@ button.primary:hover,
   color: var(--cyan);
 }
 
-.upgrade-card.weapon-pulse {
-  border-color: rgba(255, 193, 74, 0.95);
-  background: rgba(255, 193, 74, 0.12);
-}
-
-.upgrade-card.weapon-pulse strong {
-  color: var(--amber);
-}
-
-.upgrade-card.weapon-teslaArc {
-  border-color: rgba(106, 240, 255, 0.95);
-  background: rgba(106, 240, 255, 0.12);
-}
-
-.upgrade-card.weapon-teslaArc strong {
-  color: var(--cyan);
-}
-
-.upgrade-card.weapon-orbitalDrones {
-  border-color: rgba(212, 107, 255, 0.95);
-  background: rgba(212, 107, 255, 0.12);
-}
-
-.upgrade-card.weapon-orbitalDrones strong {
-  color: #d46bff;
-}
-
 .upgrade-card.rarity-ordinary {
   border-color: var(--rarity-ordinary);
 }

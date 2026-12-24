@@ -32,6 +32,23 @@ function teslaOf(game: GameState) {
   return weapon;
 }
 
+function signatureOf(choice: LevelUpChoice): string {
+  const effects = [...choice.effects]
+    .map((effect) => `${effect.stat}:${effect.amount}:${effect.mode}`)
+    .sort()
+    .join(",");
+  return `${choice.kind}|${choice.pieceId}|${effects}`;
+}
+
+function assertNoTriple(choices: Array<LevelUpChoice>): void {
+  const counts = new Map<string, number>();
+  for (const choice of choices) {
+    const key = signatureOf(choice);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  expect([...counts.values()].every((count) => count <= 2)).toBe(true);
+}
+
 describe("raretés d'upgrade", () => {
   it("nomme les 5 raretés et fixe 1/1/2/2/3 stats distinctes", () => {
     expect(RARITY_ORDER.map((id) => RARITIES[id].name)).toEqual([
@@ -146,6 +163,71 @@ describe("tirage de level-up", () => {
     expect(
       game.pendingUpgrades.every((choice) => game.weapons.some((weapon) => weapon.id === choice.pieceId)),
     ).toBe(true);
+  });
+
+  it("n'offre jamais 3 cartes identiques dans un même tirage", () => {
+    for (let seed = 1; seed <= 240; seed += 1) {
+      const solo = createGame({ seed, autoSpawn: false });
+      openLevelUp(solo);
+      expect(solo.pendingUpgrades).toHaveLength(3);
+      assertNoTriple(solo.pendingUpgrades);
+
+      const duo = createGame({ seed: seed + 1000, autoSpawn: false });
+      duo.status = "levelup";
+      duo.pendingLevelUps = 1;
+      duo.pendingUpgrades = [
+        {
+          id: "equip-teslaArc",
+          kind: "weapon",
+          name: "Arc Tesla",
+          description: "",
+          pieceKind: "weapon",
+          pieceId: "teslaArc",
+          rarity: "none",
+          fromLevel: 0,
+          toLevel: 1,
+          effects: [],
+        },
+      ];
+      expect(applyUpgrade(duo, "equip-teslaArc")).toBe(true);
+      duo.pendingLevelUps = 1;
+      duo.status = "playing";
+      openLevelUp(duo);
+      expect(duo.pendingUpgrades).toHaveLength(3);
+      assertNoTriple(duo.pendingUpgrades);
+    }
+
+    const forced = createGame({ seed: 77, autoSpawn: false });
+    forced.status = "levelup";
+    forced.pendingLevelUps = 1;
+    forced.pendingUpgrades = [
+      {
+        id: "equip-orbitalDrones",
+        kind: "weapon",
+        name: "Drones Orbitaux",
+        description: "",
+        pieceKind: "weapon",
+        pieceId: "orbitalDrones",
+        rarity: "none",
+        fromLevel: 0,
+        toLevel: 1,
+        effects: [],
+      },
+    ];
+    expect(applyUpgrade(forced, "equip-orbitalDrones")).toBe(true);
+    forced.rng.next = () => 0;
+    forced.pendingLevelUps = 1;
+    forced.status = "playing";
+    openLevelUp(forced);
+    expect(forced.pendingUpgrades).toHaveLength(3);
+    assertNoTriple(forced.pendingUpgrades);
+    const firstForced = forced.pendingUpgrades[0];
+    expect(firstForced).toBeDefined();
+    if (firstForced) {
+      expect(forced.pendingUpgrades.filter((choice) => signatureOf(choice) === signatureOf(firstForced)).length).toBeLessThanOrEqual(
+        2,
+      );
+    }
   });
 });
 

@@ -20,11 +20,10 @@ Ouvrir l’URL affichée par Vite (par défaut `http://127.0.0.1:5173`).
 
 ## Contrôles
 
-- Arme de départ : clic sur une carte, ou touches **1 / 2 / 3**
 - Déplacement : **WASD**, **ZQSD** (AZERTY) ou **flèches**
 - Dash : **Shift-gauche** (direction du mouvement, courte invincibilité)
 - Level-up : clic sur une upgrade, ou touches **1 / 2 / 3**
-- Relancer : bouton **Rejouer** (même arme) ou **Changer d’arme** sur l’écran Game Over
+- Relancer : bouton **Rejouer** sur l’écran Game Over
 
 ## Qualité
 

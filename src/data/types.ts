@@ -33,6 +33,7 @@ export interface WeaponDef {
   rotationSpeed: number;
   droneRadius: number;
   hitCooldownMs: number;
+  knockback: number;
 }
 
 export interface EnemyDef {

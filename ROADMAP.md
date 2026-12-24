@@ -10,11 +10,11 @@ Vocabulaire : uniquement les termes de Singularity. Les défis passent par des *
 
 ## Slice 0 — Core loop
 
-### PR #5 — 3ᵉ famille d’arme + sélection avant run
+### PR #5 — 3ᵉ famille d’arme
 
-- 3ᵉ arme data-driven
-- Écran de sélection d’arme avant la run
-- Toujours 2 armes max équipées en run
+- 3ᵉ arme data-driven : **Drones Orbitaux**
+- Le premier châssis démarre toujours avec **Impulsion**
+- Toujours 2 armes max équipées en run ; la 2ᵉ se débloque au level-up
 
 ### PR #6 — 2ᵉ type de mob lisible
 

@@ -90,6 +90,7 @@ function createWeaponRuntime(def: WeaponDef): WeaponRuntime {
     rotationSpeed: def.rotationSpeed,
     droneRadius: def.droneRadius,
     hitCooldownMs: def.hitCooldownMs,
+    knockback: def.knockback,
     orbitAngle: 0,
     hitCooldowns: [],
     color: def.color,
@@ -504,6 +505,30 @@ function orbitHitOnCooldown(weapon: WeaponRuntime, droneIndex: number, enemyId: 
   );
 }
 
+function applyOrbitKnockback(
+  state: GameState,
+  enemy: EnemyState,
+  droneX: number,
+  droneY: number,
+  amount: number,
+): void {
+  if (amount <= 0 || enemy.hp <= 0) {
+    return;
+  }
+
+  let dir = normalize(enemy.x - state.player.x, enemy.y - state.player.y);
+  if (dir.x === 0 && dir.y === 0) {
+    dir = normalize(enemy.x - droneX, enemy.y - droneY);
+  }
+  if (dir.x === 0 && dir.y === 0) {
+    dir = { x: 1, y: 0 };
+  }
+
+  enemy.x += dir.x * amount;
+  enemy.y += dir.y * amount;
+  clampEntityToArena(enemy);
+}
+
 function updateOrbitWeapons(state: GameState, dt: number): void {
   const dtMs = dt * 1000;
   for (const weapon of state.weapons) {
@@ -561,6 +586,7 @@ function updateOrbitWeapons(state: GameState, dt: number): void {
 
         enemy.hp -= weapon.damage;
         enemy.hitFlashMs = HIT_FLASH_MS;
+        applyOrbitKnockback(state, enemy, hitX, hitY, weapon.knockback);
         addFx(state, hitX, hitY, "hit", 8, 120);
         weapon.hitCooldowns.push({
           droneIndex,

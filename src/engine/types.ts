@@ -64,6 +64,7 @@ export interface WeaponRuntime {
   rotationSpeed: number;
   droneRadius: number;
   hitCooldownMs: number;
+  knockback: number;
   orbitAngle: number;
   hitCooldowns: Array<OrbitHitCooldown>;
   color: number;

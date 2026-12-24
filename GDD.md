@@ -45,15 +45,14 @@ Slice 0 actuelle : la run se termine encore à la mort du châssis. Le timer 10:
 
 ## Boucle de run (Slice 0 jouable)
 
-1. Choisir l’arme de départ parmi **Impulsion**, **Arc Tesla** et **Drones Orbitaux** (clic ou **1 / 2 / 3**).
-2. Entrer dans une arène. Le châssis se déplace ; les armes agissent toutes seules.
-3. Des vagues de machines spawnent et poursuivent le joueur.
-4. Les ennemis tués droppent des **gemmes d’XP** et, rarement, une **Nanoréparation** au sol.
-5. Au level-up, le jeu se met en pause et propose 3 choix liés aux armes équipées (ou une nouvelle arme si un slot est libre).
-6. La run se termine à la mort du châssis (Game Over). Rejouer relance avec la même arme ; **Changer d’arme** rouvre la sélection.
-7. Les stats de run alimentent la sauvegarde persistante.
+1. Entrer dans une arène. Le premier châssis démarre toujours avec **Impulsion** (**1 châssis = 1 arme de départ**). Le châssis se déplace ; les armes agissent toutes seules.
+2. Des vagues de machines spawnent et poursuivent le joueur.
+3. Les ennemis tués droppent des **gemmes d’XP** et, rarement, une **Nanoréparation** au sol.
+4. Au level-up, le jeu se met en pause et propose 3 choix liés aux armes équipées (ou une nouvelle arme si un slot est libre).
+5. La run se termine à la mort du châssis (Game Over). Rejouer relance avec Impulsion.
+6. Les stats de run alimentent la sauvegarde persistante.
 
-Contrôles : WASD, flèches, et ZQSD (AZERTY). Avant la run et au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement
+Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement
 
 ## Structure de build en run
 
@@ -90,7 +89,7 @@ Environ **10 Objets Uniques** late-game : conditions absurdes, effets déjantés
 
 Les 3 choix portent uniquement sur le build équipé : une **nouvelle arme** tant qu’un slot est libre, ou un upgrade d’une arme déjà possédée. Chaque arme a ses propres stats et son niveau de run. Les modules suivront le même modèle.
 
-Une carte d’arme tire une rareté, puis `N` stats distinctes dans le pool de cette rareté.
+Une carte d’arme tire une rareté, puis `N` stats distinctes dans le pool de cette rareté. Un même tirage peut contenir au plus **2 cartes identiques** (même arme et même combinaison d’effets) ; jamais 3.
 
 #### Impulsion
 
@@ -116,7 +115,7 @@ Une carte d’arme tire une rareté, puis `N` stats distinctes dans le pool de c
 
 #### Drones Orbitaux
 
-3ᵉ famille d’arme. **2 drones** de base orbitent autour du châssis. Chaque drone inflige des dégâts **au contact**, avec un court cooldown par ennemi. Les ennemis peuvent se faufiler **entre** les drones : le cercle d’orbite n’est pas une barrière.
+3ᵉ famille d’arme. **2 drones** de base orbitent autour du châssis. Chaque drone inflige des dégâts **au contact**, avec un court cooldown par ennemi et un **léger recul** radial. Les ennemis peuvent se faufiler **entre** les drones : le cercle d’orbite n’est pas une barrière.
 
 | Rareté | Pool |
 | --- | --- |

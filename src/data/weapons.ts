@@ -8,6 +8,7 @@ const NO_ORBIT = {
   rotationSpeed: 0,
   droneRadius: 0,
   hitCooldownMs: 0,
+  knockback: 0,
 } as const;
 
 export const WEAPONS: Record<string, WeaponDef> = {
@@ -71,6 +72,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
     rotationSpeed: 3.4,
     droneRadius: 13,
     hitCooldownMs: 140,
+    knockback: 11,
   },
 };
 

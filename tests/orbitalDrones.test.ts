@@ -82,6 +82,7 @@ describe("Drones Orbitaux", () => {
     const game = createGame({ seed: 43, autoSpawn: false, weaponId: "orbitalDrones" });
     const weapon = dronesOf(game);
     weapon.rotationSpeed = 0;
+    weapon.knockback = 0;
     const drone = orbitDronePosition(0, 0, weapon.orbitRadius, 0, 0, weapon.droneCount);
     const enemy = spawnEnemy(game, "scrapDrone", drone.x, drone.y);
     enemy.moveSpeed = 0;
@@ -124,6 +125,7 @@ describe("Drones Orbitaux", () => {
     const game = createGame({ seed: 51, autoSpawn: false, weaponId: "orbitalDrones" });
     const weapon = dronesOf(game);
     weapon.rotationSpeed = 0;
+    weapon.knockback = 0;
     const drone = orbitDronePosition(0, 0, weapon.orbitRadius, 0, 0, weapon.droneCount);
     const enemy = spawnEnemy(game, "scrapDrone", drone.x, drone.y);
     enemy.moveSpeed = 0;
@@ -135,6 +137,27 @@ describe("Drones Orbitaux", () => {
     }
 
     expect(game.kills).toBe(1);
+  });
+
+  it("repousse légèrement l'ennemi touché par un drone", () => {
+    const game = createGame({ seed: 52, autoSpawn: false, weaponId: "orbitalDrones" });
+    const weapon = dronesOf(game);
+    weapon.rotationSpeed = 0;
+    expect(weapon.knockback).toBeGreaterThan(0);
+    const drone = orbitDronePosition(0, 0, weapon.orbitRadius, 0, 0, weapon.droneCount);
+    const enemy = spawnEnemy(game, "scrapDrone", drone.x, drone.y);
+    enemy.moveSpeed = 0;
+    enemy.hp = 80;
+    enemy.maxHp = 80;
+    const before = Math.hypot(enemy.x - game.player.x, enemy.y - game.player.y);
+
+    stepGame(game, idle(), FIXED_DT);
+
+    const after = Math.hypot(enemy.x - game.player.x, enemy.y - game.player.y);
+    expect(enemy.hp).toBe(80 - weapon.damage);
+    expect(after).toBeGreaterThan(before);
+    expect(after - before).toBeGreaterThan(4);
+    expect(after - before).toBeLessThan(20);
   });
 
   it("laisse un ennemi se faufiler entre les drones sans former de barrière", () => {
