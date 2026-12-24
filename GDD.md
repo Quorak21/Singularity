@@ -104,7 +104,7 @@ Environ **10 Objets Uniques** late-game : conditions absurdes, effets déjantés
 
 ### Level-up en run
 
-Les 3 choix portent uniquement sur le build équipé : une **nouvelle arme** tant qu’un slot est libre, ou un upgrade d’une arme déjà possédée. Chaque arme a ses propres stats et son niveau de run. Les modules suivront le même modèle.
+Les 3 choix portent uniquement sur le build équipé : **au moins 1 nouvelle arme** tant qu’un slot est libre et qu’il reste une arme non équipée, puis chaque autre carte tire soit une autre nouvelle arme encore disponible (sans doublon), soit un upgrade d’une arme déjà possédée. L’ordre des 3 cartes est mélangé. Chaque arme a ses propres stats et son niveau de run. Les modules suivront le même modèle.
 
 Une carte d’arme tire une rareté, puis `N` stats distinctes dans le pool de cette rareté. Un même tirage peut contenir au plus **2 cartes identiques** (même arme et même combinaison d’effets) ; jamais 3.
 
