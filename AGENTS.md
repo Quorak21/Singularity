@@ -2,6 +2,8 @@
 
 Guide pour les agents et contributeurs. Lire aussi `GDD.md`.
 
+Dans toute la documentation, décrire les mécaniques avec le vocabulaire de Singularity uniquement. Aucune référence ni comparaison à d’autres jeux.
+
 ## Stack
 
 - **TypeScript** strict
@@ -68,3 +70,4 @@ npm test
 - `schemaVersion: 1` dès la Slice 0
 - Stats déjà persistées : runs, kills, meilleur temps
 - Emplacements déjà prévus : XP d’armes, Overclock, XP de châssis, paliers, bonus partagés
+- Cap de maîtrise documenté : niveau **100** pour armes et châssis

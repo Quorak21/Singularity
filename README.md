@@ -1,6 +1,6 @@
 # Singularity
 
-Survivors-like 2D top-down post-apo cyber. Fondation jouable (Slice 0, greybox).
+Jeu d’action 2D top-down à vagues, post-apo cyber. Fondation jouable (Slice 0, greybox).
 
 ## Documentation
 

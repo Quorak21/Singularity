@@ -4,9 +4,11 @@ Document de référence. Court, actionnable, à faire évoluer avec les slices j
 
 Les décisions ci-dessous sont **validées**. Les jalons futurs (Scraps, coffres, Crédits, mini-boss, events, perks / Joker, tours, obstacles, skills 1-2-3, ateliers, casier, compagnon, défis, raretés, onglet Tâches) sont **documentés ici** et découpés dans `ROADMAP.md`. Ils ne sont pas encore implémentés.
 
+Règle de vocabulaire : chaque mécanique se décrit avec les termes de **Singularity**, sans référence à d’autres jeux.
+
 ## Vision
 
-**Singularity** est un survivors-like 2D top-down, fluide à 60 FPS même avec des centaines d’ennemis.
+**Singularity** est un jeu d’action 2D top-down à vagues, fluide à 60 FPS même avec des centaines d’ennemis.
 
 Univers post-apocalyptique cyber : robots, IA, Singularité. Arènes sombres et industrielles, néons lisibles, châssis, drones, lasers, arcs électriques.
 
@@ -14,26 +16,34 @@ Le joueur incarne un châssis autonome. Les armes tirent toutes seules. Le skill
 
 Cible : jouable en 1 clic dans le navigateur à chaque PR, puis empaquetable pour Steam (Electron ou Tauri + `steamworks.js`, sauvegarde JSON prête pour Steam Cloud).
 
+## Campagne, intro et biomes (hors code, post-core loop)
+
+Hors implémentation actuelle. À traiter après la core loop :
+
+- **Intro légère en cases de BD** : campagne, IA compagnon qui sert de tuto, Singularité terminée, armoire à châssis.
+- **Arc de biomes** : village de campagne → désert → usine → base du boss ultime.
+
 ## Rythme et format d’une run (20 min max)
 
-Une run dure **20 minutes maximum**.
+Une run dure **20 minutes maximum**. Tout ce qui est looté en run (**Crédits**, **XP persistante**, **mods**) est **définitivement acquis**, même en cas de mort.
 
 | Temps | Contenu |
 | --- | --- |
-| **0:00 → 10:00** | Vagues de mobs + événements aléatoires. **Aucun Crédit lootable avant 10:00.** |
-| **10:00** | **Mini-boss du palier** (taux de drop de Crédits ~50 %). Une fois tué, un **portail d’extraction** s’ouvre. |
-| **20:00** | **Gros Boss** de fin de run. |
+| **0:00 → 10:00** | Vagues de mobs, élites périodiques, événements aléatoires. |
+| **10:00** | **Mini-boss du palier**. S’il n’est pas tué, il **reste sur la map**. |
+| **20:00** | **Gros Boss** de fin de run. Si le mini-boss vit encore : **Mini-boss + Gros Boss** en même temps. |
 
-### Extraction à 10:00
+### Pacing des vagues par palier
 
-Après la mort du mini-boss, le joueur choisit :
+- La **densité de spawn** augmente avec le temps.
+- Toutes les **5 min** (0:00, 5:00, 10:00, 15:00), un **nouveau type de mob plus fort** apparaît et **remplace progressivement** le précédent.
+- Pour l’instant : **4 types de mobs par palier**.
 
-1. **Sortir** par le portail et **sécuriser** Crédits et mods lootés.
-2. **Continuer** vers 20:00, en **risquant de tout perdre** en cas de mort — sauf l’**XP persistante**, toujours conservée.
+### Élites
 
-Si le mini-boss n’est **pas tué avant 20:00**, il **reste sur la map**. Le joueur affronte alors **Mini-boss + Gros Boss** en même temps.
+Versions **plus grosses et plus fortes** des mobs classiques de la vague en cours. Elles apparaissent **périodiquement** en run et dans les défis.
 
-Slice 0 actuelle : la run se termine encore à la mort du châssis. Le timer 10:00 / 20:00, les boss et le portail arrivent dans les jalons suivants.
+Slice 0 actuelle : la run se termine encore à la mort du châssis. Le timer 10:00 / 20:00, les boss, les élites et le pacing à 4 types arrivent dans les jalons suivants.
 
 ## Boucle de run (Slice 0 jouable)
 
@@ -62,21 +72,28 @@ Environ **10 Objets Uniques** late-game : conditions absurdes, effets déjantés
 
 ## Économie (2 monnaies + XP persistante)
 
+Tout loot de run (Crédits, XP persistante, mods) reste acquis à la mort.
+
 ### XP persistante
 
-Maîtrise d’armes et de châssis, conservée entre les runs. Toujours gardée même en cas de mort après 10:00.
+Maîtrise d’armes et de châssis, conservée entre les runs.
+
+**Niveau max fixe = 100** pour les armes et les châssis. Progression calibrée ni trop rapide ni trop longue.
+
+**1 stat permanente tous les 10 niveaux** : 10, 20, …, 100.
 
 **Armes**
 
 - Chaque arme conserve son XP entre les runs.
-- Toutes les armes partagent un **niveau max fixe** (cap commun). Atteindre ce cap débloque les **bonus partagés** de l’arme sur tout le compte.
-- Ensuite s’ouvre l’**Overclock** infini : **+1 % dégâts par niveau**, sans plafond.
+- Cap commun **100**. Les stats permanentes (tous les 10 niveaux) sont des **bonus partagés** de l’arme sur tout le compte.
+- Au niveau 100 s’ouvre l’**Overclock** infini : **+1 % dégâts par niveau**, sans plafond.
 - **Paliers visuels néon** aux caps ronds (Overclock).
 
 **Châssis**
 
-- Chaque châssis gagne de l’XP persistante : **stats de base** + **bonus partagés** sur le compte.
-- Au **niveau max**, son **skill signature** devient utilisable par **tous les autres châssis**.
+- Chaque châssis gagne de l’XP persistante jusqu’au cap **100**.
+- **1 stat permanente tous les 10 niveaux** : stats de base + bonus partagés sur le compte.
+- Au **niveau 100**, son **skill signature** devient utilisable par **tous les autres châssis**.
 
 **Dégressivité par palier**
 
@@ -90,14 +107,19 @@ Objectif : pousser le joueur vers le palier le plus haut qu’il peut tenir, san
 
 ### Scraps (temporaires en run)
 
-Droppés par les ennemis et les mini-boss. Servent à ouvrir des **coffres à la Megabonk**, au coût croissant. Les coffres donnent des **objets**. Les Scraps ne persistent pas hors run.
+Droppés par les ennemis et les mini-boss. Servent à ouvrir des **coffres à Scraps** de Singularity, au coût croissant. Les coffres donnent des **objets**. Les Scraps ne persistent pas hors run.
 
 ### Crédits (persistants hors-run)
 
-Lootés **à partir de 10:00**, notamment sur les mini-boss (~50 %). Servent à :
+Toujours acquis, même en cas de mort. Servent à :
 
-- acheter les nouvelles armes / modules / objets débloqués via l’**onglet Tâches** ;
+- acheter les nouvelles armes / modules / objets dont les conditions de déblocage sont remplies ;
 - les **gros achats méta**.
+
+**Drops**
+
+- **Élites** : ~**30 %** de chance de lâcher **1 Crédit** (à affiner avec l’équilibrage).
+- **Mini-boss (10:00)** et **Gros Boss (20:00)** : **1 Crédit garanti** chacun au **premier kill** d’un palier, puis **taux standard** ensuite (évite le farm des bas paliers).
 
 ## Formules mathématiques de référence
 
@@ -121,13 +143,17 @@ Repères : L1 → 10, L5 → 70, L10 → 227, L20 → 811.
 
 `roundTo5` arrondit au multiple de 5 le plus proche.
 
-### XP persistante armes
+### XP persistante armes et châssis (cap 100)
+
+Même courbe de référence pour armes et châssis, calibrée pour un cap à **100** (ni trop rapide, ni trop longue). \(L\) = niveau actuel, avant Overclock.
 
 \[
-\mathrm{XP_{arme}}(L) = \lfloor 200 \cdot L^{1.6} \rfloor
+\mathrm{XP_{maîtrise}}(L) = \lfloor 80 \cdot L^{1.5} \rfloor
 \]
 
-Overclock (k = niveau d’Overclock) :
+Repères : L1 → 80, L10 → 2 529, L50 → 28 284, L99 → 78 803. Cumul pour atteindre 100 ≈ 3,16 M XP de maîtrise (à affiner en playtest).
+
+Overclock (k = niveau d’Overclock), armes uniquement, après le cap 100 :
 
 \[
 \mathrm{XP_{overclock}}(k) = \lfloor 1000 \cdot 1.15^k \rfloor
@@ -170,11 +196,11 @@ Pendant la run, aléatoirement :
 - **Panne des lasers**
 - **Gravité changeante**
 
-## Map vivante, tours et coffres de défi
+## Map vivante, tours radio et Terminaux de défi
 
 - Map post-apo avec **obstacles** utilisables pour kiter / se sauver. Ils **gênent aussi** le joueur.
 - **Tours radio** : rester vivant **proche de la tour** pendant sa charge pour gagner un objet aléatoire de la pool.
-- **terminaux de défi** (récompense = objet) :
+- **Terminaux de défi** (récompense = objet) — distincts des coffres à Scraps :
   - horde marquée à éliminer ;
   - 0 dégât reçu pendant 30–60 s ;
   - ne pas dasher pendant 30–60 s ;
@@ -185,7 +211,7 @@ Pendant la run, aléatoirement :
 
 ### Skills actifs
 
-Équipables sur **1-2-3**. Achat méta pour les préparer / upgrader. Le skill signature d’un châssis est débloqué pour tous au niveau max de ce châssis.
+Équipables sur **1-2-3**. Achat méta pour les préparer / upgrader. Le skill signature d’un châssis est débloqué pour tous au niveau 100 de ce châssis.
 
 ### 4 gros achats méta
 
@@ -198,18 +224,21 @@ Chacun a des upgrades internes (ex. slots / capacité) :
 
 ### Onglet Tâches / Quêtes guidé
 
-Affiche toujours les **3 prochains déblocages atteignables** (Arme / Module / Objet `???`) avec barre / compteur de progression.
+**Guide visuel uniquement**, jamais un verrou. Affiche les **3 objectifs atteignables** (Arme / Module / Objet `???`) avec barre / compteur de progression.
+
+Toutes les conditions de déblocage sont suivies **en arrière-plan en permanence**. Une arme, un module ou un objet se débloque dès que ses conditions sont remplies, **même s’il n’est pas affiché** dans les 3 tâches.
 
 ## Progression persistante (cœur du jeu)
 
 ### En run (Slice 0)
 
-Boucle survivors-like : XP de run → level-up → choix parmi 3 upgrades temporaires (dégâts, cadence, vitesse, PV, collecte, multi-tir). Le soin vient de la **Nanoréparation au sol**, pas du tirage de level-up.
+Boucle de run : XP de run → level-up → choix parmi 3 upgrades temporaires (dégâts, cadence, vitesse, PV, collecte, multi-tir). Le soin vient de la **Nanoréparation au sol**.
 
 ### Paliers de difficulté
 
 - Les paliers se débloquent dans l’ordre. Passer au palier supérieur demande du skill, de la chance, ou du farm de maîtrises.
 - Mini-boss de palier à 10:00, Gros Boss à 20:00 (voir rythme de run).
+- 4 types de mobs par palier, rotation toutes les 5 min.
 
 ## Direction visuelle
 
@@ -228,16 +257,18 @@ Boucle survivors-like : XP de run → level-up → choix parmi 3 upgrades tempor
 - Lasers, arcs électriques, impacts lisibles même en swarm.
 - Paliers visuels néon d’Overclock aux caps ronds.
 - UI d’atelier / hangar pour la meta (armes, châssis, paliers, tâches).
+- Biomes cibles : village de campagne, désert, usine, base du boss ultime.
 
 ## Hors-scope v1
 
 - Multijoueur, coop, classements en ligne.
 - Éditeur de niveaux, campagnes narratives longues, cinématiques.
 - Craft complexe, inventaire à grilles.
-- Plus de 3 armes / 3 châssis / 3 familles d’ennemis avant que la meta persistante soit solide.
+- Plus de 3 armes / 3 châssis avant que la meta persistante soit solide. Côté mobs : 4 types par palier.
 - Audio final, localisation multi-langue, succès Steam, boutique.
 - Pathfinding avancé, physique ragdoll, 3D.
 - Compte cloud hors structure de save déjà versionnée pour Steam Cloud.
 - Housing (hangar / atelier cyber comme gold sink)
+- Intro BD, tuto IA compagnon, arc de biomes : hors code, après la core loop.
 
-La v1 vise : une run survivors-like solide jusqu’à 20 min, 3 armes avec XP persistante + Overclock, 3 châssis avec bonus partagés, plusieurs paliers avec XP dégressive, économie Scraps / Crédits, build Armes / Modules / Objets, save locale migrable.
+La v1 vise : une run solide jusqu’à 20 min, 3 armes avec XP persistante + Overclock, 3 châssis avec bonus partagés, plusieurs paliers avec XP dégressive, économie Scraps / Crédits, build Armes / Modules / Objets, save locale migrable.

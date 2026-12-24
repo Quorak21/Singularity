@@ -6,6 +6,8 @@ Les systèmes listés après la PR #2 sont **documentés** dans `GDD.md`. Ils ne
 
 Ordre : **Slice 0** (core loop) → **Slice 1** (map / coffres / boss / events) → **Slice 2** (méta / tâches / ateliers / casier) → **Slice 3** (skills / uniques / compagnon).
 
+Vocabulaire : uniquement les termes de Singularity. Les défis passent par des **Terminaux de défi**. Tout loot de run reste acquis.
+
 ## Slice 0 — Core loop
 
 ### PR #1 — Fondation + docs ✅
@@ -22,248 +24,269 @@ Ordre : **Slice 0** (core loop) → **Slice 1** (map / coffres / boss / events) 
 - Courbe d’XP de run quadratique : `floor(10 + 8*(L-1) + 1.8*(L-1)^2)`
 - Nanoréparation en loot aléatoire au sol (plus un upgrade de level-up)
 
-### PR #3 — 2ᵉ arme en run (plafond 2)
+### PR #3 — Dash
+
+- Shift-gauche : dash dans la direction du mouvement
+- Feedback greybox lisible, cooldown court
+
+### PR #4 — 2ᵉ arme en run (plafond 2)
 
 - 2 armes data-driven, tir auto
 - Plafond de **2 armes** au départ
 - Level-up peut proposer la 2ᵉ arme si le slot est libre
 
-### PR #4 — 3ᵉ famille d’arme + sélection avant run
+### PR #5 — 3ᵉ famille d’arme + sélection avant run
 
 - 3ᵉ arme data-driven
 - Écran de sélection d’arme avant la run
 - Toujours 2 armes max équipées en run
 
-### PR #5 — 2ᵉ ennemi lisible
+### PR #6 — 2ᵉ type de mob lisible
 
-- 2ᵉ ennemi : silhouette et pattern distincts
+- 2ᵉ type : silhouette et pattern distincts
 - Spawn mixte dans les vagues
 
-### PR #6 — 3ᵉ ennemi lisible
+### PR #7 — 3ᵉ et 4ᵉ types de mob
 
-- 3ᵉ ennemi, densité toujours tenable à 60 FPS
+- 3ᵉ puis 4ᵉ type, densité toujours tenable à 60 FPS
+- Base pour **4 types de mobs par palier**
 
-### PR #7 — XP persistante d’armes (cap commun)
+### PR #8 — XP persistante d’armes (cap 100)
 
-- XP persistante par arme, formule `floor(200 * L^1.6)`
-- Niveau max commun, bonus partagés au cap
+- XP persistante par arme, formule `floor(80 * L^1.5)`, cap **100**
+- 1 stat permanente tous les 10 niveaux (10, 20, …, 100), bonus partagés
 - Save : progression d’armes écrite et relue
 
-### PR #8 — Overclock infini
+### PR #9 — Overclock infini
 
-- Barre Overclock après le cap : `floor(1000 * 1.15^k)`, +1 % dégâts / niveau
+- Barre Overclock après le cap 100 : `floor(1000 * 1.15^k)`, +1 % dégâts / niveau
 - Premier palier visuel néon au premier cap rond
 
-### PR #9 — 2ᵉ châssis + XP de châssis
+### PR #10 — 2ᵉ châssis + XP de châssis (cap 100)
 
 - 2ᵉ châssis, stats de base distinctes
-- Sélection de châssis, montée de stats persistante
+- Sélection de châssis, montée de stats persistante jusqu’à 100
+- 1 stat permanente tous les 10 niveaux
 
-### PR #10 — 3ᵉ châssis + bonus partagés
+### PR #11 — 3ᵉ châssis + bonus partagés
 
 - 3ᵉ châssis
 - Premiers bonus de châssis partagés au compte
 - Écran meta minimal (armes, châssis)
 
-### PR #11 — 2 paliers + XP dégressive
+### PR #12 — 2 paliers + XP dégressive
 
 - 2 paliers de difficulté, déblocage du palier 2
 - Multiplicateur `1 / (1 + 2.5 * delta^2)`
 - Save : paliers
 
-### PR #12 — Lisibilité combat
+### PR #13 — Lisibilité combat
 
-- Feedback juice greybox+ : hits, morts, collecte, level-up, Nanoréparation
+- Feedback juice greybox+ : hits, morts, collecte, level-up, Nanoréparation, dash
 - Densité d’ennemis plus haute sans casser les 60 FPS
 - Premier polish HUD / overlay
 
 ## Slice 1 — Map, coffres, boss, events
 
-### PR #13 — Timer de run 20 min
+### PR #14 — Timer de run 20 min
 
 - Chrono jusqu’à 20:00, HUD du timer
 - Fin de run à 20:00 même sans boss (placeholder de clear)
 
-### PR #14 — Scraps au sol
+### PR #15 — Pacing des vagues (4 types / palier)
+
+- Densité de spawn croissante avec le temps
+- À 0:00, 5:00, 10:00, 15:00 : un type plus fort apparaît et remplace progressivement le précédent
+
+### PR #16 — Scraps au sol
 
 - Drop de Scraps par les ennemis
 - Compteur de Scraps en run, reset en fin de run
 
-### PR #15 — Coffres Scraps (Megabonk)
+### PR #17 — Coffres à Scraps
 
 - Coffre ouvrable au coût `roundTo5(25 * 1.45^n)`
 - Récompense : 1 objet placeholder
 
-### PR #16 — Premier objet de coffre
+### PR #18 — Premier objet de coffre
 
 - 1 objet data-driven, effet de run lisible
 - Inventaire d’objets minimal en HUD
 
-### PR #17 — Mini-boss à 10:00
+### PR #19 — Élites périodiques
+
+- Élite = version plus grosse et plus forte du mob de la vague en cours
+- Apparition périodique en run
+
+### PR #20 — Mini-boss à 10:00
 
 - Spawn du mini-boss de palier à 10:00
-- Pas de Crédits lootables avant 10:00
+- S’il n’est pas tué, il reste sur la map jusqu’à 20:00
 
-### PR #18 — Portail d’extraction
-
-- À la mort du mini-boss : portail
-- Sortir = fin de run sécurisée ; rester = continuer
-
-### PR #19 — Gros Boss à 20:00
+### PR #21 — Gros Boss à 20:00
 
 - Gros Boss de fin de run
 - Si le mini-boss vit encore : Mini-boss + Gros Boss en même temps
+- Tout loot de run (Crédits, XP persistante, mods) reste acquis à la mort
 
-### PR #20 — Obstacles de map
+### PR #22 — Obstacles de map
 
 - Obstacles post-apo qui gênent le joueur et servent à kiter
 - Collision simple, lisible en greybox
 
-### PR #21 — Event : tempête d’éclairs
+### PR #23 — Event : tempête d’éclairs
 
 - Event temporaire : dégâts ennemis **et** joueur
 - Télégraphe visuel
 
-### PR #22 — Event : panne des lasers
+### PR #24 — Event : panne des lasers
 
 - Event temporaire qui coupe / altère les tirs laser
 
-### PR #23 — Event : gravité changeante
+### PR #25 — Event : gravité changeante
 
 - Event temporaire qui modifie le déplacement
 
-### PR #24 — Tour spéciale
+### PR #26 — Tour radio
 
-- 1 tour : rester vivant proche pendant la charge → objet de sa pool
+- 1 tour radio : rester vivant proche pendant la charge → objet aléatoire de sa pool
 
-### PR #25 — Coffre de défi : horde marquée
+### PR #27 — Terminal de défi : horde marquée
 
 - Défi : éliminer une horde marquée, récompense = objet
+- Les élites peuvent apparaître dans le défi
 
-### PR #26 — Coffre de défi : 0 dégât 30–60 s
+### PR #28 — Terminal de défi : 0 dégât reçu 30–60 s
 
 - Défi de survie sans prendre de dégât
 
-### PR #27 — Coffre de défi : pas de dash 30–60 s
+### PR #29 — Terminal de défi : pas de dash 30–60 s
 
-- Défi : ne pas dasher (le dash arrive avec ce jalon s’il n’existe pas encore)
+- Défi : ne pas dasher
 
-### PR #28 — Coffre de défi : coffre éphémère
+### PR #30 — Terminal de défi : coffre éphémère
 
 - Atteindre un coffre avant disparition
 
-### PR #29 — Coffre de défi : mob doré fuyard
+### PR #31 — Terminal de défi : mob doré fuyard
 
 - Tuer un mob doré qui fuit
 
-### PR #30 — Perks au sol : vitesse, cadence, bouclier
+### PR #32 — Perks au sol : vitesse, cadence, bouclier
 
 - Drops temporaires distincts des gemmes et de la Nanoréparation
 
-### PR #31 — Perk Scraps (jackpot)
+### PR #33 — Perk Scraps (jackpot)
 
 - Boost Scraps à effet casino
 
-### PR #32 — Joker
+### PR #34 — Joker
 
 - Drop rare, **non aspiré** par l’aimant à XP
 - Premier effet : doubler les perks précédents
 
-### PR #33 — Joker : Apocalypse / Démon / Médoc
+### PR #35 — Joker : Apocalypse / Démon / Médoc
 
 - Les 3 autres issues du Joker, une par sous-jalon si besoin de rester petit
 - Apocalypse, Le Démon, Médoc mystère (1 min)
 
 ## Slice 2 — Méta, tâches, ateliers, casier
 
-### PR #34 — Crédits persistants
+### PR #36 — Crédits persistants
 
-- Loot de Crédits à partir de 10:00, ~50 % sur le mini-boss
+- Élites : ~30 % de lâcher 1 Crédit
+- Mini-boss et Gros Boss : 1 Crédit garanti au premier kill d’un palier, puis taux standard
 - Save : solde de Crédits
-- Mort après 10:00 sans extraction : perte des Crédits de la run (XP persistante conservée)
+- Mort : Crédits, XP persistante et mods de la run restent acquis
 
-### PR #35 — Raretés Blanc → Vert
+### PR #37 — Raretés Blanc → Vert
 
 - Objets Blanc / Vert, coût de déblocage croissant
 
-### PR #36 — Raretés Bleu → Violet → Jaune
+### PR #38 — Raretés Bleu → Violet → Jaune
 
 - Suite des raretés, prérequis croissants
 
-### PR #37 — 1er module (tome)
+### PR #39 — 1er module
 
 - 1 module, slot unique d’abord
 - Effet passif de run
 
-### PR #38 — 2ᵉ slot de module
+### PR #40 — 2ᵉ slot de module
 
-- Plafond de **2 modules** en run
+- Plafond de **2 modules** en run au départ
 
-### PR #39 — Onglet Tâches (3 prochains déblocages)
+### PR #41 — Onglet Tâches (guide visuel)
 
-- Affiche Arme / Module / Objet `???` avec barre de progression
-- Achat du déblocage en Crédits une fois la tâche faite
+- Affiche 3 objectifs atteignables (Arme / Module / Objet `???`) avec barre de progression
+- **Jamais un verrou** : toutes les conditions sont suivies en arrière-plan et débloquent même si l’entrée n’est pas dans les 3 tâches
+- Achat en Crédits une fois les conditions remplies
 
-### PR #40 — Atelier d’armes (achat méta)
+### PR #42 — Atelier d’armes (achat méta)
 
 - Gros achat méta, premier slot de mod
 - Drop de mod sur boss selon armes débloquées
 
-### PR #41 — Atelier d’armes : upgrades internes
+### PR #43 — Atelier d’armes : upgrades internes
 
 - Slots / capacité supplémentaires
 
-### PR #42 — Atelier de modules
+### PR #44 — Atelier de modules
 
 - Même boucle que l’atelier d’armes, pour les modules
 
-### PR #43 — Casier (ban de pool)
+### PR #45 — Casier (ban de pool)
 
 - Achat méta : bannir armes / modules / objets de sa pool
 - Upgrades internes de capacité de ban
 
-### PR #44 — 3ᵉ palier + scaling
+### PR #46 — 3ᵉ palier + scaling
 
 - 3ᵉ palier si la dégressive et les maîtrises tiennent
-- Scaling des vagues jusqu’au Gros Boss
+- 4 types de mobs propres au palier, scaling jusqu’au Gros Boss
 
 ## Slice 3 — Skills, uniques, compagnon
 
-### PR #45 — Skill actif slot 1
+### PR #47 — Skill actif slot 1
 
 - 1 skill équipable sur **1**, cooldown lisible
 - Achat méta minimal pour le préparer
 
-### PR #46 — Skills slots 2 et 3
+### PR #48 — Skills slots 2 et 3
 
 - Skills sur **2** et **3**
 - Upgrade méta des skills
 
-### PR #47 — Skill signature de châssis
+### PR #49 — Skill signature de châssis
 
 - Skill signature du châssis joué
-- Au niveau max du châssis : signature utilisable par les autres châssis
+- Au niveau 100 du châssis : signature utilisable par les autres châssis
 
-### PR #48 — Premier Objet Unique
+### PR #50 — Premier Objet Unique
 
 - 1 Unique late-game, condition d’obtention exigeante
 - **1 Unique max par run**
 
-### PR #49 — Pool d’Uniques (~10)
+### PR #51 — Pool d’Uniques (~10)
 
 - Compléter la dizaine d’Uniques, effets déjantés, conditions absurdes
 
-### PR #50 — Compagnon (socle)
+### PR #52 — Compagnon (socle)
 
 - Achat méta Compagnon, présence en run, comportement simple
 - Feature dédiée : le détail du kit compagnon se découpe ensuite
 
 ## Après la v1 jouable
 
-### PR #51 — Packaging desktop (préparation Steam)
+### PR #53 — Packaging desktop (préparation Steam)
 
 - Shell Electron ou Tauri
 - Save JSON inchangée, prête pour Steam Cloud
 - Branchement `steamworks.js` en stub local d’abord
+
+### Hors code, post-core loop
+
+- Intro légère en cases de BD : campagne, IA compagnon tuto, Singularité terminée, armoire à châssis
+- Arc de biomes : village de campagne → désert → usine → base du boss ultime
 
 Les PR suivantes (audio, succès, housing hangar / atelier cyber) n’ouvrent qu’après une core loop + meta persistante stables. Le **housing** reste hors v1.
