@@ -111,6 +111,15 @@ body,
   background: var(--xp);
 }
 
+.bar.mastery {
+  margin-top: 6px;
+  height: 8px;
+}
+
+.bar.mastery > span {
+  background: var(--amber);
+}
+
 .bar.dash > span {
   background: var(--cyan);
 }
@@ -157,6 +166,10 @@ body,
   background: var(--panel);
   border: 1px solid var(--line);
   box-shadow: 0 0 40px rgba(62, 224, 255, 0.08);
+}
+
+.panel-wide {
+  width: min(820px, calc(100% - 32px));
 }
 
 .panel h1,
@@ -208,6 +221,64 @@ button.primary {
 button.primary:hover,
 .upgrade-card:hover {
   background: rgba(62, 224, 255, 0.18);
+}
+
+button.reset-save {
+  display: block;
+  margin-top: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+button.reset-save.armed {
+  color: var(--amber);
+}
+
+.mastery-list {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 18px;
+}
+
+.mastery-row,
+.pause-section {
+  padding: 10px 12px;
+  border: 1px solid rgba(62, 224, 255, 0.18);
+  background: rgba(8, 14, 20, 0.45);
+}
+
+.mastery-name,
+.pause-section .hud-label {
+  color: var(--cyan);
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mastery-line,
+.pause-stat,
+.bonus-line {
+  margin-top: 4px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+.bonus-line {
+  margin-bottom: 18px;
+  color: var(--muted);
+}
+
+.pause-body {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
 }
 
 .upgrade-grid {

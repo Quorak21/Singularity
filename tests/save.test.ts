@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { SAVE_SCHEMA_VERSION, SAVE_STORAGE_KEY, createDefaultSave } from "../src/save/schema";
 import {
+  applyRunMastery,
   applyRunResult,
   loadSave,
   migrateSave,
   parseSaveJson,
+  resetSave,
   writeSave,
 } from "../src/save/storage";
 import type { StorageLike } from "../src/save/storage";
@@ -31,6 +33,7 @@ describe("sauvegarde JSON versionnée", () => {
     expect(save.weapons.orbitalDrones).toEqual({ xp: 0, level: 1, overclockXp: 0 });
     expect(save.chassis.prototype).toEqual({ xp: 0, level: 1 });
     expect(save.account.highestTierCleared).toBe(0);
+    expect(save.account.sharedBonuses.weaponDamage).toBe(0);
   });
 
   it("écrit et relit une sauvegarde", () => {
@@ -85,5 +88,43 @@ describe("sauvegarde JSON versionnée", () => {
     const first = applyRunResult(createDefaultSave(), { kills: 5, timeMs: 10_000 });
     const second = applyRunResult(first, { kills: 7, timeMs: 8000 });
     expect(second.stats).toEqual({ runs: 2, kills: 12, bestTimeMs: 10_000 });
+  });
+
+  it("persiste la maîtrise d'armes et recalcule les bonus partagés", () => {
+    const next = applyRunMastery(createDefaultSave(), {
+      pulse: { xp: 12, level: 10, overclockXp: 0 },
+      teslaArc: { xp: 0, level: 1, overclockXp: 0 },
+      orbitalDrones: { xp: 0, level: 1, overclockXp: 0 },
+    });
+    expect(next.weapons.pulse).toEqual({ xp: 12, level: 10, overclockXp: 0 });
+    expect(next.account.sharedBonuses.weaponDamage).toBeCloseTo(0.03);
+
+    const storage = memoryStorage();
+    writeSave(next, storage);
+    expect(loadSave(storage).weapons.pulse?.level).toBe(10);
+    expect(loadSave(storage).account.sharedBonuses.weaponDamage).toBeCloseTo(0.03);
+  });
+
+  it("plafonne une maîtrise au-delà de 100 à la lecture", () => {
+    const loaded = migrateSave({
+      schemaVersion: 1,
+      weapons: { pulse: { xp: 40, level: 140, overclockXp: 3 } },
+    });
+    expect(loaded.weapons.pulse).toEqual({ xp: 0, level: 100, overclockXp: 3 });
+  });
+
+  it("n'interrompt pas le reset si l'écriture locale échoue", () => {
+    const storage: StorageLike = {
+      getItem(): string | null {
+        throw new Error("blocked");
+      },
+      setItem(): void {
+        throw new Error("quota");
+      },
+    };
+    expect(() => loadSave(storage)).not.toThrow();
+    expect(loadSave(storage)).toEqual(createDefaultSave());
+    expect(() => resetSave(storage)).not.toThrow();
+    expect(resetSave(storage)).toEqual(createDefaultSave());
   });
 });

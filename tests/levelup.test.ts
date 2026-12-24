@@ -310,10 +310,8 @@ describe("upgrades d'arme ciblés", () => {
 
     expect(pulseOf(game).damage).toBe(pulseBefore.damage + 6);
     expect(pulseOf(game).projectileSpeed).toBe(pulseBefore.projectileSpeed + 60);
-    expect(pulseOf(game).level).toBe(2);
     expect(teslaOf(game).damage).toBe(teslaBefore.damage);
     expect(teslaOf(game).pierce).toBe(teslaBefore.pierce);
-    expect(teslaOf(game).level).toBe(1);
   });
 
   it("applique un upgrade d'Arc Tesla sans modifier Impulsion", () => {
@@ -361,9 +359,7 @@ describe("upgrades d'arme ciblés", () => {
 
     expect(teslaOf(game).bounceCount).toBe(teslaBefore.bounceCount + 1);
     expect(teslaOf(game).bounceRange).toBe(teslaBefore.bounceRange + 45);
-    expect(teslaOf(game).level).toBe(2);
     expect(pulseOf(game).damage).toBe(pulseBefore.damage);
     expect(pulseOf(game).bounceCount).toBe(pulseBefore.bounceCount);
-    expect(pulseOf(game).level).toBe(1);
   });
 });

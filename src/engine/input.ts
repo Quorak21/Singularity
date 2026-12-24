@@ -18,6 +18,8 @@ export interface KeyboardController {
   getMove: () => MoveInput;
   consumeChoice: () => number | null;
   consumeDash: () => boolean;
+  consumePause: () => boolean;
+  resetPendingDash: () => void;
   dispose: () => void;
 }
 
@@ -25,6 +27,7 @@ export function createKeyboardController(target: Window = window): KeyboardContr
   const pressed = new Set<string>();
   let pendingChoice: number | null = null;
   let pendingDash = false;
+  let pendingPause = false;
 
   const onKeyDown = (event: KeyboardEvent): void => {
     pressed.add(event.code);
@@ -41,6 +44,13 @@ export function createKeyboardController(target: Window = window): KeyboardContr
     if (event.code === "ShiftLeft" && !event.repeat) {
       pendingDash = true;
       event.preventDefault();
+    }
+
+    if (event.code === "Tab" || event.key === "Tab") {
+      event.preventDefault();
+      if (!event.repeat) {
+        pendingPause = true;
+      }
     }
 
     if (
@@ -62,6 +72,7 @@ export function createKeyboardController(target: Window = window): KeyboardContr
     pressed.clear();
     pendingChoice = null;
     pendingDash = false;
+    pendingPause = false;
   };
 
   target.addEventListener("keydown", onKeyDown);
@@ -97,6 +108,14 @@ export function createKeyboardController(target: Window = window): KeyboardContr
       const dash = pendingDash;
       pendingDash = false;
       return dash;
+    },
+    consumePause(): boolean {
+      const pause = pendingPause;
+      pendingPause = false;
+      return pause;
+    },
+    resetPendingDash(): void {
+      pendingDash = false;
     },
     dispose(): void {
       target.removeEventListener("keydown", onKeyDown);

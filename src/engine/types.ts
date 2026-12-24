@@ -1,7 +1,8 @@
+import type { SharedAccountBonuses, WeaponMasteryProgress } from "../data/mastery";
 import type { LevelUpChoice, WeaponKind } from "../data/types";
 import type { Rng } from "./rng";
 
-export type RunStatus = "playing" | "levelup" | "gameover";
+export type RunStatus = "playing" | "paused" | "levelup" | "gameover";
 
 export interface DashTrailPoint {
   x: number;
@@ -69,7 +70,6 @@ export interface WeaponRuntime {
   orbitAngle: number;
   hitCooldowns: Array<OrbitHitCooldown>;
   color: number;
-  level: number;
 }
 
 export interface EnemyState {
@@ -211,6 +211,11 @@ export interface GameState {
   autoSpawn: boolean;
   invincible: boolean;
   rng: Rng;
+  weaponMastery: Record<string, WeaponMasteryProgress>;
+  masteryAtRunStart: Record<string, WeaponMasteryProgress>;
+  masteryXpGained: Record<string, number>;
+  sharedBonuses: SharedAccountBonuses;
+  runXpFactor: number;
 }
 
 export interface CreateGameOptions {
@@ -218,4 +223,5 @@ export interface CreateGameOptions {
   chassisId?: string;
   weaponId?: string;
   autoSpawn?: boolean;
+  weaponMastery?: Record<string, WeaponMasteryProgress>;
 }

@@ -18,6 +18,24 @@ export {
   NANOREPAIR_LIFE_MS,
   NANOREPAIR_RADIUS,
 } from "./loot";
+export {
+  EMPTY_SHARED_BONUSES,
+  ENEMY_MASTERY_XP,
+  MASTERY_MILESTONE_STEP,
+  WEAPON_MASTERY_DAMAGE_PER_LEVEL,
+  WEAPON_MASTERY_MAX_LEVEL,
+  clampWeaponMastery,
+  computeSharedBonuses,
+  createDefaultWeaponMastery,
+  createDefaultWeaponMasteryMap,
+  masteryXpForEnemy,
+  masteryXpRequiredForLevel,
+  nextMasteryMilestone,
+  serializeSharedBonuses,
+  unlockedMasteryMilestones,
+  weaponMasteryDamageBonus,
+} from "./mastery";
+export type { SharedAccountBonuses, WeaponMasteryProgress } from "./mastery";
 export { MODULE_RARITY_MULTIPLIERS, RARITIES, RARITY_ORDER } from "./rarities";
 export type {
   ArenaDef,

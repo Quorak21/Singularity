@@ -17,7 +17,13 @@ export {
   playerJammerSlowFactor,
   updateJammerZones,
 } from "./jammer";
-export { applyUpgrade, createGame, resolveDashDirection, spawnEnemy, stepGame } from "./simulation";
+export {
+  applyMasteryXp,
+  cloneWeaponMasteryMap,
+  grantKillMasteryXp,
+} from "./mastery";
+export { applyUpgrade, createGame, isRunFrozen, resolveDashDirection, spawnEnemy, stepGame, togglePause } from "./simulation";
+export { syncProjectileLifetime } from "./weaponRuntime";
 export {
   budgetPerSecond,
   countAlive,
