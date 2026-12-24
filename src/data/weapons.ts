@@ -22,7 +22,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
     color: 0xff_c1_4a,
     projectileSpeed: 460,
     projectileRadius: 4,
-    projectileLifetime: 1.15,
+    projectileLifetime: 1.28,
     burstIntervalMs: 60,
     pierce: 0,
     bounceCount: 0,
@@ -77,6 +77,4 @@ export const WEAPONS: Record<string, WeaponDef> = {
 };
 
 export const DEFAULT_WEAPON_ID = "pulse";
-export const SECOND_WEAPON_ID = "teslaArc";
-export const THIRD_WEAPON_ID = "orbitalDrones";
 export const WEAPON_SELECT_ORDER = ["pulse", "teslaArc", "orbitalDrones"] as const;

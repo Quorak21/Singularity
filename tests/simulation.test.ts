@@ -70,4 +70,24 @@ describe("simulation Slice 0", () => {
     expect(game.status).toBe("gameover");
     expect(game.player.hp).toBe(0);
   });
+
+  it("gèle les FX pendant le level-up", () => {
+    const game = createGame({ seed: 5, autoSpawn: false });
+    game.fx.push({
+      id: 7,
+      x: 0,
+      y: 0,
+      lifeMs: 200,
+      maxLifeMs: 200,
+      kind: "hit",
+      radius: 10,
+    });
+    game.gems.push({ id: 99, x: 0, y: 0, value: 10, radius: 6 });
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.status).toBe("levelup");
+    const frozen = game.fx[0]?.lifeMs;
+    expect(frozen).toBeDefined();
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.fx[0]?.lifeMs).toBe(frozen);
+  });
 });

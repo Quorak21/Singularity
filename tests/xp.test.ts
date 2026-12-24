@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHASSIS, DEFAULT_CHASSIS_ID, GEM_MAGNET_FACTOR, GEM_RADIUS } from "../src/data";
+import { CHASSIS, DEFAULT_CHASSIS_ID, GEM_LIFE_MS, GEM_MAGNET_FACTOR, GEM_RADIUS } from "../src/data";
 import { xpRequiredForLevel } from "../src/data/xpTable";
 import { FIXED_DT } from "../src/engine/loop";
 import { createGame, stepGame } from "../src/engine/simulation";
@@ -56,5 +56,24 @@ describe("aimant à XP de base", () => {
     inside.gems.push({ id: 81, x: insideStart, y: 0, value: 1, radius: GEM_RADIUS });
     stepGame(inside, { x: 0, y: 0 }, FIXED_DT);
     expect(inside.gems.length === 0 || (inside.gems[0]?.x ?? insideStart) < insideStart).toBe(true);
+  });
+
+  it("retire une gemme non ramassée après sa durée de vie", () => {
+    const game = createGame({ seed: 43, autoSpawn: false });
+    game.weapons = [];
+    game.gems.push({
+      id: 82,
+      x: 400,
+      y: 0,
+      value: 1,
+      radius: GEM_RADIUS,
+      lifeMs: 40,
+    });
+    stepGame(game, { x: 0, y: 0 }, FIXED_DT);
+    expect(game.gems).toHaveLength(1);
+    stepGame(game, { x: 0, y: 0 }, FIXED_DT);
+    stepGame(game, { x: 0, y: 0 }, FIXED_DT);
+    expect(game.gems).toHaveLength(0);
+    expect(GEM_LIFE_MS).toBe(20_000);
   });
 });

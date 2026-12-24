@@ -626,4 +626,44 @@ describe("directeur de spawn hybride", () => {
       );
     }
   });
+
+  it("ne colle pas un spawn mural sur le châssis", () => {
+    const game = createGame({ seed: 143, autoSpawn: false });
+    survive(game);
+    game.weapons = [];
+    const maxX = 1400 - game.player.radius;
+    game.player.x = maxX;
+    game.player.y = 0;
+    game.spawnBudget = 8;
+    game.timeMs = 1000;
+    game.nextFormationMs = 999_000;
+
+    for (let i = 0; i < 12; i += 1) {
+      tickSpawnDirector(game, FIXED_DT);
+    }
+
+    expect(game.enemies.length).toBeGreaterThan(0);
+    for (const enemy of game.enemies) {
+      const dist = Math.hypot(enemy.x - game.player.x, enemy.y - game.player.y);
+      expect(dist).toBeGreaterThanOrEqual(game.player.radius + enemy.radius + 72);
+      expect(Math.abs(enemy.x)).toBeLessThanOrEqual(1400 - enemy.radius + 0.01);
+      expect(Math.abs(enemy.y)).toBeLessThanOrEqual(1400 - enemy.radius + 0.01);
+    }
+  });
+
+  it("achète un Chasseur si le Tireur en attente n'est pas payable", () => {
+    const game = createGame({ seed: 144, autoSpawn: false });
+    survive(game);
+    game.weapons = [];
+    game.timeMs = 40_000;
+    game.spawnBudget = 2;
+    game.pendingSpawnId = "shooter";
+    game.nextFormationMs = 999_000;
+
+    for (let i = 0; i < 30; i += 1) {
+      tickSpawnDirector(game, FIXED_DT);
+    }
+
+    expect(countAlive(game, "scrapDrone")).toBeGreaterThan(0);
+  });
 });

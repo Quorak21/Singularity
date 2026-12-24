@@ -2,6 +2,12 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #10 — Review et stabilisation Slice 0
+
+- Review du code jouable après le roster de 5 archétypes
+- Correctifs : pénétration d’Impulsion, spawn mural, portée d’Impulsion, ciblage Relais, zones Brouilleur, flux de masse, pause, loot, perf
+- Review / stabilisation toutes les 10 PR ; `AGENTS.md` reste court
+
 ## PR #9 — 3ᵉ spécialiste rare Brouilleur / Zone
 
 - Brouilleur : octogone vert lime, mi-distance, zones d'énergie temporaires au sol

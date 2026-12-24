@@ -64,7 +64,7 @@ Slice 0 actuelle : la run se termine encore à la mort du châssis. Le timer 10:
 
 1. Entrer dans une arène. Le premier châssis démarre toujours avec **Impulsion** (**1 châssis = 1 arme de départ**). Le châssis se déplace ; les armes agissent toutes seules.
 2. Le flux de fond fait apparaître des **Chasseurs**, puis des **Tireurs**, puis des **Snipers**, puis des **Relais**, puis des **Brouilleurs** ; une formation ponctuelle peut grouper un essaim ou une escouade.
-3. Les ennemis tués droppent des **gemmes d’XP** et, rarement, une **Nanoréparation** au sol.
+3. Les ennemis tués droppent des **gemmes d’XP** et, rarement, une **Nanoréparation** au sol. Un loot non ramassé disparaît après **20 s**.
 4. Au level-up, le jeu se met en pause et propose 3 choix liés aux armes équipées (ou une nouvelle arme si un slot est libre).
 5. La run se termine à la mort du châssis (Game Over). Rejouer relance avec Impulsion.
 6. Les stats de run alimentent la sauvegarde persistante.
@@ -109,6 +109,8 @@ Les 3 choix portent uniquement sur le build équipé : **au moins 1 nouvelle arm
 Une carte d’arme tire une rareté, puis `N` stats distinctes dans le pool de cette rareté. Un même tirage peut contenir au plus **2 cartes identiques** (même arme et même combinaison d’effets) ; jamais 3.
 
 #### Impulsion
+
+Le projectile vit assez longtemps pour parcourir la **portée** actuelle, y compris après un upgrade de portée.
 
 | Rareté | Pool |
 | --- | --- |
@@ -248,6 +250,7 @@ Loot **aléatoire au sol** à la mort d’un ennemi.
 - Visuel distinct des gemmes d’XP : croix / losange vert néon pulsant.
 - Au ramassage : soigne **15 PV**, sans dépasser `maxHp`.
 - Collecte au contact (même rayon de ramassage que les gemmes).
+- Disparaît après **20 s** si elle n’est pas ramassée.
 
 ### Perks temporaires lâchés par les mobs (jalons suivants)
 

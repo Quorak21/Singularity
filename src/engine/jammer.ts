@@ -1,4 +1,4 @@
-import { ENEMIES, HIT_FLASH_MS, JAMMER_ENEMY_ID } from "../data";
+import { ENEMIES, HIT_FLASH_MS, JAMMER_ENEMY_ID, PLAYER_INVULN_MS } from "../data";
 import type { EnemyZoneDef } from "../data/types";
 import { distSq } from "./math";
 import type { GameState, JammerZone } from "./types";
@@ -17,18 +17,6 @@ function playerOverlapsZone(state: GameState, zone: GameState["jammerZones"][num
   const player = state.player;
   const reach = zone.radius + player.radius;
   return distSq(player.x, player.y, zone.x, zone.y) <= reach * reach;
-}
-
-export function playerInActiveJammerZone(state: GameState): boolean {
-  for (const zone of state.jammerZones) {
-    if (zone.phase !== "active") {
-      continue;
-    }
-    if (playerOverlapsZone(state, zone)) {
-      return true;
-    }
-  }
-  return false;
 }
 
 export function playerJammerSlowFactor(state: GameState): number {
@@ -96,13 +84,15 @@ export function updateJammerZones(state: GameState, dt: number): void {
 }
 
 function zoneIgnoresDamage(state: GameState): boolean {
-  return state.invincible || state.player.dashing || state.player.invulnMs > 0;
+  if (state.invincible || state.player.dashing) {
+    return true;
+  }
+  return state.player.invulnMs > 0 && !state.player.invulnFromZone;
 }
 
 export function applyJammerZoneDamage(state: GameState, dt: number): boolean {
   const zone = overlappingActiveZone(state);
   if (!zone) {
-    state.jammerTickMs = 0;
     return false;
   }
 
@@ -113,11 +103,14 @@ export function applyJammerZoneDamage(state: GameState, dt: number): boolean {
 
   let hit = false;
   while (state.jammerTickMs >= interval) {
-    state.jammerTickMs -= interval;
     if (zoneIgnoresDamage(state)) {
-      continue;
+      state.jammerTickMs = interval;
+      break;
     }
+    state.jammerTickMs -= interval;
     state.player.hp = Math.max(0, state.player.hp - damage);
+    state.player.invulnMs = PLAYER_INVULN_MS;
+    state.player.invulnFromZone = true;
     state.player.hitFlashMs = HIT_FLASH_MS + 40;
     hit = true;
     if (state.player.hp <= 0) {

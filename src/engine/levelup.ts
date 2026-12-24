@@ -260,6 +260,14 @@ export function rollLevelUpChoices(state: GameState): Array<LevelUpChoice> {
   return shuffleChoices(state, choices);
 }
 
+function syncProjectileLifetime(weapon: WeaponRuntime): void {
+  if (weapon.kind !== "projectile" || weapon.projectileSpeed <= 0) {
+    return;
+  }
+  const needed = (weapon.range + 32) / weapon.projectileSpeed;
+  weapon.projectileLifetime = Math.max(weapon.projectileLifetime, needed);
+}
+
 function applyEffect(weapon: WeaponRuntime, effect: UpgradeEffect): void {
   switch (effect.stat) {
     case "damage":
@@ -270,9 +278,11 @@ function applyEffect(weapon: WeaponRuntime, effect: UpgradeEffect): void {
       break;
     case "range":
       weapon.range += effect.amount;
+      syncProjectileLifetime(weapon);
       break;
     case "projectileSpeed":
       weapon.projectileSpeed += effect.amount;
+      syncProjectileLifetime(weapon);
       break;
     case "bounceRange":
       weapon.bounceRange += effect.amount;

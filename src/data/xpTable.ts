@@ -8,3 +8,4 @@ export function xpRequiredForLevel(level: number): number {
 export const GEM_RADIUS = 6;
 export const GEM_MAGNET_FACTOR = 1.4;
 export const GEM_MAGNET_SPEED = 340;
+export const GEM_LIFE_MS = 20_000;

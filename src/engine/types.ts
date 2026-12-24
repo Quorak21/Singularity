@@ -19,6 +19,7 @@ export interface PlayerState {
   radius: number;
   pickupRadius: number;
   invulnMs: number;
+  invulnFromZone: boolean;
   hitFlashMs: number;
   facingX: number;
   facingY: number;
@@ -114,6 +115,7 @@ export interface GemState {
   y: number;
   value: number;
   radius: number;
+  lifeMs?: number;
 }
 
 export interface NanorepairState {
@@ -122,6 +124,7 @@ export interface NanorepairState {
   y: number;
   heal: number;
   radius: number;
+  lifeMs?: number;
 }
 
 export interface FxBurst {
@@ -200,6 +203,7 @@ export interface GameState {
   spawnBudget: number;
   specialistBudget: number;
   pendingSpawnId: string | null;
+  massWaitSpawned: boolean;
   nextFormationMs: number;
   formationCount: number;
   nanorepairDropCooldownMs: number;

@@ -15,7 +15,7 @@ Vocabulaire : uniquement les termes de Singularity. Les défis passent par des *
 ### PR #10 — Review et stabilisation Slice 0
 
 - Review du code jouable après le roster de 5 archétypes
-- Correctifs de stabilité : pénétration d’Impulsion, zones du Brouilleur, pause level-up, sauvegarde
+- Correctifs de stabilité : pénétration et portée d’Impulsion, spawn mural, ciblage Relais, zones du Brouilleur, flux de masse, pause level-up, loot, sauvegarde
 - Run toujours lançable en 1 clic dans le navigateur
 
 ### PR #11 — XP persistante d’armes (cap 100)

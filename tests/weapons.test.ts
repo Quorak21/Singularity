@@ -298,3 +298,25 @@ describe("plafond de 2 armes", () => {
     expect(game.weapons).toHaveLength(2);
   });
 });
+
+describe("portée d'Impulsion", () => {
+  it("atteint une cible à la portée upgradée", () => {
+    const game = createGame({ seed: 21, autoSpawn: false });
+    const pulse = pulseOf(game);
+    pulse.range = 640;
+    const enemy = spawnEnemy(game, "scrapDrone", 600, 0);
+    enemy.hp = 80;
+    enemy.maxHp = 80;
+    enemy.moveSpeed = 0;
+
+    let guard = 0;
+    while (enemy.hp === 80 && guard < 180) {
+      enemy.x = 600;
+      enemy.y = 0;
+      stepGame(game, idle(), FIXED_DT);
+      guard += 1;
+    }
+
+    expect(enemy.hp).toBeLessThan(80);
+  });
+});

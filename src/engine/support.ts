@@ -67,7 +67,10 @@ export function refreshSupportAuras(state: GameState): void {
 
 export function enemyDamageTaken(state: GameState, enemy: EnemyState, rawDamage: number): number {
   const support = relaySupportDef();
-  if (!support || !isSupportBuffed(state, enemy)) {
+  if (!support || enemy.hp <= 0 || isRelayEnemy(enemy)) {
+    return rawDamage;
+  }
+  if (!enemy.supportBuffed && !isSupportBuffed(state, enemy)) {
     return rawDamage;
   }
   return rawDamage * support.damageTakenFactor;
@@ -75,7 +78,10 @@ export function enemyDamageTaken(state: GameState, enemy: EnemyState, rawDamage:
 
 export function enemyMoveSpeed(state: GameState, enemy: EnemyState): number {
   const support = relaySupportDef();
-  if (!support || !isSupportBuffed(state, enemy)) {
+  if (!support || enemy.hp <= 0 || isRelayEnemy(enemy)) {
+    return enemy.moveSpeed;
+  }
+  if (!enemy.supportBuffed && !isSupportBuffed(state, enemy)) {
     return enemy.moveSpeed;
   }
   return enemy.moveSpeed * support.moveSpeedFactor;
