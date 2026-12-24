@@ -215,8 +215,6 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
 
     for (const shot of state.projectiles) {
       if (shot.owner === "enemy") {
-        projectilesGfx.circle(shot.x, shot.y, shot.radius + 5);
-        projectilesGfx.fill({ color: shot.color, alpha: 0.28 });
         projectilesGfx.poly([
           shot.x,
           shot.y - shot.radius,
@@ -228,12 +226,8 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
           shot.y,
         ]);
         projectilesGfx.fill({ color: shot.color, alpha: 1 });
-        projectilesGfx.circle(shot.x, shot.y, Math.max(2, shot.radius * 0.38));
-        projectilesGfx.fill({ color: 0xff_e6_fb, alpha: 0.95 });
         continue;
       }
-      projectilesGfx.circle(shot.x, shot.y, shot.radius + 2);
-      projectilesGfx.fill({ color: shot.color, alpha: 0.25 });
       projectilesGfx.circle(shot.x, shot.y, shot.radius);
       projectilesGfx.fill({ color: shot.color, alpha: 1 });
     }
