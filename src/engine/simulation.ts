@@ -10,6 +10,9 @@ import {
   GEM_RADIUS,
   HIT_FLASH_MS,
   MAX_ENEMIES,
+  NANOREPAIR_DROP_CHANCE,
+  NANOREPAIR_HEAL,
+  NANOREPAIR_RADIUS,
   PLAYER_INVULN_MS,
   UPGRADES,
   UPGRADE_CHOICE_COUNT,
@@ -99,6 +102,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     enemies: [],
     projectiles: [],
     gems: [],
+    nanorepairs: [],
     fx: [],
     spawnCooldownMs: 400,
     nextId: 1,
@@ -246,6 +250,19 @@ function fireWeapon(state: GameState, dt: number): void {
   state.weapon.cooldownMs = 1000 / Math.max(0.2, state.weapon.fireRate);
 }
 
+function maybeDropNanorepair(state: GameState, x: number, y: number): void {
+  if (state.rng.next() >= NANOREPAIR_DROP_CHANCE) {
+    return;
+  }
+  state.nanorepairs.push({
+    id: nextId(state),
+    x,
+    y,
+    heal: NANOREPAIR_HEAL,
+    radius: NANOREPAIR_RADIUS,
+  });
+}
+
 function killEnemy(state: GameState, enemy: EnemyState): void {
   state.kills += 1;
   state.gems.push({
@@ -255,6 +272,7 @@ function killEnemy(state: GameState, enemy: EnemyState): void {
     value: enemy.xp,
     radius: GEM_RADIUS,
   });
+  maybeDropNanorepair(state, enemy.x, enemy.y);
   addFx(state, enemy.x, enemy.y, "death", enemy.radius + 10, 280);
 }
 
@@ -299,7 +317,7 @@ function updateProjectiles(state: GameState, dt: number): void {
 
   state.projectiles = remainingProjectiles;
 
-  const survivors: EnemyState[] = [];
+  const survivors: Array<EnemyState> = [];
   for (const enemy of state.enemies) {
     if (enemy.hp <= 0) {
       killEnemy(state, enemy);
@@ -353,6 +371,39 @@ function updateGems(state: GameState, dt: number): void {
   state.gems = remaining;
 }
 
+function updateNanorepairs(state: GameState, dt: number): void {
+  const remaining: GameState["nanorepairs"] = [];
+  const magnetRadius = state.player.pickupRadius * GEM_MAGNET_FACTOR;
+
+  for (const pack of state.nanorepairs) {
+    const d2 = distSq(state.player.x, state.player.y, pack.x, pack.y);
+    if (d2 <= magnetRadius * magnetRadius) {
+      const dir = normalize(state.player.x - pack.x, state.player.y - pack.y);
+      pack.x += dir.x * GEM_MAGNET_SPEED * dt;
+      pack.y += dir.y * GEM_MAGNET_SPEED * dt;
+    }
+
+    if (
+      circlesOverlap(
+        state.player.x,
+        state.player.y,
+        state.player.radius,
+        pack.x,
+        pack.y,
+        pack.radius + 4,
+      )
+    ) {
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + pack.heal);
+      addFx(state, pack.x, pack.y, "pickup", 12, 180);
+      continue;
+    }
+
+    remaining.push(pack);
+  }
+
+  state.nanorepairs = remaining;
+}
+
 function applyContactDamage(state: GameState, dt: number): void {
   state.player.invulnMs = Math.max(0, state.player.invulnMs - dt * 1000);
   state.player.hitFlashMs = Math.max(0, state.player.hitFlashMs - dt * 1000);
@@ -394,13 +445,13 @@ function updateFx(state: GameState, dt: number): void {
   state.fx = remaining;
 }
 
-function availableUpgrades(state: GameState): UpgradeDef[] {
+function availableUpgrades(state: GameState): Array<UpgradeDef> {
   return UPGRADES.filter((upgrade) => (state.upgradeStacks[upgrade.id] ?? 0) < upgrade.maxStacks);
 }
 
-function rollUpgradeChoices(state: GameState): UpgradeDef[] {
+function rollUpgradeChoices(state: GameState): Array<UpgradeDef> {
   const pool = availableUpgrades(state);
-  const choices: UpgradeDef[] = [];
+  const choices: Array<UpgradeDef> = [];
   const bag = [...pool];
 
   while (choices.length < UPGRADE_CHOICE_COUNT && bag.length > 0) {
@@ -457,9 +508,6 @@ export function applyUpgrade(state: GameState, upgradeId: string): boolean {
     case "multishot":
       state.weapon.extraProjectiles += 1;
       break;
-    case "repair":
-      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 30);
-      break;
     default:
       break;
   }
@@ -484,6 +532,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   fireWeapon(state, dt);
   updateProjectiles(state, dt);
   updateGems(state, dt);
+  updateNanorepairs(state, dt);
   applyContactDamage(state, dt);
 
   if (state.autoSpawn && state.status === "playing") {

@@ -1,6 +1,6 @@
 import type { UpgradeDef } from "./types";
 
-export const UPGRADES: UpgradeDef[] = [
+export const UPGRADES: Array<UpgradeDef> = [
   {
     id: "damage-up",
     name: "Surcharge",
@@ -36,12 +36,6 @@ export const UPGRADES: UpgradeDef[] = [
     name: "Salve",
     description: "+1 projectile par tir",
     maxStacks: 3,
-  },
-  {
-    id: "repair",
-    name: "Nanorépar.",
-    description: "Restaure 30 PV",
-    maxStacks: 99,
   },
 ];
 

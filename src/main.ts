@@ -29,10 +29,18 @@ async function boot(): Promise<void> {
   let recordedGameOver = false;
   let shownLevelUpKey = "";
   let shownGameOver = false;
-  let ui: GameUi;
+  const uiBox: { current: GameUi | undefined } = { current: undefined };
 
   const renderer = await createRenderer(mountGame);
   const keyboard = createKeyboardController();
+
+  const requireUi = (): GameUi => {
+    const current = uiBox.current;
+    if (!current) {
+      throw new Error("UI is not ready");
+    }
+    return current;
+  };
 
   const persistRun = (state: GameState): void => {
     if (recordedGameOver) {
@@ -48,23 +56,25 @@ async function boot(): Promise<void> {
     shownGameOver = false;
     shownLevelUpKey = "";
     game = createGame({ seed: Date.now() >>> 0, autoSpawn: true });
+    const ui = requireUi();
     ui.showRun();
     ui.updateHud(game);
   };
 
-  ui = createUi(mountUi, {
+  uiBox.current = createUi(mountUi, {
     onStart: startRun,
     onReplay: startRun,
     onMenu: () => {
       game = null;
       shownGameOver = false;
       shownLevelUpKey = "";
-      ui.showTitle(save);
+      requireUi().showTitle(save);
     },
     onChooseUpgrade: (upgradeId: string) => {
       if (!game) {
         return;
       }
+      const ui = requireUi();
       applyUpgrade(game, upgradeId);
       shownLevelUpKey = "";
       if (game.status === "levelup") {
@@ -77,7 +87,7 @@ async function boot(): Promise<void> {
     },
   });
 
-  ui.showTitle(save);
+  requireUi().showTitle(save);
   renderer.draw(null);
 
   const loop = createGameLoop(
@@ -85,6 +95,8 @@ async function boot(): Promise<void> {
       if (!game) {
         return;
       }
+
+      const ui = requireUi();
 
       if (game.status === "levelup") {
         const choice = keyboard.consumeChoice();
