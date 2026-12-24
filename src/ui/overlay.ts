@@ -46,8 +46,11 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const hpValue = el("div", "", "100 / 100");
   const hpBar = el("div", "bar hp");
   const hpFill = el("span");
+  const dashBar = el("div", "bar dash");
+  const dashFill = el("span");
+  dashBar.append(dashFill);
   hpBar.append(hpFill);
-  hpBlock.append(hpLabel, hpValue, hpBar);
+  hpBlock.append(hpLabel, hpValue, hpBar, dashBar);
 
   const xpBlock = el("div", "hud-block");
   const xpLabel = el("div", "hud-label", "XP");
@@ -56,6 +59,9 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const xpFill = el("span");
   xpBar.append(xpFill);
   xpBlock.append(xpLabel, xpValue, xpBar);
+
+ 
+
 
   const meta = el("div", "hud-meta");
   const timer = el("div", "", "00:00");
@@ -67,7 +73,11 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const titlePanel = el("div", "panel");
   titlePanel.append(
     el("h1", "", "Singularity"),
-    el("p", "", "Greybox Slice 0 — survivre dans l'usine morte. WASD / ZQSD / flèches. Nanoréparation au sol."),
+    el(
+      "p",
+      "",
+      "Greybox Slice 0 — survivre dans l'usine morte. WASD / ZQSD / flèches. Shift-gauche : dash. Nanoréparation au sol.",
+    ),
   );
   const titleStats = el("div", "stats-line");
   const startBtn = el("button", "primary interactive", "Lancer la run");
@@ -126,6 +136,13 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       xpFill.style.width = `${clamp01(state.xp / state.xpToNext) * 100}%`;
       timer.textContent = formatTime(state.timeMs);
       kills.textContent = `Kills ${state.kills}`;
+
+      const dashMax = Math.max(1, state.player.dashCooldownMaxMs);
+      const dashReady = !state.player.dashing && state.player.dashCooldownMs <= 0;
+      const dashCharge = dashReady ? 1 : 1 - clamp01(state.player.dashCooldownMs / dashMax);
+      dashFill.style.width = `${dashCharge * 100}%`;
+      dashBar.classList.toggle("ready", dashReady);
+      dashBar.classList.toggle("active", state.player.dashing);
     },
     showLevelUp(state: GameState): void {
       setHidden(levelUp, false);

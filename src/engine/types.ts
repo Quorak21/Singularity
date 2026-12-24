@@ -3,6 +3,13 @@ import type { Rng } from "./rng";
 
 export type RunStatus = "playing" | "levelup" | "gameover";
 
+export interface DashTrailPoint {
+  x: number;
+  y: number;
+  lifeMs: number;
+  maxLifeMs: number;
+}
+
 export interface PlayerState {
   x: number;
   y: number;
@@ -15,6 +22,15 @@ export interface PlayerState {
   hitFlashMs: number;
   facingX: number;
   facingY: number;
+  lastMoveX: number;
+  lastMoveY: number;
+  dashing: boolean;
+  dashMs: number;
+  dashDirX: number;
+  dashDirY: number;
+  dashCooldownMs: number;
+  dashCooldownMaxMs: number;
+  dashTrail: Array<DashTrailPoint>;
 }
 
 export interface WeaponRuntime {

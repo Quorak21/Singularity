@@ -17,7 +17,7 @@ Vocabulaire : uniquement les termes de Singularity. Les défis passent par des *
 - Slice 0 greybox : 1 châssis, 1 arme auto-fire, 1 ennemi poursuivant, vagues, gemmes d’XP, level-up 3 choix, HUD, titre, Game Over
 - Save JSON `schemaVersion: 1` (stats de runs / kills / meilleur temps, structure prête pour la meta)
 
-### PR #2 — Docs validées, lint, courbe d’XP, Nanoréparation
+### PR #2 — Docs validées, lint, courbe d’XP, Nanoréparation ✅
 
 - `GDD.md` / `ROADMAP.md` : game design complet validé, jalons futurs découpés
 - `oxlint` + `@cloudflare/oxlint-config` (`npm run lint`)

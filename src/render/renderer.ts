@@ -89,6 +89,8 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     const camY = state?.player.y ?? 0;
     world.position.set(viewW / 2 - camX, viewH / 2 - camY);
     drawGrid(camX, camY, viewW, viewH);
+    grid.rect(-ARENA.halfWidth, -ARENA.halfHeight, ARENA.halfWidth * 2, ARENA.halfHeight * 2);
+    grid.stroke({ width: 3, color: ARENA.gridMajor, alpha: 0.85 });
 
     gemsGfx.clear();
     nanorepairsGfx.clear();
@@ -177,9 +179,22 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     }
 
     const player = state.player;
-    const playerColor = player.hitFlashMs > 0 ? 0xff_ff_ff : chassis.color;
+    for (const ghost of player.dashTrail) {
+      const fade = ghost.lifeMs / ghost.maxLifeMs;
+      playerGfx.circle(ghost.x, ghost.y, player.radius * (0.55 + 0.35 * fade));
+      playerGfx.fill({ color: chassis.color, alpha: 0.12 + 0.28 * fade });
+      playerGfx.circle(ghost.x, ghost.y, player.radius * 0.28);
+      playerGfx.fill({ color: chassis.accent, alpha: 0.18 + 0.22 * fade });
+    }
+
+    const dashPulse = player.dashing ? 0.72 + 0.28 * Math.sin(state.timeMs / 28) : 1;
+    const playerColor = player.hitFlashMs > 0 ? 0xff_ff_ff : player.dashing ? 0xb8_f7_ff : chassis.color;
     playerGfx.circle(player.x, player.y, player.radius + 5);
-    playerGfx.stroke({ width: 2, color: chassis.color, alpha: 0.35 });
+    playerGfx.stroke({
+      width: player.dashing ? 3 : 2,
+      color: player.dashing ? 0xe8_fb_ff : chassis.color,
+      alpha: player.dashing ? 0.55 + 0.3 * dashPulse : 0.35,
+    });
     playerGfx.circle(player.x, player.y, player.radius);
     playerGfx.fill({ color: playerColor, alpha: 0.95 });
     playerGfx.circle(player.x, player.y, player.radius * 0.45);
@@ -191,7 +206,10 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     );
     playerGfx.stroke({ width: 2, color: chassis.accent, alpha: 0.9 });
 
-    if (player.invulnMs > 0) {
+    if (player.dashing) {
+      playerGfx.circle(player.x, player.y, player.radius + 10);
+      playerGfx.stroke({ width: 2, color: 0x7a_f0_ff, alpha: 0.45 + 0.35 * dashPulse });
+    } else if (player.invulnMs > 0) {
       playerGfx.circle(player.x, player.y, player.radius + 8);
       playerGfx.stroke({ width: 2, color: 0xff_c1_4a, alpha: 0.7 });
     }

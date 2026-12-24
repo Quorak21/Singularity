@@ -45,4 +45,16 @@ export interface ArenaDef {
   gridMajor: number;
   gridSize: number;
   majorEvery: number;
+  halfWidth: number;
+  halfHeight: number;
+}
+
+export interface DashDef {
+  durationMs: number;
+  cooldownMs: number;
+  speed: number;
+  defaultDirX: number;
+  defaultDirY: number;
+  trailCount: number;
+  trailLifeMs: number;
 }

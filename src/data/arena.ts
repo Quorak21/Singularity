@@ -6,6 +6,8 @@ export const ARENA: ArenaDef = {
   gridMajor: 0x1f_6f_78,
   gridSize: 64,
   majorEvery: 4,
+  halfWidth: 1400,
+  halfHeight: 1400,
 };
 
 export const MAX_ENEMIES = 220;

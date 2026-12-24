@@ -1,6 +1,8 @@
 import {
+  ARENA,
   CHASSIS,
   CONTACT_SEPARATION,
+  DASH,
   DEFAULT_CHASSIS_ID,
   DEFAULT_ENEMY_ID,
   DEFAULT_WEAPON_ID,
@@ -22,7 +24,7 @@ import {
 import type { UpgradeDef } from "../data/types";
 import { circlesOverlap } from "./collision";
 import type { MoveInput } from "./input";
-import { distSq, normalize } from "./math";
+import { clamp, distSq, normalize } from "./math";
 import { createRng } from "./rng";
 import type { CreateGameOptions, EnemyState, GameState } from "./types";
 import { applyRunXp } from "./xp";
@@ -85,8 +87,17 @@ export function createGame(options: CreateGameOptions = {}): GameState {
       pickupRadius: chassis.pickupRadius,
       invulnMs: 0,
       hitFlashMs: 0,
-      facingX: 1,
-      facingY: 0,
+      facingX: DASH.defaultDirX,
+      facingY: DASH.defaultDirY,
+      lastMoveX: DASH.defaultDirX,
+      lastMoveY: DASH.defaultDirY,
+      dashing: false,
+      dashMs: 0,
+      dashDirX: DASH.defaultDirX,
+      dashDirY: DASH.defaultDirY,
+      dashCooldownMs: 0,
+      dashCooldownMaxMs: DASH.cooldownMs,
+      dashTrail: [],
     },
     weapon: {
       id: weapon.id,
@@ -148,23 +159,111 @@ function spawnWave(state: GameState): void {
   for (let i = 0; i < count; i += 1) {
     const angle = state.rng.range(0, Math.PI * 2);
     const dist = state.rng.range(420, 560);
-    spawnEnemy(
+    const enemy = spawnEnemy(
       state,
       DEFAULT_ENEMY_ID,
       state.player.x + Math.cos(angle) * dist,
       state.player.y + Math.sin(angle) * dist,
     );
+    clampEntityToArena(enemy);
   }
 }
 
+function clampEntityToArena(entity: { x: number; y: number; radius: number }): void {
+  const maxX = Math.max(0, ARENA.halfWidth - entity.radius);
+  const maxY = Math.max(0, ARENA.halfHeight - entity.radius);
+  entity.x = clamp(entity.x, -maxX, maxX);
+  entity.y = clamp(entity.y, -maxY, maxY);
+}
+
+export function resolveDashDirection(
+  input: MoveInput,
+  lastMoveX: number,
+  lastMoveY: number,
+): { x: number; y: number } {
+  const current = normalize(input.x, input.y);
+  if (current.x !== 0 || current.y !== 0) {
+    return current;
+  }
+  const last = normalize(lastMoveX, lastMoveY);
+  if (last.x !== 0 || last.y !== 0) {
+    return last;
+  }
+  return { x: DASH.defaultDirX, y: DASH.defaultDirY };
+}
+
+function pushDashTrail(state: GameState): void {
+  state.player.dashTrail.push({
+    x: state.player.x,
+    y: state.player.y,
+    lifeMs: DASH.trailLifeMs,
+    maxLifeMs: DASH.trailLifeMs,
+  });
+  if (state.player.dashTrail.length > DASH.trailCount) {
+    state.player.dashTrail.shift();
+  }
+}
+
+function updateDashTrail(state: GameState, dt: number): void {
+  const remaining: GameState["player"]["dashTrail"] = [];
+  for (const point of state.player.dashTrail) {
+    point.lifeMs -= dt * 1000;
+    if (point.lifeMs > 0) {
+      remaining.push(point);
+    }
+  }
+  state.player.dashTrail = remaining;
+}
+
+function tryStartDash(state: GameState, input: MoveInput): void {
+  if (!input.dash || state.status !== "playing") {
+    return;
+  }
+  const player = state.player;
+  if (player.dashing || player.dashCooldownMs > 0) {
+    return;
+  }
+
+  const dir = resolveDashDirection(input, player.lastMoveX, player.lastMoveY);
+  player.dashing = true;
+  player.dashMs = DASH.durationMs;
+  player.dashDirX = dir.x;
+  player.dashDirY = dir.y;
+  player.facingX = dir.x;
+  player.facingY = dir.y;
+  player.lastMoveX = dir.x;
+  player.lastMoveY = dir.y;
+  player.dashCooldownMs = DASH.cooldownMs;
+  player.dashCooldownMaxMs = DASH.cooldownMs;
+  pushDashTrail(state);
+}
+
 function movePlayer(state: GameState, input: MoveInput, dt: number): void {
+  const player = state.player;
   const dir = normalize(input.x, input.y);
   if (dir.x !== 0 || dir.y !== 0) {
-    state.player.facingX = dir.x;
-    state.player.facingY = dir.y;
+    player.facingX = dir.x;
+    player.facingY = dir.y;
+    player.lastMoveX = dir.x;
+    player.lastMoveY = dir.y;
   }
-  state.player.x += dir.x * state.player.moveSpeed * dt;
-  state.player.y += dir.y * state.player.moveSpeed * dt;
+
+  if (player.dashing) {
+    player.facingX = player.dashDirX;
+    player.facingY = player.dashDirY;
+    player.x += player.dashDirX * DASH.speed * dt;
+    player.y += player.dashDirY * DASH.speed * dt;
+    player.dashMs = Math.max(0, player.dashMs - dt * 1000);
+    pushDashTrail(state);
+    if (player.dashMs <= 0) {
+      player.dashing = false;
+    }
+  } else {
+    player.x += dir.x * player.moveSpeed * dt;
+    player.y += dir.y * player.moveSpeed * dt;
+  }
+
+  clampEntityToArena(player);
 }
 
 function moveEnemies(state: GameState, dt: number): void {
@@ -172,6 +271,7 @@ function moveEnemies(state: GameState, dt: number): void {
     const dir = normalize(state.player.x - enemy.x, state.player.y - enemy.y);
     enemy.x += dir.x * enemy.moveSpeed * dt;
     enemy.y += dir.y * enemy.moveSpeed * dt;
+    clampEntityToArena(enemy);
     enemy.hitFlashMs = Math.max(0, enemy.hitFlashMs - dt * 1000);
   }
 
@@ -198,6 +298,10 @@ function moveEnemies(state: GameState, dt: number): void {
         b.y += dy * push;
       }
     }
+  }
+
+  for (const enemy of state.enemies) {
+    clampEntityToArena(enemy);
   }
 }
 
@@ -407,7 +511,7 @@ function updateNanorepairs(state: GameState, dt: number): void {
 function applyContactDamage(state: GameState, dt: number): void {
   state.player.invulnMs = Math.max(0, state.player.invulnMs - dt * 1000);
   state.player.hitFlashMs = Math.max(0, state.player.hitFlashMs - dt * 1000);
-  if (state.player.invulnMs > 0) {
+  if (state.player.dashing || state.player.invulnMs > 0) {
     return;
   }
 
@@ -521,12 +625,15 @@ export function applyUpgrade(state: GameState, upgradeId: string): boolean {
 
 export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   updateFx(state, dt);
+  updateDashTrail(state, dt);
 
   if (state.status !== "playing") {
     return;
   }
 
   state.timeMs += dt * 1000;
+  state.player.dashCooldownMs = Math.max(0, state.player.dashCooldownMs - dt * 1000);
+  tryStartDash(state, input);
   movePlayer(state, input, dt);
   moveEnemies(state, dt);
   fireWeapon(state, dt);
