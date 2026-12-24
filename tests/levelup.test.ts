@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { RARITIES, RARITY_ORDER, WEAPON_UPGRADE_POOLS } from "../src/data";
 import type { LevelUpChoice } from "../src/data/types";
 import { FIXED_DT } from "../src/engine/loop";
 import { applyUpgrade, createGame, stepGame } from "../src/engine/simulation";
@@ -30,6 +31,71 @@ function teslaOf(game: GameState) {
   }
   return weapon;
 }
+
+describe("raretés d'upgrade", () => {
+  it("nomme les 5 raretés et fixe 1/1/2/2/3 stats distinctes", () => {
+    expect(RARITY_ORDER.map((id) => RARITIES[id].name)).toEqual([
+      "Ordinaire",
+      "Commun",
+      "Rare",
+      "Épique",
+      "Légendaire",
+    ]);
+    expect(RARITY_ORDER.map((id) => RARITIES[id].colorName)).toEqual([
+      "Blanc",
+      "Vert",
+      "Bleu",
+      "Violet",
+      "Jaune",
+    ]);
+    expect(RARITY_ORDER.map((id) => RARITIES[id].bonusCount)).toEqual([1, 1, 2, 2, 3]);
+  });
+
+  it("tire le bon nombre de stats dans le pool de la rareté", () => {
+    const game = createGame({ seed: 21, autoSpawn: false });
+    game.status = "levelup";
+    game.pendingLevelUps = 1;
+    game.pendingUpgrades = [
+      {
+        id: "equip-teslaArc",
+        kind: "weapon",
+        name: "Arc Tesla",
+        description: "",
+        pieceKind: "weapon",
+        pieceId: "teslaArc",
+        rarity: "none",
+        fromLevel: 0,
+        toLevel: 1,
+        effects: [],
+      },
+    ];
+    expect(applyUpgrade(game, "equip-teslaArc")).toBe(true);
+
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const rolled = createGame({ seed, autoSpawn: false });
+      rolled.weapons = game.weapons.map((weapon) => ({ ...weapon }));
+      rolled.pendingLevelUps = 1;
+      rolled.gems.push({ id: 50, x: 0, y: 0, value: 10, radius: 6 });
+      stepGame(rolled, idle(), FIXED_DT);
+
+      for (const choice of rolled.pendingUpgrades) {
+        if (choice.kind !== "weapon-upgrade" || choice.rarity === "none") {
+          continue;
+        }
+        const rarityId = choice.rarity;
+        const pool = WEAPON_UPGRADE_POOLS[choice.pieceId]?.byRarity[rarityId] ?? [];
+        expect(choice.effects).toHaveLength(RARITIES[rarityId].bonusCount);
+        const stats = choice.effects.map((effect) => effect.stat);
+        expect(new Set(stats).size).toBe(stats.length);
+        for (const effect of choice.effects) {
+          expect(pool.some((option) => option.stat === effect.stat && option.amount === effect.amount)).toBe(
+            true,
+          );
+        }
+      }
+    }
+  });
+});
 
 describe("tirage de level-up", () => {
   it("ne propose aucun upgrade générique et garantit la nouvelle arme si un slot est libre", () => {
@@ -105,15 +171,15 @@ describe("upgrades d'arme ciblés", () => {
       id: "upgrade-pulse-test",
       kind: "weapon-upgrade",
       name: "Impulsion",
-      description: "+12 % dégâts · +1 pénétration",
+      description: "+6 dégâts · +60 vitesse projectile",
       pieceKind: "weapon",
       pieceId: "pulse",
       rarity: "rare",
       fromLevel: 1,
       toLevel: 2,
       effects: [
-        { stat: "damage", amount: 0.12, mode: "percent" },
-        { stat: "pierce", amount: 1, mode: "flat" },
+        { stat: "damage", amount: 6, mode: "flat" },
+        { stat: "projectileSpeed", amount: 60, mode: "flat" },
       ],
     };
 
@@ -122,8 +188,8 @@ describe("upgrades d'arme ciblés", () => {
     game.pendingUpgrades = [choice];
     expect(applyUpgrade(game, choice.id)).toBe(true);
 
-    expect(pulseOf(game).damage).toBeCloseTo(pulseBefore.damage * 1.12);
-    expect(pulseOf(game).pierce).toBe(pulseBefore.pierce + 1);
+    expect(pulseOf(game).damage).toBe(pulseBefore.damage + 6);
+    expect(pulseOf(game).projectileSpeed).toBe(pulseBefore.projectileSpeed + 60);
     expect(pulseOf(game).level).toBe(2);
     expect(teslaOf(game).damage).toBe(teslaBefore.damage);
     expect(teslaOf(game).pierce).toBe(teslaBefore.pierce);
@@ -156,7 +222,7 @@ describe("upgrades d'arme ciblés", () => {
       id: "upgrade-tesla-test",
       kind: "weapon-upgrade",
       name: "Arc Tesla",
-      description: "+1 rebond · +10 % portée de rebond",
+      description: "+1 rebond · +45 portée de rebond",
       pieceKind: "weapon",
       pieceId: "teslaArc",
       rarity: "epic",
@@ -164,7 +230,7 @@ describe("upgrades d'arme ciblés", () => {
       toLevel: 2,
       effects: [
         { stat: "bounceCount", amount: 1, mode: "flat" },
-        { stat: "bounceRange", amount: 0.1, mode: "percent" },
+        { stat: "bounceRange", amount: 45, mode: "flat" },
       ],
     };
 
@@ -174,7 +240,7 @@ describe("upgrades d'arme ciblés", () => {
     expect(applyUpgrade(game, choice.id)).toBe(true);
 
     expect(teslaOf(game).bounceCount).toBe(teslaBefore.bounceCount + 1);
-    expect(teslaOf(game).bounceRange).toBeCloseTo(teslaBefore.bounceRange * 1.1);
+    expect(teslaOf(game).bounceRange).toBe(teslaBefore.bounceRange + 45);
     expect(teslaOf(game).level).toBe(2);
     expect(pulseOf(game).damage).toBe(pulseBefore.damage);
     expect(pulseOf(game).bounceCount).toBe(pulseBefore.bounceCount);

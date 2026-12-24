@@ -195,6 +195,25 @@ describe("Arc Tesla", () => {
     expect(isolated.hp).toBe(isolated.maxHp);
   });
 
+  it("lance une chaîne simultanée supplémentaire vers une autre cible distincte", () => {
+    const game = createGame({ seed: 18, autoSpawn: false, weaponId: "teslaArc" });
+    const tesla = teslaOf(game);
+    tesla.chainCount = 2;
+    tesla.bounceCount = 0;
+
+    const left = spawnEnemy(game, "scrapDrone", -90, 0);
+    const right = spawnEnemy(game, "scrapDrone", 90, 0);
+    left.moveSpeed = 0;
+    right.moveSpeed = 0;
+
+    stepGame(game, idle(), FIXED_DT);
+
+    expect(left.hp).toBe(left.maxHp - tesla.damage);
+    expect(right.hp).toBe(right.maxHp - tesla.damage);
+    expect(game.chains).toHaveLength(2);
+    expect(game.chains.every((bolt) => bolt.points.length === 2)).toBe(true);
+  });
+
   it("ajoute un rebond quand bounceCount augmente", () => {
     const game = createGame({ seed: 8, autoSpawn: false, weaponId: "teslaArc" });
     teslaOf(game).bounceCount = 3;

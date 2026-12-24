@@ -18,6 +18,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
     pierce: 0,
     bounceCount: 0,
     bounceRange: 0,
+    chainCount: 0,
     chainLifeMs: 0,
   },
   teslaArc: {
@@ -35,6 +36,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
     pierce: 0,
     bounceCount: 2,
     bounceRange: 168,
+    chainCount: 1,
     chainLifeMs: 150,
   },
 };

@@ -51,6 +51,7 @@ export interface WeaponRuntime {
   pierce: number;
   bounceCount: number;
   bounceRange: number;
+  chainCount: number;
   chainLifeMs: number;
   color: number;
   level: number;

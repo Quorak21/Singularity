@@ -81,6 +81,7 @@ function createWeaponRuntime(def: WeaponDef): WeaponRuntime {
     pierce: def.pierce,
     bounceCount: def.bounceCount,
     bounceRange: def.bounceRange,
+    chainCount: def.chainCount,
     chainLifeMs: def.chainLifeMs,
     color: def.color,
     level: 1,
@@ -400,23 +401,21 @@ function fireProjectileWeapon(state: GameState, weapon: WeaponRuntime, dt: numbe
   weapon.cooldownMs = 1000 / Math.max(0.2, weapon.fireRate);
 }
 
-function fireChainWeapon(state: GameState, weapon: WeaponRuntime, dt: number): void {
-  weapon.cooldownMs = Math.max(0, weapon.cooldownMs - dt * 1000);
-  if (weapon.cooldownMs > 0) {
-    return;
-  }
-
-  const first = findNearestEnemy(state, state.player.x, state.player.y, weapon.range);
+function fireOneChain(
+  state: GameState,
+  weapon: WeaponRuntime,
+  hitIds: Set<number>,
+): boolean {
+  const first = findNearestEnemy(state, state.player.x, state.player.y, weapon.range, hitIds);
   if (!first) {
-    return;
+    return false;
   }
 
   const hits: Array<EnemyState> = [first];
-  const hitIds = new Set<number>([first.id]);
-  const bounceLimit = weapon.bounceCount + weapon.extraProjectiles;
+  hitIds.add(first.id);
   let current = first;
 
-  for (let bounce = 0; bounce < bounceLimit; bounce += 1) {
+  for (let bounce = 0; bounce < weapon.bounceCount; bounce += 1) {
     const next = findNearestEnemy(state, current.x, current.y, weapon.bounceRange, hitIds);
     if (!next) {
       break;
@@ -442,6 +441,28 @@ function fireChainWeapon(state: GameState, weapon: WeaponRuntime, dt: number): v
     maxLifeMs: lifeMs,
     color: weapon.color,
   });
+  return true;
+}
+
+function fireChainWeapon(state: GameState, weapon: WeaponRuntime, dt: number): void {
+  weapon.cooldownMs = Math.max(0, weapon.cooldownMs - dt * 1000);
+  if (weapon.cooldownMs > 0) {
+    return;
+  }
+
+  const hitIds = new Set<number>();
+  const chainCount = Math.max(1, weapon.chainCount);
+  let fired = 0;
+  for (let chain = 0; chain < chainCount; chain += 1) {
+    if (!fireOneChain(state, weapon, hitIds)) {
+      break;
+    }
+    fired += 1;
+  }
+
+  if (fired === 0) {
+    return;
+  }
 
   weapon.cooldownMs = 1000 / Math.max(0.2, weapon.fireRate);
 }

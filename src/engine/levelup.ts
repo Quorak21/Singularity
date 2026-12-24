@@ -3,7 +3,6 @@ import {
   RARITIES,
   RARITY_ORDER,
   UPGRADE_CHOICE_COUNT,
-  UPGRADE_STATS,
   WEAPON_EQUIP_OFFERS,
   WEAPON_UPGRADE_POOLS,
   WEAPONS,
@@ -13,8 +12,8 @@ import type {
   LevelUpChoice,
   PieceUpgradePool,
   RarityDef,
+  RarityUpgradeOption,
   UpgradeEffect,
-  UpgradeStatId,
 } from "../data/types";
 import type { GameState, WeaponRuntime } from "./types";
 
@@ -28,35 +27,24 @@ function rollRarity(state: GameState): RarityDef {
       return rarity;
     }
   }
-  return RARITIES.common;
+  return RARITIES.ordinary;
 }
 
-function statsForRarity(pool: PieceUpgradePool, rarity: RarityDef): Array<UpgradeStatId> {
-  if (!rarity.allowExtraStats) {
-    return [...pool.coreStats];
-  }
-  return [...pool.coreStats, ...pool.extraStats];
-}
-
-function pickStats(state: GameState, pool: Array<UpgradeStatId>, count: number): Array<UpgradeStatId> {
+function pickOptions(
+  state: GameState,
+  pool: Array<RarityUpgradeOption>,
+  count: number,
+): Array<RarityUpgradeOption> {
   const bag = [...pool];
-  const picked: Array<UpgradeStatId> = [];
+  const picked: Array<RarityUpgradeOption> = [];
   while (picked.length < count && bag.length > 0) {
     const index = Math.floor(state.rng.next() * bag.length);
-    const stat = bag.splice(index, 1)[0];
-    if (stat) {
-      picked.push(stat);
+    const option = bag.splice(index, 1)[0];
+    if (option) {
+      picked.push(option);
     }
   }
   return picked;
-}
-
-function effectForStat(stat: UpgradeStatId, rarity: RarityDef): UpgradeEffect {
-  const def = UPGRADE_STATS[stat];
-  if (def.mode === "flat") {
-    return { stat, amount: rarity.flatBonus, mode: "flat" };
-  }
-  return { stat, amount: def.baseAmount * rarity.power, mode: "percent" };
 }
 
 function describeEffects(effects: Array<UpgradeEffect>): string {
@@ -76,8 +64,12 @@ function ownedWeaponPools(state: GameState): Array<{ weapon: WeaponRuntime; pool
 
 function rollWeaponUpgrade(state: GameState, weapon: WeaponRuntime, pool: PieceUpgradePool): LevelUpChoice {
   const rarity = rollRarity(state);
-  const stats = pickStats(state, statsForRarity(pool, rarity), rarity.bonusCount);
-  const effects = stats.map((stat) => effectForStat(stat, rarity));
+  const options = pickOptions(state, pool.byRarity[rarity.id], rarity.bonusCount);
+  const effects = options.map((option) => ({
+    stat: option.stat,
+    amount: option.amount,
+    mode: option.mode,
+  }));
   state.upgradeSeq += 1;
   return {
     id: `upgrade-${weapon.id}-${state.upgradeSeq}`,
@@ -126,16 +118,19 @@ export function rollLevelUpChoices(state: GameState): Array<LevelUpChoice> {
 function applyEffect(weapon: WeaponRuntime, effect: UpgradeEffect): void {
   switch (effect.stat) {
     case "damage":
-      weapon.damage *= 1 + effect.amount;
+      weapon.damage += effect.amount;
       break;
     case "fireRate":
       weapon.fireRate *= 1 + effect.amount;
       break;
     case "range":
-      weapon.range *= 1 + effect.amount;
+      weapon.range += effect.amount;
+      break;
+    case "projectileSpeed":
+      weapon.projectileSpeed += effect.amount;
       break;
     case "bounceRange":
-      weapon.bounceRange *= 1 + effect.amount;
+      weapon.bounceRange += effect.amount;
       break;
     case "burst":
       weapon.extraProjectiles += effect.amount;
@@ -145,6 +140,9 @@ function applyEffect(weapon: WeaponRuntime, effect: UpgradeEffect): void {
       break;
     case "bounceCount":
       weapon.bounceCount += effect.amount;
+      break;
+    case "chainCount":
+      weapon.chainCount += effect.amount;
       break;
     default:
       break;

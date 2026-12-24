@@ -9,7 +9,7 @@ export {
   NANOREPAIR_HEAL,
   NANOREPAIR_RADIUS,
 } from "./loot";
-export { RARITIES, RARITY_ORDER } from "./rarities";
+export { MODULE_RARITY_MULTIPLIERS, RARITIES, RARITY_ORDER } from "./rarities";
 export type {
   ArenaDef,
   BuildPieceKind,
@@ -21,6 +21,7 @@ export type {
   PieceUpgradePool,
   RarityDef,
   RarityId,
+  RarityUpgradeOption,
   UpgradeEffect,
   UpgradeStatDef,
   UpgradeStatId,

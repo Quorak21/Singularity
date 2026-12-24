@@ -26,6 +26,7 @@ export interface WeaponDef {
   pierce: number;
   bounceCount: number;
   bounceRange: number;
+  chainCount: number;
   chainLifeMs: number;
 }
 
@@ -48,8 +49,10 @@ export type UpgradeStatId =
   | "burst"
   | "pierce"
   | "range"
+  | "projectileSpeed"
   | "bounceCount"
-  | "bounceRange";
+  | "bounceRange"
+  | "chainCount";
 
 export type UpgradeValueMode = "percent" | "flat";
 
@@ -57,27 +60,28 @@ export interface UpgradeStatDef {
   id: UpgradeStatId;
   label: string;
   mode: UpgradeValueMode;
-  baseAmount: number;
+}
+
+export interface RarityUpgradeOption {
+  stat: UpgradeStatId;
+  amount: number;
+  mode: UpgradeValueMode;
 }
 
 export interface PieceUpgradePool {
   pieceKind: BuildPieceKind;
   pieceId: string;
-  coreStats: Array<UpgradeStatId>;
-  extraStats: Array<UpgradeStatId>;
+  byRarity: Record<RarityId, Array<RarityUpgradeOption>>;
 }
 
-export type RarityId = "common" | "uncommon" | "rare" | "epic" | "legendary";
+export type RarityId = "ordinary" | "common" | "rare" | "epic" | "legendary";
 
 export interface RarityDef {
   id: RarityId;
   name: string;
   colorName: string;
   weight: number;
-  power: number;
-  bonusCount: 1 | 2;
-  allowExtraStats: boolean;
-  flatBonus: number;
+  bonusCount: 1 | 2 | 3;
 }
 
 export type LevelUpChoiceKind = "weapon" | "weapon-upgrade" | "module" | "module-upgrade";
