@@ -103,11 +103,11 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   hud.append(hpBlock, xpBlock, weaponsBlock, meta, invincibleBadge);
 
   const devPanel = el("div", "dev-panel hidden");
-  const devTitle = el("div", "dev-panel-title", "DEV · SPAWN");
-  const devList = el("div", "dev-panel-list");
-  const masteryTitle = el("div", "dev-panel-title", "DEV · MAÎTRISE / OVERCLOCK");
-  const masteryList = el("div", "dev-panel-list");
   if (import.meta.env.DEV) {
+    const devTitle = el("div", "dev-panel-title", "DEV · SPAWN");
+    const devList = el("div", "dev-panel-list");
+    const masteryTitle = el("div", "dev-panel-title", "DEV · MAÎTRISE / OVERCLOCK");
+    const masteryList = el("div", "dev-panel-list");
     for (const def of Object.values(ENEMIES)) {
       const button = el("button", "dev-spawn interactive", def.name);
       button.type = "button";
@@ -124,8 +124,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     oc10Btn.type = "button";
     oc10Btn.addEventListener("click", () => handlers.onDevAddOverclock?.(10));
     masteryList.append(capBtn, oc1Btn, oc10Btn);
+    devPanel.append(devTitle, devList, masteryTitle, masteryList);
   }
-  devPanel.append(devTitle, devList, masteryTitle, masteryList);
 
   const title = el("div", "overlay interactive");
   const titlePanel = el("div", "panel panel-wide");
