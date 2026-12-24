@@ -1,6 +1,6 @@
 # AGENTS.md — Singularity
 
-Guide pour les agents et contributeurs. Lire aussi `GDD.md`.
+Guide pour les agents et contributeurs. En cas de doute sur une règle ou une formule, consulter uniquement la section concernée de `GDD.md`, jamais en lecture systématique.
 
 Dans toute la documentation, décrire les mécaniques avec le vocabulaire de Singularity uniquement. Aucune référence ni comparaison à d’autres jeux.
 
