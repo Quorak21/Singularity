@@ -4,32 +4,34 @@ import {
   CONTACT_SEPARATION,
   DASH,
   DEFAULT_CHASSIS_ID,
-  DEFAULT_ENEMY_ID,
   DEFAULT_WEAPON_ID,
   ENEMIES,
   GEM_MAGNET_FACTOR,
   GEM_MAGNET_SPEED,
   GEM_RADIUS,
   HIT_FLASH_MS,
-  MAX_ENEMIES,
   MAX_EQUIPPED_WEAPONS,
   NANOREPAIR_DROP_CHANCE,
   NANOREPAIR_DROP_COOLDOWN_MS,
   NANOREPAIR_HEAL,
   NANOREPAIR_RADIUS,
   PLAYER_INVULN_MS,
+  SPAWN_DIRECTOR,
   WEAPONS,
   xpRequiredForLevel,
 } from "../data";
-import type { WeaponDef } from "../data/types";
+import type { EnemyDef, WeaponDef } from "../data/types";
 import { circlesOverlap } from "./collision";
 import type { MoveInput } from "./input";
 import { applyLevelUpChoice, rollLevelUpChoices } from "./levelup";
 import { clamp, distSq, normalize } from "./math";
 import { orbitDronePosition } from "./orbit";
 import { createRng } from "./rng";
+import { tickSpawnDirector } from "./spawn";
 import type { CreateGameOptions, EnemyState, GameState, WeaponRuntime } from "./types";
 import { applyRunXp } from "./xp";
+
+export { spawnEnemy } from "./spawn";
 
 function requireDef<T>(table: Record<string, T>, id: string, kind: string): T {
   const def = table[id];
@@ -142,59 +144,15 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     nanorepairs: [],
     fx: [],
     chains: [],
-    spawnCooldownMs: 400,
+    spawnBudget: SPAWN_DIRECTOR.startingBudget,
+    pendingSpawnId: null,
+    nextFormationMs: SPAWN_DIRECTOR.formationFirstMs,
+    formationCount: 0,
     nanorepairDropCooldownMs: 0,
     nextId: 1,
     autoSpawn: options.autoSpawn ?? true,
     rng: createRng(seed),
   };
-}
-
-export function spawnEnemy(state: GameState, defId: string, x: number, y: number): EnemyState {
-  const def = requireDef(ENEMIES, defId, "enemy");
-  const enemy: EnemyState = {
-    id: nextId(state),
-    defId: def.id,
-    x,
-    y,
-    hp: def.maxHp,
-    maxHp: def.maxHp,
-    moveSpeed: def.moveSpeed,
-    contactDamage: def.contactDamage,
-    radius: def.radius,
-    xp: def.xp,
-    hitFlashMs: 0,
-  };
-  state.enemies.push(enemy);
-  return enemy;
-}
-
-function spawnIntervalMs(timeMs: number): number {
-  const t = Math.min(1, timeMs / 180_000);
-  return 880 - t * 680;
-}
-
-function spawnCount(timeMs: number): number {
-  const t = Math.min(1, timeMs / 180_000);
-  return 1 + Math.floor(t * 4);
-}
-
-function spawnWave(state: GameState): void {
-  if (state.enemies.length >= MAX_ENEMIES) {
-    return;
-  }
-  const count = Math.min(spawnCount(state.timeMs), MAX_ENEMIES - state.enemies.length);
-  for (let i = 0; i < count; i += 1) {
-    const angle = state.rng.range(0, Math.PI * 2);
-    const dist = state.rng.range(420, 560);
-    const enemy = spawnEnemy(
-      state,
-      DEFAULT_ENEMY_ID,
-      state.player.x + Math.cos(angle) * dist,
-      state.player.y + Math.sin(angle) * dist,
-    );
-    clampEntityToArena(enemy);
-  }
 }
 
 function clampEntityToArena(entity: { x: number; y: number; radius: number }): void {
@@ -294,11 +252,87 @@ function movePlayer(state: GameState, input: MoveInput, dt: number): void {
   clampEntityToArena(player);
 }
 
-function moveEnemies(state: GameState, dt: number): void {
-  for (const enemy of state.enemies) {
+function enemyDefOf(enemy: EnemyState): EnemyDef {
+  return requireDef(ENEMIES, enemy.defId, "enemy");
+}
+
+function fireEnemyShot(state: GameState, enemy: EnemyState, def: EnemyDef): void {
+  const ranged = def.ranged;
+  if (!ranged) {
+    return;
+  }
+
+  const dir = normalize(state.player.x - enemy.x, state.player.y - enemy.y);
+  const heading = dir.x === 0 && dir.y === 0 ? { x: 1, y: 0 } : dir;
+  state.projectiles.push({
+    id: nextId(state),
+    x: enemy.x + heading.x * (enemy.radius + 4),
+    y: enemy.y + heading.y * (enemy.radius + 4),
+    vx: heading.x * ranged.projectileSpeed,
+    vy: heading.y * ranged.projectileSpeed,
+    damage: ranged.projectileDamage,
+    radius: ranged.projectileRadius,
+    lifeMs: ranged.projectileLifetime * 1000,
+    color: ranged.projectileColor,
+    pierceRemaining: 0,
+    hitIds: [],
+    owner: "enemy",
+  });
+}
+
+function updateKiteEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt: number): void {
+  const ranged = def.ranged;
+  if (!ranged) {
     const dir = normalize(state.player.x - enemy.x, state.player.y - enemy.y);
     enemy.x += dir.x * enemy.moveSpeed * dt;
     enemy.y += dir.y * enemy.moveSpeed * dt;
+    return;
+  }
+
+  const dx = state.player.x - enemy.x;
+  const dy = state.player.y - enemy.y;
+  const dist = Math.hypot(dx, dy);
+  const toward = normalize(dx, dy);
+
+  if (enemy.telegraphMs <= 0) {
+    if (dist > ranged.preferredRange + ranged.rangeSlack) {
+      enemy.x += toward.x * enemy.moveSpeed * dt;
+      enemy.y += toward.y * enemy.moveSpeed * dt;
+    } else if (dist < ranged.preferredRange - ranged.rangeSlack) {
+      enemy.x -= toward.x * enemy.moveSpeed * dt;
+      enemy.y -= toward.y * enemy.moveSpeed * dt;
+    }
+  }
+
+  const dtMs = dt * 1000;
+  if (enemy.telegraphMs > 0) {
+    enemy.telegraphMs = Math.max(0, enemy.telegraphMs - dtMs);
+    if (enemy.telegraphMs <= 0) {
+      fireEnemyShot(state, enemy, def);
+      enemy.fireCooldownMs = ranged.fireCooldownMs;
+    }
+    return;
+  }
+
+  enemy.fireCooldownMs = Math.max(0, enemy.fireCooldownMs - dtMs);
+  const inComfortBand =
+    dist >= ranged.preferredRange - ranged.rangeSlack &&
+    dist <= ranged.preferredRange + ranged.rangeSlack;
+  if (enemy.fireCooldownMs <= 0 && inComfortBand && dist <= ranged.fireRange) {
+    enemy.telegraphMs = ranged.telegraphMs;
+  }
+}
+
+function moveEnemies(state: GameState, dt: number): void {
+  for (const enemy of state.enemies) {
+    const def = enemyDefOf(enemy);
+    if (def.behavior === "kite") {
+      updateKiteEnemy(state, enemy, def, dt);
+    } else {
+      const dir = normalize(state.player.x - enemy.x, state.player.y - enemy.y);
+      enemy.x += dir.x * enemy.moveSpeed * dt;
+      enemy.y += dir.y * enemy.moveSpeed * dt;
+    }
     clampEntityToArena(enemy);
     enemy.hitFlashMs = Math.max(0, enemy.hitFlashMs - dt * 1000);
   }
@@ -377,6 +411,7 @@ function firePulseShot(state: GameState, weapon: WeaponRuntime): boolean {
     color: weapon.color,
     pierceRemaining: weapon.pierce,
     hitIds: [],
+    owner: "player",
   });
   return true;
 }
@@ -642,6 +677,43 @@ function resolveDeadEnemies(state: GameState): void {
   state.enemies = survivors;
 }
 
+function projectileOutOfArena(projectile: GameState["projectiles"][number]): boolean {
+  const pad = 80;
+  return (
+    projectile.x < -ARENA.halfWidth - pad ||
+    projectile.x > ARENA.halfWidth + pad ||
+    projectile.y < -ARENA.halfHeight - pad ||
+    projectile.y > ARENA.halfHeight + pad
+  );
+}
+
+function applyEnemyProjectileHit(state: GameState, projectile: GameState["projectiles"][number]): boolean {
+  if (state.player.dashing || state.player.invulnMs > 0) {
+    return false;
+  }
+  if (
+    !circlesOverlap(
+      projectile.x,
+      projectile.y,
+      projectile.radius,
+      state.player.x,
+      state.player.y,
+      state.player.radius,
+    )
+  ) {
+    return false;
+  }
+
+  state.player.hp = Math.max(0, state.player.hp - projectile.damage);
+  state.player.invulnMs = PLAYER_INVULN_MS;
+  state.player.hitFlashMs = HIT_FLASH_MS + 40;
+  addFx(state, state.player.x, state.player.y, "hit", 16, 160);
+  if (state.player.hp <= 0) {
+    state.status = "gameover";
+  }
+  return true;
+}
+
 function updateProjectiles(state: GameState, dt: number): void {
   const remainingProjectiles: GameState["projectiles"] = [];
 
@@ -649,7 +721,14 @@ function updateProjectiles(state: GameState, dt: number): void {
     projectile.x += projectile.vx * dt;
     projectile.y += projectile.vy * dt;
     projectile.lifeMs -= dt * 1000;
-    if (projectile.lifeMs <= 0) {
+    if (projectile.lifeMs <= 0 || projectileOutOfArena(projectile)) {
+      continue;
+    }
+
+    if (projectile.owner === "enemy") {
+      if (!applyEnemyProjectileHit(state, projectile)) {
+        remainingProjectiles.push(projectile);
+      }
       continue;
     }
 
@@ -892,11 +971,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   applyContactDamage(state, dt);
 
   if (state.autoSpawn && state.status === "playing") {
-    state.spawnCooldownMs -= dt * 1000;
-    if (state.spawnCooldownMs <= 0) {
-      spawnWave(state);
-      state.spawnCooldownMs = spawnIntervalMs(state.timeMs);
-    }
+    tickSpawnDirector(state, dt);
   }
 
   if (state.status === "playing") {

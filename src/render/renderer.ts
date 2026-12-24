@@ -109,7 +109,6 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
   app.stage.addChild(world);
 
   const chassis = requireChassis();
-  const enemyDef = ENEMIES.scrapDrone;
 
   const drawGrid = (camX: number, camY: number, viewW: number, viewH: number): void => {
     grid.clear();
@@ -215,6 +214,24 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     }
 
     for (const shot of state.projectiles) {
+      if (shot.owner === "enemy") {
+        projectilesGfx.circle(shot.x, shot.y, shot.radius + 5);
+        projectilesGfx.fill({ color: shot.color, alpha: 0.28 });
+        projectilesGfx.poly([
+          shot.x,
+          shot.y - shot.radius,
+          shot.x + shot.radius,
+          shot.y,
+          shot.x,
+          shot.y + shot.radius,
+          shot.x - shot.radius,
+          shot.y,
+        ]);
+        projectilesGfx.fill({ color: shot.color, alpha: 1 });
+        projectilesGfx.circle(shot.x, shot.y, Math.max(2, shot.radius * 0.38));
+        projectilesGfx.fill({ color: 0xff_e6_fb, alpha: 0.95 });
+        continue;
+      }
       projectilesGfx.circle(shot.x, shot.y, shot.radius + 2);
       projectilesGfx.fill({ color: shot.color, alpha: 0.25 });
       projectilesGfx.circle(shot.x, shot.y, shot.radius);
@@ -225,21 +242,61 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       drawChainBolt(projectilesGfx, bolt);
     }
 
-    const enemyColor = enemyDef?.color ?? 0xff_4d_6d;
     for (const enemy of state.enemies) {
+      const def = ENEMIES[enemy.defId];
       const flash = enemy.hitFlashMs > 0;
-      const color = flash ? 0xff_ff_ff : enemyColor;
-      enemiesGfx.poly([
-        enemy.x,
-        enemy.y - enemy.radius,
-        enemy.x + enemy.radius,
-        enemy.y + enemy.radius * 0.75,
-        enemy.x - enemy.radius,
-        enemy.y + enemy.radius * 0.75,
-      ]);
-      enemiesGfx.fill({ color, alpha: 0.95 });
-      enemiesGfx.circle(enemy.x, enemy.y + 1, 3);
-      enemiesGfx.fill({ color: 0x1a_0b_10, alpha: 0.9 });
+      const color = flash ? 0xff_ff_ff : (def?.color ?? 0xff_4d_6d);
+      const telegraphing = enemy.telegraphMs > 0;
+      const telegraphMax = def?.ranged?.telegraphMs ?? 400;
+      const telegraphT = telegraphing ? 1 - enemy.telegraphMs / Math.max(1, telegraphMax) : 0;
+
+      if (telegraphing) {
+        enemiesGfx.circle(enemy.x, enemy.y, enemy.radius + 8 + telegraphT * 10);
+        enemiesGfx.stroke({
+          width: 2.4,
+          color: 0xff_f1_9a,
+          alpha: 0.45 + 0.45 * telegraphT,
+        });
+        enemiesGfx.circle(enemy.x, enemy.y, 4 + telegraphT * 3);
+        enemiesGfx.fill({ color: 0xff_fb_d6, alpha: 0.55 + 0.4 * telegraphT });
+      }
+
+      if (def?.shape === "diamond") {
+        enemiesGfx.poly([
+          enemy.x,
+          enemy.y - enemy.radius,
+          enemy.x + enemy.radius,
+          enemy.y,
+          enemy.x,
+          enemy.y + enemy.radius,
+          enemy.x - enemy.radius,
+          enemy.y,
+        ]);
+        enemiesGfx.fill({ color, alpha: 0.96 });
+        enemiesGfx.poly([
+          enemy.x,
+          enemy.y - enemy.radius * 0.42,
+          enemy.x + enemy.radius * 0.42,
+          enemy.y,
+          enemy.x,
+          enemy.y + enemy.radius * 0.42,
+          enemy.x - enemy.radius * 0.42,
+          enemy.y,
+        ]);
+        enemiesGfx.fill({ color: telegraphing ? 0xff_fb_d6 : 0x3a_14_08, alpha: 0.92 });
+      } else {
+        enemiesGfx.poly([
+          enemy.x,
+          enemy.y - enemy.radius,
+          enemy.x + enemy.radius,
+          enemy.y + enemy.radius * 0.75,
+          enemy.x - enemy.radius,
+          enemy.y + enemy.radius * 0.75,
+        ]);
+        enemiesGfx.fill({ color, alpha: 0.95 });
+        enemiesGfx.circle(enemy.x, enemy.y + 1, 3);
+        enemiesGfx.fill({ color: 0x1a_0b_10, alpha: 0.9 });
+      }
     }
 
     const player = state.player;

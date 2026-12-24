@@ -2,6 +2,14 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #5 — 3ᵉ arme Drones Orbitaux
+
+- Drones Orbitaux : 2 drones violets en orbite, dégâts au contact, cooldown court, léger recul radial
+- 1 châssis = 1 arme de départ (Impulsion) ; plafond de **2 armes** en run
+- Level-up : au plus 2 cartes identiques dans un tirage de 3
+- Table d'upgrades des Drones Orbitaux par rareté
+- `JOURNAL.md` créé ; `ROADMAP.md` recentrée sur les jalons
+
 ## PR #4 — 2ᵉ arme en run (plafond 2) + recalibrage d'Impulsion
 
 - Impulsion : cadence `1.3`, dégâts `16`, rafale ~60 ms, pénétration des projectiles
