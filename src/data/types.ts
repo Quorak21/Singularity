@@ -1,12 +1,17 @@
+export type ChassisShape = "circle" | "diamond";
+
 export interface ChassisDef {
   id: string;
   name: string;
   maxHp: number;
   moveSpeed: number;
+  dashCooldownMs: number;
+  startingWeaponId: string;
   radius: number;
   pickupRadius: number;
   color: number;
   accent: number;
+  shape: ChassisShape;
 }
 
 export type WeaponKind = "projectile" | "chain" | "orbit";

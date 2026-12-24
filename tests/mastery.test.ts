@@ -112,6 +112,9 @@ describe("bonus partagés de compte", () => {
       runXp: 0,
       moveSpeed: 0,
       pickupRadius: 0,
+      maxHp: 0,
+      dashCooldownReduction: 0,
+      damageReduction: 0,
     });
     expect(computeSharedBonuses(masteryAt(9)).weaponDamage).toBe(0);
     expect(computeSharedBonuses(masteryAt(10)).weaponDamage).toBeCloseTo(0.03);
@@ -149,7 +152,7 @@ describe("bonus partagés de compte", () => {
     });
   });
 
-  it("applique les bonus au châssis, aux armes et synchronise la durée de vie d'Impulsion", () => {
+  it("applique les bonus à l'exo-squelette, aux armes et synchronise la durée de vie d'Impulsion", () => {
     const pulseDef = WEAPONS.pulse;
     expect(pulseDef).toBeDefined();
     if (!pulseDef) {
@@ -213,7 +216,7 @@ describe("bonus partagés de compte", () => {
     }
     expect(game.player.maxHp).toBe(100);
     expect(game.player.hp).toBe(100);
-    expect(game.player.moveSpeed).toBeCloseTo(190 * 1.02);
+    expect(game.player.moveSpeed).toBeCloseTo(210 * 1.02);
     expect(game.runXpFactor).toBeCloseTo(1.03);
     expect(drones.damage).toBeCloseTo(def.damage * (1 + weaponMasteryDamageBonus(10)));
     expect(drones.orbitRadius).toBeCloseTo(def.orbitRadius);

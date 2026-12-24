@@ -1,3 +1,4 @@
+import type { ChassisMasteryProgress } from "../data/chassisMastery";
 import type { SharedAccountBonuses, WeaponMasteryProgress } from "../data/mastery";
 import type { OverclockVisualTier } from "../data/overclock";
 import type { LevelUpChoice, WeaponKind } from "../data/types";
@@ -20,6 +21,7 @@ export interface PlayerState {
   moveSpeed: number;
   radius: number;
   pickupRadius: number;
+  damageReduction: number;
   invulnMs: number;
   invulnFromZone: boolean;
   hitFlashMs: number;
@@ -193,6 +195,7 @@ export interface GameState {
   pendingLevelUps: number;
   pendingUpgrades: Array<LevelUpChoice>;
   upgradeSeq: number;
+  chassisId: string;
   player: PlayerState;
   weapons: Array<WeaponRuntime>;
   enemies: Array<EnemyState>;
@@ -219,6 +222,9 @@ export interface GameState {
   masteryAtRunStart: Record<string, WeaponMasteryProgress>;
   masteryXpGained: Record<string, number>;
   overclockXpGained: Record<string, number>;
+  chassisMastery: Record<string, ChassisMasteryProgress>;
+  chassisMasteryAtRunStart: Record<string, ChassisMasteryProgress>;
+  chassisMasteryXpGained: number;
   sharedBonuses: SharedAccountBonuses;
   runXpFactor: number;
 }
@@ -229,4 +235,5 @@ export interface CreateGameOptions {
   weaponId?: string;
   autoSpawn?: boolean;
   weaponMastery?: Record<string, WeaponMasteryProgress>;
+  chassisMastery?: Record<string, ChassisMasteryProgress>;
 }

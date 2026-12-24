@@ -318,7 +318,7 @@ describe("Brouilleur / Zone", () => {
     expect(game.player.hp).toBe(92);
   });
 
-  it("touche le châssis dès que le corps entre dans la zone", () => {
+  it("touche l'exo-squelette dès que le corps entre dans la zone", () => {
     const game = createGame({ seed: 134, autoSpawn: false });
     game.weapons = [];
     const zone = placeActiveZone(game, 0, 0);

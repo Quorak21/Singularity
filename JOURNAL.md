@@ -2,6 +2,15 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #13 — 2ᵉ exo-squelette (`Volt`) + XP persistante d'exo-squelette (cap 100)
+
+- Renommage joueur : Châssis devient **Exo-squelette** ; la save garde la clé `chassis`
+- Prototype : 100 PV, vitesse 210, dash 3 s, Impulsion ; Volt : 85 PV, vitesse 235, dash 2,5 s, Arc Tesla
+- XP persistante d'exo-squelette, même courbe que les armes, cap **100**, sans Overclock ni niveau en run
+- Bonus propre : `+0,5 %` PV max par niveau de 2 à 99, puis `+1 %` au niveau 100 (`+50 %` pile)
+- Bonus partagés tous les 10 niveaux : Prototype PV / dash, Volt réduction de dégâts / vitesse
+- Titre : sélecteur d'exo-squelette ; pause, Game Over et cheat dev `F2` `Exo → Nv 100`
+
 ## PR #12 — Overclock infini
 
 - Overclock infini après le cap 100 : `floor(1000 * 1.15^k)`, `+1 %` dégâts par niveau
@@ -19,7 +28,7 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 - Kill : Chasseur `8`, Tireur `15`, Sniper / Relais / Brouilleur `30`, toutes les armes équipées
 - Chaque arme : `+0,5 %` dégâts par niveau de maîtrise de 2 à 99, puis `+1 %` au niveau 100 (`+50 %` pile), en plus des bonus partagés
 - 1 stat permanente tous les 10 niveaux, bonus partagés recalculés depuis les niveaux
-- Pause `Tab` : stats live du châssis et des armes ; reset de sauvegarde sur le titre
+- Pause `Tab` : stats live de l'exo-squelette et des armes ; reset de sauvegarde sur le titre
 - Plus de niveau d’arme en run : uniquement la maîtrise persistante ; les upgrades de level-up boostent les stats directement
 
 ## PR #10 — Review et stabilisation Slice 0
@@ -58,7 +67,7 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 ## PR #5 — 3ᵉ arme Drones Orbitaux
 
 - Drones Orbitaux : 2 drones violets en orbite, dégâts au contact, cooldown court, léger recul radial
-- 1 châssis = 1 arme de départ (Impulsion) ; plafond de **2 armes** en run
+- 1 exo-squelette = 1 arme de départ (Impulsion) ; plafond de **2 armes** en run
 - Level-up : au plus 2 cartes identiques dans un tirage de 3
 - Table d'upgrades des Drones Orbitaux par rareté
 - `JOURNAL.md` créé ; `ROADMAP.md` recentrée sur les jalons
@@ -89,5 +98,5 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 
 - `GDD.md`, `AGENTS.md`, `ROADMAP.md`
 - Stack TypeScript strict, Vite, PixiJS, Vitest
-- Greybox jouable : 1 châssis, 1 arme auto-fire, 1 ennemi, vagues, gemmes d'XP, level-up, HUD, titre, Game Over
+- Greybox jouable : 1 exo-squelette, 1 arme auto-fire, 1 ennemi, vagues, gemmes d'XP, level-up, HUD, titre, Game Over
 - Save JSON `schemaVersion: 1`

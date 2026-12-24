@@ -12,17 +12,11 @@ Vocabulaire : uniquement les termes de Singularity. Les défis passent par des *
 
 ## Slice 0 — Core loop
 
-### PR #13 — 2ᵉ châssis + XP de châssis (cap 100)
+### PR #14 — 3ᵉ exo-squelette + bonus partagés
 
-- 2ᵉ châssis, stats de base distinctes
-- Sélection de châssis, montée de stats persistante jusqu’à 100
-- 1 stat permanente tous les 10 niveaux
-
-### PR #14 — 3ᵉ châssis + bonus partagés
-
-- 3ᵉ châssis
-- Premiers bonus de châssis partagés au compte
-- Écran meta minimal (armes, châssis)
+- 3ᵉ exo-squelette
+- Suite des bonus d'exo-squelette partagés au compte
+- Écran meta minimal (armes, exo-squelettes)
 
 ### PR #15 — 2 paliers + XP dégressive
 
@@ -232,10 +226,10 @@ Vocabulaire : uniquement les termes de Singularity. Les défis passent par des *
 - Skills sur **2** et **3**
 - Upgrade méta des skills
 
-### PR #56 — Skill signature de châssis
+### PR #56 — Skill signature d'exo-squelette
 
-- Skill signature du châssis joué
-- Au niveau 100 du châssis : signature utilisable par les autres châssis
+- Skill signature de l'exo-squelette joué
+- Au niveau 100 de l'exo-squelette : signature utilisable par les autres exo-squelettes
 
 ### PR #57 — Premier Objet Unique
 
@@ -267,7 +261,7 @@ Vocabulaire : uniquement les termes de Singularity. Les défis passent par des *
 
 ### Hors code, post-core loop
 
-- Intro légère en cases de BD : campagne, IA compagnon tuto, Singularité terminée, armoire à châssis
+- Intro légère en cases de BD : campagne, IA compagnon tuto, Singularité terminée, armoire à exo-squelettes
 - Arc de biomes : village de campagne → désert → usine → base du boss ultime
 
 Les PR suivantes (audio, succès, housing hangar / atelier cyber) n’ouvrent qu’après une core loop + meta persistante stables. Le **housing** reste hors v1.

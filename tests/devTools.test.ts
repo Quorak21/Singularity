@@ -89,7 +89,7 @@ describe("outils dev", () => {
     }
   });
 
-  it("garde un spawn manuel à distance du châssis près d'un mur", () => {
+  it("garde un spawn manuel à distance de l'exo-squelette près d'un mur", () => {
     const game = createGame({ seed: 205, autoSpawn: false });
     game.weapons = [];
     game.player.x = 1400 - game.player.radius;

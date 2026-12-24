@@ -50,8 +50,10 @@ import { weaponOverclockLevel } from "../data/overclock";
 import {
   applySharedBonusesToChassis,
   applySharedBonusesToWeapon,
+  cloneChassisMasteryMap,
   cloneWeaponMasteryMap,
   grantKillMasteryXp,
+  incomingPlayerDamage,
 } from "./mastery";
 import { applyRunXp } from "./xp";
 
@@ -129,9 +131,14 @@ function createWeaponRuntime(def: WeaponDef): WeaponRuntime {
 
 export function createGame(options: CreateGameOptions = {}): GameState {
   const chassis = requireDef(CHASSIS, options.chassisId ?? DEFAULT_CHASSIS_ID, "chassis");
-  const weapon = requireDef(WEAPONS, options.weaponId ?? DEFAULT_WEAPON_ID, "weapon");
+  const weapon = requireDef(
+    WEAPONS,
+    options.weaponId ?? chassis.startingWeaponId ?? DEFAULT_WEAPON_ID,
+    "weapon",
+  );
   const seed = options.seed ?? 1;
   const weaponMastery = cloneWeaponMasteryMap(options.weaponMastery);
+  const chassisMastery = cloneChassisMasteryMap(options.chassisMastery);
   const startingWeapon = createWeaponRuntime(weapon);
 
   const state: GameState = {
@@ -144,6 +151,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     pendingLevelUps: 0,
     pendingUpgrades: [],
     upgradeSeq: 0,
+    chassisId: chassis.id,
     player: {
       x: 0,
       y: 0,
@@ -152,6 +160,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
       moveSpeed: chassis.moveSpeed,
       radius: chassis.radius,
       pickupRadius: chassis.pickupRadius,
+      damageReduction: 0,
       invulnMs: 0,
       invulnFromZone: false,
       hitFlashMs: 0,
@@ -164,7 +173,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
       dashDirX: DASH.defaultDirX,
       dashDirY: DASH.defaultDirY,
       dashCooldownMs: 0,
-      dashCooldownMaxMs: DASH.cooldownMs,
+      dashCooldownMaxMs: chassis.dashCooldownMs,
       dashTrail: [],
     },
     weapons: [startingWeapon],
@@ -192,11 +201,14 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     masteryAtRunStart: cloneWeaponMasteryMap(weaponMastery),
     masteryXpGained: {},
     overclockXpGained: {},
-    sharedBonuses: computeSharedBonuses(weaponMastery),
+    chassisMastery,
+    chassisMasteryAtRunStart: cloneChassisMasteryMap(chassisMastery),
+    chassisMasteryXpGained: 0,
+    sharedBonuses: computeSharedBonuses(weaponMastery, chassisMastery),
     runXpFactor: 1,
   };
 
-  const bonuses = computeSharedBonuses(state.weaponMastery);
+  const bonuses = computeSharedBonuses(state.weaponMastery, state.chassisMastery);
   applySharedBonusesToChassis(state, bonuses);
   applySharedBonusesToWeapon(
     startingWeapon,
@@ -287,8 +299,7 @@ function tryStartDash(state: GameState, input: MoveInput): void {
   player.facingY = dir.y;
   player.lastMoveX = dir.x;
   player.lastMoveY = dir.y;
-  player.dashCooldownMs = DASH.cooldownMs;
-  player.dashCooldownMaxMs = DASH.cooldownMs;
+  player.dashCooldownMs = player.dashCooldownMaxMs;
   pushDashTrail(state);
 }
 
@@ -436,7 +447,7 @@ function applyLaserHit(state: GameState, damage: number): void {
     return;
   }
 
-  state.player.hp = Math.max(0, state.player.hp - damage);
+  state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, damage));
   grantContactInvuln(state);
   state.player.hitFlashMs = HIT_FLASH_MS + 40;
   addFx(state, state.player.x, state.player.y, "hit", 16, 160);
@@ -1022,7 +1033,7 @@ function applyEnemyProjectileHit(state: GameState, projectile: GameState["projec
     return false;
   }
 
-  state.player.hp = Math.max(0, state.player.hp - projectile.damage);
+  state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, projectile.damage));
   grantContactInvuln(state);
   state.player.hitFlashMs = HIT_FLASH_MS + 40;
   addFx(state, state.player.x, state.player.y, "hit", 16, 160);
@@ -1204,7 +1215,7 @@ function applyContactDamage(state: GameState, dt: number): void {
         enemy.radius,
       )
     ) {
-      state.player.hp = Math.max(0, state.player.hp - enemy.contactDamage);
+      state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, enemy.contactDamage));
       grantContactInvuln(state);
       state.player.hitFlashMs = HIT_FLASH_MS + 40;
       addFx(state, state.player.x, state.player.y, "hit", 16, 160);
@@ -1275,7 +1286,7 @@ function tryEquipWeapon(state: GameState, weaponId: string): boolean {
   const runtime = createWeaponRuntime(def);
   applySharedBonusesToWeapon(
     runtime,
-    computeSharedBonuses(state.weaponMastery),
+    computeSharedBonuses(state.weaponMastery, state.chassisMastery),
     state.weaponMastery[runtime.id]?.level ?? 1,
     weaponOverclockLevel(state.weaponMastery[runtime.id] ?? createDefaultWeaponMastery()),
   );

@@ -1,5 +1,6 @@
 import { ENEMIES, HIT_FLASH_MS, JAMMER_ENEMY_ID, PLAYER_INVULN_MS } from "../data";
 import type { EnemyZoneDef } from "../data/types";
+import { incomingPlayerDamage } from "./mastery";
 import { distSq } from "./math";
 import type { GameState, JammerZone } from "./types";
 
@@ -108,7 +109,7 @@ export function applyJammerZoneDamage(state: GameState, dt: number): boolean {
       break;
     }
     state.jammerTickMs -= interval;
-    state.player.hp = Math.max(0, state.player.hp - damage);
+    state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, damage));
     state.player.invulnMs = PLAYER_INVULN_MS;
     state.player.invulnFromZone = true;
     state.player.hitFlashMs = HIT_FLASH_MS + 40;

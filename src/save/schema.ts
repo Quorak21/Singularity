@@ -1,3 +1,4 @@
+import { createDefaultChassisMastery, createDefaultChassisMasteryMap } from "../data/chassisMastery";
 import { computeSharedBonuses, serializeSharedBonuses } from "../data/mastery";
 
 export const SAVE_SCHEMA_VERSION = 1 as const;
@@ -40,7 +41,7 @@ export function createDefaultWeaponProgress(): WeaponProgress {
 }
 
 export function createDefaultChassisProgress(): ChassisProgress {
-  return { xp: 0, level: 1 };
+  return createDefaultChassisMastery();
 }
 
 export function createDefaultSave(): SaveData {
@@ -49,6 +50,7 @@ export function createDefaultSave(): SaveData {
     teslaArc: createDefaultWeaponProgress(),
     orbitalDrones: createDefaultWeaponProgress(),
   };
+  const chassis = createDefaultChassisMasteryMap();
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     stats: {
@@ -57,12 +59,10 @@ export function createDefaultSave(): SaveData {
       bestTimeMs: 0,
     },
     weapons,
-    chassis: {
-      prototype: createDefaultChassisProgress(),
-    },
+    chassis,
     account: {
       highestTierCleared: 0,
-      sharedBonuses: serializeSharedBonuses(computeSharedBonuses(weapons)),
+      sharedBonuses: serializeSharedBonuses(computeSharedBonuses(weapons, chassis)),
     },
   };
 }

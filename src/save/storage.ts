@@ -1,3 +1,5 @@
+import { clampChassisMastery, createDefaultChassisMastery } from "../data/chassisMastery";
+import type { ChassisMasteryProgress } from "../data/chassisMastery";
 import {
   clampWeaponMastery,
   computeSharedBonuses,
@@ -7,7 +9,6 @@ import type { WeaponMasteryProgress } from "../data/mastery";
 import {
   SAVE_SCHEMA_VERSION,
   SAVE_STORAGE_KEY,
-  createDefaultChassisProgress,
   createDefaultSave,
   createDefaultWeaponProgress,
 } from "./schema";
@@ -50,14 +51,14 @@ function parseWeaponProgress(value: unknown): WeaponProgress {
 }
 
 function parseChassisProgress(value: unknown): ChassisProgress {
-  const fallback = createDefaultChassisProgress();
+  const fallback = createDefaultChassisMastery();
   if (!isRecord(value)) {
     return fallback;
   }
-  return {
+  return clampChassisMastery({
     xp: asNonNegativeInt(value.xp, fallback.xp),
     level: Math.max(1, asNonNegativeInt(value.level, fallback.level)),
-  };
+  });
 }
 
 function parseProgressMap<T>(
@@ -81,6 +82,7 @@ export function normalizeSaveV1(raw: JsonObject): SaveData {
   const stats = isRecord(raw.stats) ? raw.stats : {};
   const account = isRecord(raw.account) ? raw.account : {};
   const weapons = parseProgressMap(raw.weapons, parseWeaponProgress, defaults.weapons);
+  const chassis = parseProgressMap(raw.chassis, parseChassisProgress, defaults.chassis);
 
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
@@ -90,10 +92,10 @@ export function normalizeSaveV1(raw: JsonObject): SaveData {
       bestTimeMs: asNonNegativeInt(stats.bestTimeMs, defaults.stats.bestTimeMs),
     },
     weapons,
-    chassis: parseProgressMap(raw.chassis, parseChassisProgress, defaults.chassis),
+    chassis,
     account: {
       highestTierCleared: asNonNegativeInt(account.highestTierCleared, defaults.account.highestTierCleared),
-      sharedBonuses: serializeSharedBonuses(computeSharedBonuses(weapons)),
+      sharedBonuses: serializeSharedBonuses(computeSharedBonuses(weapons, chassis)),
     },
   };
 }
@@ -165,7 +167,7 @@ export function withComputedSharedBonuses(save: SaveData): SaveData {
     ...save,
     account: {
       ...save.account,
-      sharedBonuses: serializeSharedBonuses(computeSharedBonuses(save.weapons)),
+      sharedBonuses: serializeSharedBonuses(computeSharedBonuses(save.weapons, save.chassis)),
     },
   };
 }
@@ -173,14 +175,22 @@ export function withComputedSharedBonuses(save: SaveData): SaveData {
 export function applyRunMastery(
   save: SaveData,
   mastery: Record<string, WeaponMasteryProgress>,
+  chassisMastery?: Record<string, ChassisMasteryProgress>,
 ): SaveData {
   const weapons: Record<string, WeaponProgress> = { ...save.weapons };
   for (const [weaponId, progress] of Object.entries(mastery)) {
     weapons[weaponId] = clampWeaponMastery(progress);
   }
+  const chassis: Record<string, ChassisProgress> = { ...save.chassis };
+  if (chassisMastery) {
+    for (const [chassisId, progress] of Object.entries(chassisMastery)) {
+      chassis[chassisId] = clampChassisMastery(progress);
+    }
+  }
   return withComputedSharedBonuses({
     ...save,
     weapons,
+    chassis,
   });
 }
 

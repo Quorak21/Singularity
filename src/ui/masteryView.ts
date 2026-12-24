@@ -1,7 +1,11 @@
 import {
+  CHASSIS,
+  CHASSIS_MASTERY_MAX_LEVEL,
+  CHASSIS_SELECT_ORDER,
   WEAPONS,
   WEAPON_MASTERY_MAX_LEVEL,
   WEAPON_SELECT_ORDER,
+  chassisMasteryHpBonus,
   computeSharedBonuses,
   deriveOverclockProgress,
   masteryXpRequiredForLevel,
@@ -13,7 +17,7 @@ import {
   weaponOverclockDamageBonus,
   weaponOverclockLevel,
 } from "../data";
-import type { SharedAccountBonuses, WeaponMasteryProgress } from "../data";
+import type { ChassisMasteryProgress, SharedAccountBonuses, WeaponMasteryProgress } from "../data";
 import type { GameState, WeaponRuntime } from "../engine/types";
 import { clamp01 } from "./format";
 
@@ -42,7 +46,38 @@ export function formatSharedBonuses(bonuses: SharedAccountBonuses): Array<string
   if (bonuses.pickupRadius > 0) {
     lines.push(`Ramassage +${bonuses.pickupRadius} px`);
   }
+  if (bonuses.maxHp > 0) {
+    lines.push(`PV max +${bonuses.maxHp}`);
+  }
+  if (bonuses.dashCooldownReduction > 0) {
+    lines.push(`Dash -${formatPercent(bonuses.dashCooldownReduction)}`);
+  }
+  if (bonuses.damageReduction > 0) {
+    lines.push(`Réduction ${formatPercent(bonuses.damageReduction)}`);
+  }
   return lines;
+}
+
+export function chassisMasteryProgressRatio(progress: ChassisMasteryProgress): number {
+  if (progress.level >= CHASSIS_MASTERY_MAX_LEVEL) {
+    return 1;
+  }
+  const needed = masteryXpRequiredForLevel(progress.level);
+  return needed <= 0 ? 1 : clamp01(progress.xp / needed);
+}
+
+export function formatChassisMasteryLine(progress: ChassisMasteryProgress): string {
+  if (progress.level >= CHASSIS_MASTERY_MAX_LEVEL) {
+    return `Nv ${CHASSIS_MASTERY_MAX_LEVEL} · cap 100`;
+  }
+  const needed = masteryXpRequiredForLevel(progress.level);
+  const milestone = nextMasteryMilestone(progress.level);
+  const next = milestone === null ? "cap 100" : `prochain palier Nv ${milestone}`;
+  return `Nv ${progress.level} · ${progress.xp} / ${needed} XP · ${next}`;
+}
+
+export function formatChassisHpBonus(level: number): string {
+  return `+${formatPercent(chassisMasteryHpBonus(level))} PV max`;
 }
 
 export function masteryProgressRatio(progress: WeaponMasteryProgress): number {
@@ -143,6 +178,57 @@ export function titleMasteryRows(
   });
 }
 
+export function titleChassisRows(
+  chassis: Record<string, ChassisMasteryProgress>,
+): Array<{
+  id: string;
+  name: string;
+  weapon: string;
+  stats: string;
+  line: string;
+  bonus: string;
+  ratio: number;
+}> {
+  return CHASSIS_SELECT_ORDER.flatMap((chassisId) => {
+    const def = CHASSIS[chassisId];
+    const progress = chassis[chassisId];
+    if (!def || !progress) {
+      return [];
+    }
+    const weapon = WEAPONS[def.startingWeaponId];
+    return [
+      {
+        id: chassisId,
+        name: def.name,
+        weapon: weapon?.name ?? def.startingWeaponId,
+        stats: `PV ${def.maxHp} · Vitesse ${def.moveSpeed} · Dash ${(def.dashCooldownMs / 1000).toFixed(1)} s`,
+        line: formatChassisMasteryLine(progress),
+        bonus: formatChassisHpBonus(progress.level),
+        ratio: chassisMasteryProgressRatio(progress),
+      },
+    ];
+  });
+}
+
+export function gameOverChassisLines(state: GameState): Array<string> {
+  const def = CHASSIS[state.chassisId];
+  const start = state.chassisMasteryAtRunStart[state.chassisId];
+  const current = state.chassisMastery[state.chassisId];
+  if (!def || !start || !current) {
+    return [];
+  }
+  const gained = state.chassisMasteryXpGained;
+  const parts = [`${def.name} · +${gained} XP maîtrise`];
+  if (current.level > start.level) {
+    parts.push(`Nv ${start.level} → ${current.level}`);
+  }
+  const milestones = unlockedMasteryMilestones(start.level, current.level);
+  if (milestones.length > 0) {
+    parts.push(`paliers ${milestones.map((level) => `Nv ${level}`).join(", ")}`);
+  }
+  return [parts.join(" · ")];
+}
+
 export function gameOverMasteryLines(state: GameState): Array<string> {
   return state.weapons.flatMap((weapon) => {
     const start = state.masteryAtRunStart[weapon.id];
@@ -173,7 +259,12 @@ export function gameOverMasteryLines(state: GameState): Array<string> {
 }
 
 export function liveSharedBonuses(
-  source: Pick<GameState, "weaponMastery"> | { weaponMastery: Record<string, WeaponMasteryProgress> },
+  source:
+    | Pick<GameState, "weaponMastery" | "chassisMastery">
+    | {
+        weaponMastery: Record<string, WeaponMasteryProgress>;
+        chassisMastery?: Record<string, ChassisMasteryProgress>;
+      },
 ): SharedAccountBonuses {
-  return computeSharedBonuses(source.weaponMastery);
+  return computeSharedBonuses(source.weaponMastery, source.chassisMastery ?? {});
 }

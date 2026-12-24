@@ -1,3 +1,12 @@
+import { CHASSIS, CHASSIS_SELECT_ORDER, DEFAULT_CHASSIS_ID } from "../data/chassis";
+import {
+  CHASSIS_MASTERY_MAX_LEVEL,
+  chassisMasteryHpBonus,
+  clampChassisMastery,
+  createDefaultChassisMastery,
+  createDefaultChassisMasteryMap,
+} from "../data/chassisMastery";
+import type { ChassisMasteryProgress } from "../data/chassisMastery";
 import {
   WEAPON_MASTERY_MAX_LEVEL,
   clampWeaponMastery,
@@ -25,6 +34,11 @@ export interface MasteryApplyResult {
   overclockXpGained: number;
 }
 
+export interface ChassisMasteryApplyResult {
+  progress: ChassisMasteryProgress;
+  levelsGained: number;
+}
+
 export function cloneWeaponMasteryMap(
   source?: Record<string, WeaponMasteryProgress>,
 ): Record<string, WeaponMasteryProgress> {
@@ -34,6 +48,19 @@ export function cloneWeaponMasteryMap(
   }
   for (const [weaponId, progress] of Object.entries(source)) {
     cloned[weaponId] = clampWeaponMastery(progress);
+  }
+  return cloned;
+}
+
+export function cloneChassisMasteryMap(
+  source?: Record<string, ChassisMasteryProgress>,
+): Record<string, ChassisMasteryProgress> {
+  const cloned = createDefaultChassisMasteryMap();
+  if (!source) {
+    return cloned;
+  }
+  for (const [chassisId, progress] of Object.entries(source)) {
+    cloned[chassisId] = clampChassisMastery(progress);
   }
   return cloned;
 }
@@ -90,6 +117,47 @@ export function applyMasteryXp(
   };
 }
 
+export function applyChassisMasteryXp(
+  progress: ChassisMasteryProgress,
+  gained: number,
+): ChassisMasteryApplyResult {
+  const current = clampChassisMastery(progress);
+  const xpGain = Math.max(0, Math.floor(gained));
+
+  if (current.level >= CHASSIS_MASTERY_MAX_LEVEL) {
+    return {
+      progress: { xp: 0, level: CHASSIS_MASTERY_MAX_LEVEL },
+      levelsGained: 0,
+    };
+  }
+
+  let nextLevel = current.level;
+  let nextXp = current.xp + xpGain;
+  let levelsGained = 0;
+
+  while (nextLevel < CHASSIS_MASTERY_MAX_LEVEL) {
+    const xpToNext = masteryXpRequiredForLevel(nextLevel);
+    if (nextXp < xpToNext) {
+      break;
+    }
+    nextXp -= xpToNext;
+    nextLevel += 1;
+    levelsGained += 1;
+  }
+
+  if (nextLevel >= CHASSIS_MASTERY_MAX_LEVEL) {
+    return {
+      progress: { xp: 0, level: CHASSIS_MASTERY_MAX_LEVEL },
+      levelsGained,
+    };
+  }
+
+  return {
+    progress: { xp: nextXp, level: nextLevel },
+    levelsGained,
+  };
+}
+
 function weaponDamageFactor(
   bonuses: SharedAccountBonuses,
   progress: WeaponMasteryProgress,
@@ -125,11 +193,43 @@ export function applySharedBonusesToWeapon(
   syncProjectileLifetime(weapon);
 }
 
+export function chassisEffectiveMaxHp(
+  chassisId: string,
+  chassisLevel: number,
+  bonuses: SharedAccountBonuses,
+): number {
+  const def = CHASSIS[chassisId] ?? CHASSIS[DEFAULT_CHASSIS_ID];
+  const baseHp = def?.maxHp ?? 100;
+  return baseHp * (1 + chassisMasteryHpBonus(chassisLevel)) + bonuses.maxHp;
+}
+
+export function chassisEffectiveDashCooldownMs(
+  chassisId: string,
+  bonuses: SharedAccountBonuses,
+): number {
+  const def = CHASSIS[chassisId] ?? CHASSIS[DEFAULT_CHASSIS_ID];
+  const base = def?.dashCooldownMs ?? 3000;
+  const reduction = Math.min(0.9, Math.max(0, bonuses.dashCooldownReduction));
+  return base * (1 - reduction);
+}
+
 export function applySharedBonusesToChassis(state: GameState, bonuses: SharedAccountBonuses): void {
+  const chassisLevel = chassisProgressOf(state.chassisMastery, state.chassisId).level;
+  const nextMaxHp = chassisEffectiveMaxHp(state.chassisId, chassisLevel, bonuses);
+  const hpRatio = state.player.maxHp > 0 ? state.player.hp / state.player.maxHp : 1;
+  state.player.maxHp = nextMaxHp;
+  state.player.hp = Math.min(nextMaxHp, Math.max(0, nextMaxHp * hpRatio));
   state.player.moveSpeed *= 1 + bonuses.moveSpeed;
   state.player.pickupRadius += bonuses.pickupRadius;
+  state.player.dashCooldownMaxMs = chassisEffectiveDashCooldownMs(state.chassisId, bonuses);
+  state.player.damageReduction = Math.min(0.9, Math.max(0, bonuses.damageReduction));
   state.runXpFactor = 1 + bonuses.runXp;
   state.sharedBonuses = { ...bonuses };
+}
+
+export function incomingPlayerDamage(state: GameState, rawDamage: number): number {
+  const reduction = Math.min(0.9, Math.max(0, state.player.damageReduction));
+  return Math.max(0, rawDamage) * (1 - reduction);
 }
 
 export function grantKillMasteryXp(state: GameState, enemyId: string): void {
@@ -151,6 +251,36 @@ export function grantKillMasteryXp(state: GameState, enemyId: string): void {
         (state.overclockXpGained[weapon.id] ?? 0) + result.overclockXpGained;
     }
   }
+
+  const chassisCurrent = chassisProgressOf(state.chassisMastery, state.chassisId);
+  if (chassisCurrent.level >= CHASSIS_MASTERY_MAX_LEVEL) {
+    return;
+  }
+  const chassisResult = applyChassisMasteryXp(chassisCurrent, gained);
+  state.chassisMastery[state.chassisId] = chassisResult.progress;
+  const overflow = chassisOverflowXp(chassisCurrent, gained);
+  const chassisGained = Math.max(0, gained - overflow);
+  if (chassisGained > 0) {
+    state.chassisMasteryXpGained += chassisGained;
+  }
+}
+
+function chassisOverflowXp(progress: ChassisMasteryProgress, gained: number): number {
+  const current = clampChassisMastery(progress);
+  if (current.level >= CHASSIS_MASTERY_MAX_LEVEL) {
+    return gained;
+  }
+  let nextLevel = current.level;
+  let nextXp = current.xp + gained;
+  while (nextLevel < CHASSIS_MASTERY_MAX_LEVEL) {
+    const xpToNext = masteryXpRequiredForLevel(nextLevel);
+    if (nextXp < xpToNext) {
+      return 0;
+    }
+    nextXp -= xpToNext;
+    nextLevel += 1;
+  }
+  return nextXp;
 }
 
 function progressOf(
@@ -160,21 +290,59 @@ function progressOf(
   return weapons[weaponId] ?? createDefaultWeaponMastery();
 }
 
-/** Recalcule les bonus live sans écraser les upgrades de run. */
-export function refreshLiveMasteryBonuses(
+function chassisProgressOf(
+  chassis: Record<string, ChassisMasteryProgress>,
+  chassisId: string,
+): ChassisMasteryProgress {
+  return chassis[chassisId] ?? createDefaultChassisMastery();
+}
+
+function computeSharedFromState(state: GameState): SharedAccountBonuses {
+  return computeSharedBonuses(state.weaponMastery, state.chassisMastery);
+}
+
+function applyLiveAccountStats(
   state: GameState,
-  nextMastery: Record<string, WeaponMasteryProgress>,
+  oldBonuses: SharedAccountBonuses,
+  newBonuses: SharedAccountBonuses,
+  oldChassisLevel: number,
+  newChassisLevel: number,
 ): void {
-  const previous = cloneWeaponMasteryMap(state.weaponMastery);
-  const oldBonuses = { ...state.sharedBonuses };
-  state.weaponMastery = cloneWeaponMasteryMap(nextMastery);
-  const newBonuses = computeSharedFromState(state);
+  const oldMaxHp = chassisEffectiveMaxHp(state.chassisId, oldChassisLevel, oldBonuses);
+  const newMaxHp = chassisEffectiveMaxHp(state.chassisId, newChassisLevel, newBonuses);
+  const hpDelta = newMaxHp - oldMaxHp;
+  state.player.maxHp = newMaxHp;
+  state.player.hp = Math.min(newMaxHp, Math.max(0, state.player.hp + Math.max(0, hpDelta)));
 
   state.player.moveSpeed *=
     (1 + newBonuses.moveSpeed) / Math.max(1e-6, 1 + oldBonuses.moveSpeed);
   state.player.pickupRadius += newBonuses.pickupRadius - oldBonuses.pickupRadius;
+  state.player.dashCooldownMaxMs = chassisEffectiveDashCooldownMs(state.chassisId, newBonuses);
+  if (state.player.dashCooldownMs > state.player.dashCooldownMaxMs) {
+    state.player.dashCooldownMs = state.player.dashCooldownMaxMs;
+  }
+  state.player.damageReduction = Math.min(0.9, Math.max(0, newBonuses.damageReduction));
   state.runXpFactor = 1 + newBonuses.runXp;
   state.sharedBonuses = { ...newBonuses };
+}
+
+/** Recalcule les bonus live sans écraser les upgrades de run. */
+export function refreshLiveMasteryBonuses(
+  state: GameState,
+  nextMastery: Record<string, WeaponMasteryProgress>,
+  nextChassisMastery?: Record<string, ChassisMasteryProgress>,
+): void {
+  const previous = cloneWeaponMasteryMap(state.weaponMastery);
+  const oldBonuses = { ...state.sharedBonuses };
+  const oldChassisLevel = chassisProgressOf(state.chassisMastery, state.chassisId).level;
+  state.weaponMastery = cloneWeaponMasteryMap(nextMastery);
+  if (nextChassisMastery) {
+    state.chassisMastery = cloneChassisMasteryMap(nextChassisMastery);
+  }
+  const newBonuses = computeSharedFromState(state);
+  const newChassisLevel = chassisProgressOf(state.chassisMastery, state.chassisId).level;
+
+  applyLiveAccountStats(state, oldBonuses, newBonuses, oldChassisLevel, newChassisLevel);
 
   const rangeRatio = (1 + newBonuses.weaponRange) / Math.max(1e-6, 1 + oldBonuses.weaponRange);
   const speedRatio = (1 + newBonuses.attackSpeed) / Math.max(1e-6, 1 + oldBonuses.attackSpeed);
@@ -201,10 +369,6 @@ export function refreshLiveMasteryBonuses(
   }
 }
 
-function computeSharedFromState(state: GameState): SharedAccountBonuses {
-  return computeSharedBonuses(state.weaponMastery);
-}
-
 export function weaponsAtMasteryCap(
   source: Record<string, WeaponMasteryProgress>,
 ): Record<string, WeaponMasteryProgress> {
@@ -216,6 +380,16 @@ export function weaponsAtMasteryCap(
       level: WEAPON_MASTERY_MAX_LEVEL,
       overclockXp: current.overclockXp,
     };
+  }
+  return next;
+}
+
+export function chassisAtMasteryCap(
+  source: Record<string, ChassisMasteryProgress>,
+): Record<string, ChassisMasteryProgress> {
+  const next = cloneChassisMasteryMap(source);
+  for (const chassisId of CHASSIS_SELECT_ORDER) {
+    next[chassisId] = { xp: 0, level: CHASSIS_MASTERY_MAX_LEVEL };
   }
   return next;
 }

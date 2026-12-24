@@ -627,7 +627,7 @@ describe("directeur de spawn hybride", () => {
     }
   });
 
-  it("ne colle pas un spawn mural sur le châssis", () => {
+  it("ne colle pas un spawn mural sur l'exo-squelette", () => {
     const game = createGame({ seed: 143, autoSpawn: false });
     survive(game);
     game.weapons = [];
