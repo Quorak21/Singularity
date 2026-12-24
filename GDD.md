@@ -4,8 +4,6 @@ Document de référence. Court, actionnable, à faire évoluer avec les slices j
 
 Les décisions ci-dessous sont **validées**. Les jalons futurs (Scraps, coffres, Crédits, mini-boss, events, perks / Joker, tours, obstacles, skills 1-2-3, ateliers, casier, compagnon, défis, raretés, onglet Tâches) sont **documentés ici** et découpés dans `ROADMAP.md`. Ils ne sont pas encore implémentés.
 
-Règle de vocabulaire : chaque mécanique se décrit avec les termes de **Singularity**, sans référence à d’autres jeux.
-
 ## Vision
 
 **Singularity** est un jeu d’action 2D top-down à vagues, fluide à 60 FPS même avec des centaines d’ennemis.
@@ -29,7 +27,7 @@ Une run dure **20 minutes maximum**. Tout ce qui est looté en run (**Crédits**
 
 | Temps | Contenu |
 | --- | --- |
-| **0:00 → 10:00** | Vagues de mobs, élites périodiques, événements aléatoires. |
+| **0:00 → 20:00** | Vagues de mobs, élites périodiques, événements aléatoires. |
 | **10:00** | **Mini-boss du palier**. S’il n’est pas tué, il **reste sur la map**. |
 | **20:00** | **Gros Boss** de fin de run. Si le mini-boss vit encore : **Mini-boss + Gros Boss** en même temps. |
 
