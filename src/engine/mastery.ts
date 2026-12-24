@@ -126,8 +126,7 @@ export function applySharedBonusesToWeapon(
 }
 
 export function applySharedBonusesToChassis(state: GameState, bonuses: SharedAccountBonuses): void {
-  state.player.maxHp += bonuses.maxHp;
-  state.player.hp = state.player.maxHp;
+  state.player.moveSpeed *= 1 + bonuses.moveSpeed;
   state.player.pickupRadius += bonuses.pickupRadius;
   state.runXpFactor = 1 + bonuses.runXp;
   state.sharedBonuses = { ...bonuses };
@@ -171,13 +170,8 @@ export function refreshLiveMasteryBonuses(
   state.weaponMastery = cloneWeaponMasteryMap(nextMastery);
   const newBonuses = computeSharedFromState(state);
 
-  const hpDelta = newBonuses.maxHp - oldBonuses.maxHp;
-  state.player.maxHp += hpDelta;
-  if (hpDelta > 0) {
-    state.player.hp = Math.min(state.player.maxHp, state.player.hp + hpDelta);
-  } else {
-    state.player.hp = Math.min(state.player.hp, state.player.maxHp);
-  }
+  state.player.moveSpeed *=
+    (1 + newBonuses.moveSpeed) / Math.max(1e-6, 1 + oldBonuses.moveSpeed);
   state.player.pickupRadius += newBonuses.pickupRadius - oldBonuses.pickupRadius;
   state.runXpFactor = 1 + newBonuses.runXp;
   state.sharedBonuses = { ...newBonuses };

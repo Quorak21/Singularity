@@ -8,6 +8,7 @@ import {
   formatSharedBonuses,
   formatWeaponMasteryDamageBonus,
   formatWeaponOverclockDamageBonus,
+  formatWeaponDisplayName,
   formatWeaponRunStats,
   gameOverMasteryLines,
   liveSharedBonuses,
@@ -258,7 +259,9 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       const xpText = `Niv. ${state.level}  ${state.xp} / ${state.xpToNext}`;
       const timerText = formatTime(state.timeMs);
       const killsText = `Kills ${state.kills}`;
-      const weaponNames = state.weapons.map((weapon) => weapon.name).join(" · ");
+      const weaponNames = state.weapons
+        .map((weapon) => formatWeaponDisplayName(weapon.name, state.weaponMastery[weapon.id]))
+        .join(" · ");
       const weaponsText = `${state.weapons.length}/${MAX_EQUIPPED_WEAPONS} · ${weaponNames}`;
       const dashMax = Math.max(1, state.player.dashCooldownMaxMs);
       const dashReady = !state.player.dashing && state.player.dashCooldownMs <= 0;
@@ -345,7 +348,9 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       for (const weapon of state.weapons) {
         const progress = state.weaponMastery[weapon.id];
         const block = el("div", "pause-section");
-        block.append(el("div", "hud-label", weapon.name));
+        block.append(
+          el("div", "hud-label", formatWeaponDisplayName(weapon.name, state.weaponMastery[weapon.id])),
+        );
         block.append(el("div", "pause-stat", formatWeaponRunStats(weapon)));
         if (progress) {
           block.append(el("div", "mastery-line", formatMasteryLine(progress)));

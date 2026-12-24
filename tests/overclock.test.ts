@@ -22,6 +22,7 @@ import type { GameState } from "../src/engine/types";
 import {
   formatMasteryLine,
   formatOverclockLine,
+  formatWeaponDisplayName,
   formatWeaponOverclockDamageBonus,
   gameOverMasteryLines,
   titleMasteryRows,
@@ -233,10 +234,17 @@ describe("sauvegarde et UI d'Overclock", () => {
       orbitalDrones: { xp: 0, level: 1, overclockXp: 0 },
     });
     const pulseRow = rows.find((row) => row.id === "pulse");
+    expect(pulseRow?.name).toBe("Impulsion OC 10");
     expect(pulseRow?.line).toBe("Nv 100 · OC 10");
     expect(pulseRow?.overclockBonus).toBe("+10 % OC");
     expect(pulseRow?.overclockLine).toContain("Néon I");
     expect(formatMasteryLine({ xp: 0, level: 100, overclockXp })).toBe("Nv 100 · OC 10");
+    expect(formatWeaponDisplayName("Impulsion", { xp: 0, level: 100, overclockXp })).toBe(
+      "Impulsion OC 10",
+    );
+    expect(formatWeaponDisplayName("Impulsion", { xp: 0, level: 100, overclockXp: 0 })).toBe(
+      "Impulsion",
+    );
     expect(formatOverclockLine({ xp: 0, level: 40, overclockXp: 0 })).toBeNull();
 
     const game = createGame({
@@ -251,6 +259,7 @@ describe("sauvegarde et UI d'Overclock", () => {
     game.weaponMastery.pulse = { xp: 0, level: 100, overclockXp: cumulativeOverclockXp(2) };
     game.overclockXpGained.pulse = cumulativeOverclockXp(2);
     const lines = gameOverMasteryLines(game);
+    expect(lines[0]).toContain("Impulsion OC 2");
     expect(lines[0]).toContain("XP Overclock");
     expect(lines[0]).toContain("OC 0 → 2");
   });

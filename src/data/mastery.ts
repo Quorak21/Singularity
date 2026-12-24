@@ -15,7 +15,7 @@ export interface SharedAccountBonuses {
   weaponRange: number;
   attackSpeed: number;
   runXp: number;
-  maxHp: number;
+  moveSpeed: number;
   pickupRadius: number;
 }
 
@@ -24,7 +24,7 @@ export const EMPTY_SHARED_BONUSES: SharedAccountBonuses = {
   weaponRange: 0,
   attackSpeed: 0,
   runXp: 0,
-  maxHp: 0,
+  moveSpeed: 0,
   pickupRadius: 0,
 };
 
@@ -41,8 +41,9 @@ const PULSE_DAMAGE_PER_ODD = 0.03;
 const PULSE_RANGE_PER_EVEN = 0.03;
 const TESLA_SPEED_PER_ODD = 0.02;
 const TESLA_RUN_XP_PER_EVEN = 0.03;
-const DRONES_HP_PER_ODD = 6;
+const DRONES_MOVE_SPEED_PER_ODD = 0.02;
 const DRONES_PICKUP_PER_EVEN = 4;
+const WEAPON_MASTERY_DAMAGE_AT_CAP = 0.5;
 
 /** XP de maîtrise pour passer du niveau `level` au suivant. */
 export function masteryXpRequiredForLevel(level: number): number {
@@ -74,12 +75,18 @@ export function masteryXpForEnemy(enemyId: string): number {
   return ENEMY_MASTERY_XP[enemyId] ?? 0;
 }
 
-/** Bonus de dégâts propre à l'arme : +0,5 % par niveau de maîtrise au-dessus de 1. */
+/**
+ * Bonus de dégâts propre à l'arme :
+ * +0,5 % par niveau de 2 à 99, puis +1 % au niveau 100 pour un total exact de +50 %.
+ */
 export function weaponMasteryDamageBonus(level: number): number {
   const safeLevel = Math.min(
     WEAPON_MASTERY_MAX_LEVEL,
     Math.max(1, Math.floor(level)),
   );
+  if (safeLevel >= WEAPON_MASTERY_MAX_LEVEL) {
+    return WEAPON_MASTERY_DAMAGE_AT_CAP;
+  }
   return WEAPON_MASTERY_DAMAGE_PER_LEVEL * (safeLevel - 1);
 }
 
@@ -139,7 +146,7 @@ export function computeSharedBonuses(
     weaponRange: milestoneParityCount(pulseLevel, "even") * PULSE_RANGE_PER_EVEN,
     attackSpeed: milestoneParityCount(teslaLevel, "odd") * TESLA_SPEED_PER_ODD,
     runXp: milestoneParityCount(teslaLevel, "even") * TESLA_RUN_XP_PER_EVEN,
-    maxHp: milestoneParityCount(dronesLevel, "odd") * DRONES_HP_PER_ODD,
+    moveSpeed: milestoneParityCount(dronesLevel, "odd") * DRONES_MOVE_SPEED_PER_ODD,
     pickupRadius: milestoneParityCount(dronesLevel, "even") * DRONES_PICKUP_PER_EVEN,
   };
 }
@@ -150,7 +157,7 @@ export function serializeSharedBonuses(bonuses: SharedAccountBonuses): Record<st
     weaponRange: bonuses.weaponRange,
     attackSpeed: bonuses.attackSpeed,
     runXp: bonuses.runXp,
-    maxHp: bonuses.maxHp,
+    moveSpeed: bonuses.moveSpeed,
     pickupRadius: bonuses.pickupRadius,
   };
 }

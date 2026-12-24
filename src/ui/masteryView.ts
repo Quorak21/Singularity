@@ -36,8 +36,8 @@ export function formatSharedBonuses(bonuses: SharedAccountBonuses): Array<string
   if (bonuses.runXp > 0) {
     lines.push(`XP de run +${formatPercent(bonuses.runXp)}`);
   }
-  if (bonuses.maxHp > 0) {
-    lines.push(`PV max +${bonuses.maxHp}`);
+  if (bonuses.moveSpeed > 0) {
+    lines.push(`Vitesse +${formatPercent(bonuses.moveSpeed)}`);
   }
   if (bonuses.pickupRadius > 0) {
     lines.push(`Ramassage +${bonuses.pickupRadius} px`);
@@ -60,6 +60,17 @@ export function formatWeaponMasteryDamageBonus(level: number): string {
 
 export function formatWeaponOverclockDamageBonus(overclockLevel: number): string {
   return `+${formatPercent(weaponOverclockDamageBonus(overclockLevel))} OC`;
+}
+
+export function formatWeaponDisplayName(
+  name: string,
+  progress: WeaponMasteryProgress | undefined,
+): string {
+  if (!progress) {
+    return name;
+  }
+  const overclockLevel = weaponOverclockLevel(progress);
+  return overclockLevel > 0 ? `${name} OC ${overclockLevel}` : name;
 }
 
 export function formatMasteryLine(progress: WeaponMasteryProgress): string {
@@ -120,7 +131,7 @@ export function titleMasteryRows(
     return [
       {
         id: weaponId,
-        name: def.name,
+        name: formatWeaponDisplayName(def.name, progress),
         line: formatMasteryLine(progress),
         bonus: formatWeaponMasteryDamageBonus(progress.level),
         overclockBonus: atCap ? formatWeaponOverclockDamageBonus(weaponOverclockLevel(progress)) : null,
@@ -141,7 +152,7 @@ export function gameOverMasteryLines(state: GameState): Array<string> {
     }
     const gained = state.masteryXpGained[weapon.id] ?? 0;
     const overclockGained = state.overclockXpGained[weapon.id] ?? 0;
-    const parts = [`${weapon.name} · +${gained} XP maîtrise`];
+    const parts = [`${formatWeaponDisplayName(weapon.name, current)} · +${gained} XP maîtrise`];
     if (current.level > start.level) {
       parts.push(`Nv ${start.level} → ${current.level}`);
     }

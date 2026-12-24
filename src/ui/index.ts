@@ -5,6 +5,7 @@ export {
   formatMasteryLine,
   formatOverclockLine,
   formatSharedBonuses,
+  formatWeaponDisplayName,
   formatWeaponMasteryDamageBonus,
   formatWeaponOverclockDamageBonus,
   gameOverMasteryLines,
