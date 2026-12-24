@@ -32,7 +32,7 @@ import { enemyDamageTaken, enemyMoveSpeed, isStationaryEnemy, refreshSupportAura
 import type { CreateGameOptions, EnemyState, GameState, WeaponRuntime } from "./types";
 import { applyRunXp } from "./xp";
 
-export { spawnEnemy } from "./spawn";
+export { spawnEnemy, spawnEnemyNearPlayer } from "./spawn";
 
 function requireDef<T>(table: Record<string, T>, id: string, kind: string): T {
   const def = table[id];
@@ -154,6 +154,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     nanorepairDropCooldownMs: 0,
     nextId: 1,
     autoSpawn: options.autoSpawn ?? true,
+    invincible: false,
     rng: createRng(seed),
   };
 }
@@ -354,8 +355,12 @@ function updateKiteEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt:
   }
 }
 
+function playerIgnoresDamage(state: GameState): boolean {
+  return state.invincible || state.player.dashing || state.player.invulnMs > 0;
+}
+
 function applyLaserHit(state: GameState, damage: number): void {
-  if (state.player.dashing || state.player.invulnMs > 0) {
+  if (playerIgnoresDamage(state)) {
     return;
   }
 
@@ -863,7 +868,7 @@ function projectileOutOfArena(projectile: GameState["projectiles"][number]): boo
 }
 
 function applyEnemyProjectileHit(state: GameState, projectile: GameState["projectiles"][number]): boolean {
-  if (state.player.dashing || state.player.invulnMs > 0) {
+  if (playerIgnoresDamage(state)) {
     return false;
   }
   if (
@@ -1023,7 +1028,7 @@ function updateNanorepairs(state: GameState, dt: number): void {
 function applyContactDamage(state: GameState, dt: number): void {
   state.player.invulnMs = Math.max(0, state.player.invulnMs - dt * 1000);
   state.player.hitFlashMs = Math.max(0, state.player.hitFlashMs - dt * 1000);
-  if (state.player.dashing || state.player.invulnMs > 0) {
+  if (playerIgnoresDamage(state)) {
     return;
   }
 

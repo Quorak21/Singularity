@@ -15,6 +15,7 @@ export { applyUpgrade, createGame, resolveDashDirection, spawnEnemy, stepGame } 
 export {
   budgetPerSecond,
   countAlive,
+  spawnEnemyNearPlayer,
   spawnFormation,
   specialistBudgetPerSecond,
   tickSpawnDirector,

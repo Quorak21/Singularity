@@ -186,6 +186,7 @@ export interface GameState {
   nanorepairDropCooldownMs: number;
   nextId: number;
   autoSpawn: boolean;
+  invincible: boolean;
   rng: Rng;
 }
 

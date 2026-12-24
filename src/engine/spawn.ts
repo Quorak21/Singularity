@@ -197,7 +197,7 @@ function tooCloseToRelay(state: GameState, x: number, y: number, minSeparation: 
   return false;
 }
 
-function placeRelay(state: GameState): void {
+function placeRelay(state: GameState): EnemyState {
   const def = requireEnemy(RELAY_ENEMY_ID);
   const support = def.support;
   const minDist = support?.spawnDistanceMin ?? 320;
@@ -235,8 +235,7 @@ function placeRelay(state: GameState): void {
       fallbackY = y;
     }
     if (!tooCloseToRelay(state, x, y, minSeparation)) {
-      spawnEnemy(state, RELAY_ENEMY_ID, x, y);
-      return;
+      return spawnEnemy(state, RELAY_ENEMY_ID, x, y);
     }
   }
 
@@ -245,7 +244,23 @@ function placeRelay(state: GameState): void {
     fallbackX = clamp(fallbackX, -limit.maxX, limit.maxX);
     fallbackY = clamp(fallbackY, -limit.maxY, limit.maxY);
   }
-  spawnEnemy(state, RELAY_ENEMY_ID, fallbackX, fallbackY);
+  return spawnEnemy(state, RELAY_ENEMY_ID, fallbackX, fallbackY);
+}
+
+export function spawnEnemyNearPlayer(state: GameState, enemyId: string): EnemyState {
+  if (enemyId === RELAY_ENEMY_ID) {
+    return placeRelay(state);
+  }
+
+  const def = requireEnemy(enemyId);
+  const safeDist = Math.max(168, state.player.radius + def.radius + 72);
+  const angle = state.rng.range(0, Math.PI * 2);
+  return spawnEnemy(
+    state,
+    enemyId,
+    state.player.x + Math.cos(angle) * safeDist,
+    state.player.y + Math.sin(angle) * safeDist,
+  );
 }
 
 function placePickedEnemy(state: GameState, director: SpawnDirectorDef, enemyId: string): void {
