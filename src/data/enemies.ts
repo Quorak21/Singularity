@@ -66,8 +66,30 @@ export const ENEMIES: Record<string, EnemyDef> = {
       aimColor: 0xff_2a_4a,
     },
   },
+  relay: {
+    id: "relay",
+    name: "Relais",
+    maxHp: 70,
+    moveSpeed: 0,
+    contactDamage: 8,
+    radius: 15,
+    xp: 5,
+    color: 0xf0_c1_4a,
+    behavior: "support",
+    shape: "hexagon",
+    canBeElite: false,
+    support: {
+      auraRadius: 170,
+      damageTakenFactor: 0.75,
+      moveSpeedFactor: 1.15,
+      spawnDistanceMin: 320,
+      spawnDistanceMax: 460,
+      minRelaySeparation: 96,
+    },
+  },
 };
 
 export const DEFAULT_ENEMY_ID = "scrapDrone";
 export const SHOOTER_ENEMY_ID = "shooter";
 export const SNIPER_ENEMY_ID = "sniper";
+export const RELAY_ENEMY_ID = "relay";

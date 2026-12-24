@@ -2,6 +2,13 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #7 — 1er spécialiste rare Laser / Sniper
+
+- Sniper : chevron cyan, longue distance, trait de visée puis tir laser en ligne
+- Budget lourd `8`, plafond `maxAlive: 2`, jamais en Élite, entrée vers `58 s`
+- Budget spécialistes séparé du flux de masse Chasseur / Tireur
+- Level-up : au moins 1 nouvelle arme, 2ᵉ arme possible, ordre mélangé
+
 ## PR #6 — Tireur et directeur de spawn hybride
 
 - Tireur : losange orange, mi-distance, télégraphe court puis projectile lent

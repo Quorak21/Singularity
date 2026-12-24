@@ -88,6 +88,7 @@ export interface EnemyState {
   aimX: number;
   aimY: number;
   aimLocked: boolean;
+  supportBuffed: boolean;
 }
 
 export type ProjectileOwner = "player" | "enemy";
@@ -185,6 +186,7 @@ export interface GameState {
   nanorepairDropCooldownMs: number;
   nextId: number;
   autoSpawn: boolean;
+  invincible: boolean;
   rng: Rng;
 }
 

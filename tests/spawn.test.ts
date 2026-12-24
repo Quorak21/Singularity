@@ -318,6 +318,138 @@ describe("directeur de spawn hybride", () => {
     expect(lowestMass).toBeGreaterThanOrEqual(12);
   });
 
+  it("n'introduit le Relais qu'après son temps d'entrée", () => {
+    const relayType = SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "relay");
+    expect(relayType).toBeDefined();
+    if (!relayType) {
+      return;
+    }
+    expect(relayType.unlockTimeMs).toBe(75_000);
+    expect(relayType.spawnClass).toBe("specialist");
+    expect(relayType.maxAlive).toBeUndefined();
+    expect(relayType.budgetCost).toBeGreaterThanOrEqual(8);
+
+    const before = createGame({ seed: 93, autoSpawn: true });
+    let sawRelayBefore = false;
+    runFor(before, relayType.unlockTimeMs - 1500, () => {
+      if (before.enemies.some((enemy) => enemy.defId === "relay")) {
+        sawRelayBefore = true;
+      }
+    });
+    expect(sawRelayBefore).toBe(false);
+
+    const after = createGame({ seed: 94, autoSpawn: false });
+    survive(after);
+    after.timeMs = relayType.unlockTimeMs;
+    after.spawnBudget = SPAWN_DIRECTOR.maxBankedBudget;
+    after.specialistBudget = SPAWN_DIRECTOR.maxBankedSpecialistBudget;
+    after.nextFormationMs = 999_000;
+    const director = {
+      ...SPAWN_DIRECTOR,
+      startingBudget: SPAWN_DIRECTOR.maxBankedBudget,
+      maxBankedBudget: SPAWN_DIRECTOR.maxBankedBudget,
+      budgetPerSecondStart: 20,
+      budgetPerSecondEnd: 20,
+      formationFirstMs: 999_000,
+      types: SPAWN_DIRECTOR.types.map((entry) =>
+        entry.enemyId === "relay" ? { ...entry, spawnWeight: 40 } : { ...entry, spawnWeight: 0 },
+      ),
+    };
+
+    let sawRelayAfter = false;
+    for (let i = 0; i < 40; i += 1) {
+      tickSpawnDirector(after, FIXED_DT, director);
+      if (after.enemies.some((enemy) => enemy.defId === "relay")) {
+        sawRelayAfter = true;
+        break;
+      }
+    }
+    expect(sawRelayAfter).toBe(true);
+    const spawned = after.enemies.find((enemy) => enemy.defId === "relay");
+    expect(spawned).toBeDefined();
+    if (!spawned) {
+      return;
+    }
+    const spawnDist = Math.hypot(spawned.x - after.player.x, spawned.y - after.player.y);
+    expect(spawnDist).toBeGreaterThanOrEqual(320);
+    expect(spawnDist).toBeLessThanOrEqual(460);
+  });
+
+  it("fait apparaître plus de 2 Relais sans plafond maxAlive", () => {
+    const relayType = SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "relay");
+    expect(relayType?.maxAlive).toBeUndefined();
+
+    const director: SpawnDirectorDef = {
+      ...SPAWN_DIRECTOR,
+      startingSpecialistBudget: 40,
+      maxBankedSpecialistBudget: 40,
+      specialistBudgetPerSecondStart: 24,
+      specialistBudgetPerSecondEnd: 24,
+      formationFirstMs: 999_000,
+      types: [
+        {
+          enemyId: "relay",
+          budgetCost: 8,
+          unlockTimeMs: 0,
+          spawnWeight: 1,
+          spawnClass: "specialist",
+        },
+      ],
+    };
+
+    const game = createGame({ seed: 95, autoSpawn: false });
+    survive(game);
+    game.specialistBudget = director.startingSpecialistBudget;
+    game.timeMs = 1000;
+
+    for (let i = 0; i < 40; i += 1) {
+      tickSpawnDirector(game, FIXED_DT, director);
+    }
+
+    expect(countAlive(game, "relay")).toBeGreaterThan(2);
+
+    const relays = game.enemies.filter((enemy) => enemy.defId === "relay" && enemy.hp > 0);
+    const minSeparation = 96;
+    for (let i = 0; i < relays.length; i += 1) {
+      const a = relays[i];
+      expect(a).toBeDefined();
+      if (!a) {
+        continue;
+      }
+      const dist = Math.hypot(a.x - game.player.x, a.y - game.player.y);
+      expect(dist).toBeGreaterThanOrEqual(319);
+      expect(dist).toBeLessThanOrEqual(461);
+      for (let j = i + 1; j < relays.length; j += 1) {
+        const b = relays[j];
+        if (!b) {
+          continue;
+        }
+        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(minSeparation - 0.5);
+      }
+    }
+  });
+
+  it("ne laisse pas le Relais bloquer le flux de masse", () => {
+    const game = createGame({ seed: 96, autoSpawn: false });
+    survive(game);
+    game.weapons = [];
+    game.timeMs = 105_000;
+    game.spawnBudget = 2;
+    game.specialistBudget = 2;
+    game.pendingSpawnId = "relay";
+    game.nextFormationMs = 999_000;
+
+    const steps = Math.ceil(3000 / (FIXED_DT * 1000));
+    for (let i = 0; i < steps; i += 1) {
+      tickSpawnDirector(game, FIXED_DT);
+    }
+
+    const massAlive = countAlive(game, "scrapDrone") + countAlive(game, "shooter");
+    expect(massAlive).toBeGreaterThanOrEqual(5);
+    expect(massAlive).toBeGreaterThan(countAlive(game, "relay"));
+    expect(game.pendingSpawnId === null || game.pendingSpawnId !== "relay").toBe(true);
+  });
+
   it("fait apparaître une formation mixte une fois le Tireur débloqué", () => {
     const game = createGame({ seed: 76, autoSpawn: false });
     survive(game);

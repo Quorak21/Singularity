@@ -1,7 +1,13 @@
 export { ARENA, CONTACT_SEPARATION, HIT_FLASH_MS, MAX_ENEMIES, PLAYER_INVULN_MS } from "./arena";
 export { CHASSIS, DEFAULT_CHASSIS_ID } from "./chassis";
 export { DASH } from "./dash";
-export { DEFAULT_ENEMY_ID, ENEMIES, SHOOTER_ENEMY_ID, SNIPER_ENEMY_ID } from "./enemies";
+export {
+  DEFAULT_ENEMY_ID,
+  ENEMIES,
+  RELAY_ENEMY_ID,
+  SHOOTER_ENEMY_ID,
+  SNIPER_ENEMY_ID,
+} from "./enemies";
 export { SPAWN_DIRECTOR } from "./spawn";
 export {
   NANOREPAIR_COLOR,
@@ -22,6 +28,7 @@ export type {
   EnemyLaserDef,
   EnemyRangedDef,
   EnemyShape,
+  EnemySupportDef,
   FormationDef,
   FormationMemberDef,
   LevelUpChoice,

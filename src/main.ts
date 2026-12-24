@@ -4,6 +4,7 @@ import {
   createGame,
   createGameLoop,
   createKeyboardController,
+  spawnEnemyNearPlayer,
   stepGame,
 } from "./engine";
 import type { GameState } from "./engine/types";
@@ -69,6 +70,12 @@ async function boot(): Promise<void> {
       shownGameOver = false;
       shownLevelUpKey = "";
       requireUi().showTitle(save);
+    },
+    onDevSpawnEnemy: (enemyId: string) => {
+      if (!game || game.status !== "playing") {
+        return;
+      }
+      spawnEnemyNearPlayer(game, enemyId);
     },
     onChooseUpgrade: (upgradeId: string) => {
       if (!game) {
@@ -149,6 +156,28 @@ async function boot(): Promise<void> {
   window.addEventListener("resize", () => {
     renderer.resize();
   });
+
+  if (import.meta.env.DEV) {
+    window.addEventListener("keydown", (event) => {
+      if (event.code === "F1") {
+        event.preventDefault();
+        if (!game || event.repeat) {
+          return;
+        }
+        game.invincible = !game.invincible;
+        requireUi().updateHud(game);
+        return;
+      }
+      if (event.code === "F2") {
+        event.preventDefault();
+        if (event.repeat) {
+          return;
+        }
+        const ui = requireUi();
+        ui.setDevPanelOpen(!ui.isDevPanelOpen());
+      }
+    });
+  }
 
   loop.start();
 }

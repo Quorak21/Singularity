@@ -1,4 +1,4 @@
-import { MAX_EQUIPPED_WEAPONS } from "../data";
+import { ENEMIES, MAX_EQUIPPED_WEAPONS } from "../data";
 import type { GameState } from "../engine/types";
 import type { SaveData } from "../save/schema";
 import { clamp01, formatTime } from "./format";
@@ -8,6 +8,7 @@ export interface UiHandlers {
   onReplay: () => void;
   onMenu: () => void;
   onChooseUpgrade: (upgradeId: string) => void;
+  onDevSpawnEnemy?: (enemyId: string) => void;
 }
 
 export interface GameUi {
@@ -17,6 +18,8 @@ export interface GameUi {
   showLevelUp: (state: GameState) => void;
   hideLevelUp: () => void;
   showGameOver: (state: GameState, save: SaveData) => void;
+  setDevPanelOpen: (open: boolean) => void;
+  isDevPanelOpen: () => boolean;
 }
 
 function setHidden(node: HTMLElement, hidden: boolean): void {
@@ -70,7 +73,21 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const timer = el("div", "", "00:00");
   const kills = el("div", "", "Kills 0");
   meta.append(timer, kills);
-  hud.append(hpBlock, xpBlock, weaponsBlock, meta);
+  const invincibleBadge = el("div", "dev-badge hidden", "DEV · INVINCIBLE");
+  hud.append(hpBlock, xpBlock, weaponsBlock, meta, invincibleBadge);
+
+  const devPanel = el("div", "dev-panel hidden");
+  const devTitle = el("div", "dev-panel-title", "DEV · SPAWN");
+  const devList = el("div", "dev-panel-list");
+  if (import.meta.env.DEV) {
+    for (const def of Object.values(ENEMIES)) {
+      const button = el("button", "dev-spawn interactive", def.name);
+      button.type = "button";
+      button.addEventListener("click", () => handlers.onDevSpawnEnemy?.(def.id));
+      devList.append(button);
+    }
+  }
+  devPanel.append(devTitle, devList);
 
   const title = el("div", "overlay interactive");
   const titlePanel = el("div", "panel");
@@ -112,6 +129,9 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   gameOver.append(overPanel);
 
   host.append(hud, title, levelUp, gameOver);
+  if (import.meta.env.DEV) {
+    host.append(devPanel);
+  }
 
   return {
     showTitle(save: SaveData): void {
@@ -119,6 +139,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       setHidden(hud, true);
       setHidden(levelUp, true);
       setHidden(gameOver, true);
+      setHidden(devPanel, true);
+      setHidden(invincibleBadge, true);
       titleStats.replaceChildren(
         el("div", "", `Runs ${save.stats.runs}`),
         el("div", "", `Kills ${save.stats.kills}`),
@@ -147,6 +169,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       dashFill.style.width = `${dashCharge * 100}%`;
       dashBar.classList.toggle("ready", dashReady);
       dashBar.classList.toggle("active", state.player.dashing);
+      setHidden(invincibleBadge, !import.meta.env.DEV || !state.invincible);
     },
     showLevelUp(state: GameState): void {
       setHidden(levelUp, false);
@@ -185,6 +208,16 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         el("div", "", `Niveau ${state.level}`),
       );
       overPersist.textContent = `Compte — Runs ${save.stats.runs} · Kills ${save.stats.kills} · Meilleur ${formatTime(save.stats.bestTimeMs)}`;
+    },
+    setDevPanelOpen(open: boolean): void {
+      if (!import.meta.env.DEV) {
+        setHidden(devPanel, true);
+        return;
+      }
+      setHidden(devPanel, !open);
+    },
+    isDevPanelOpen(): boolean {
+      return import.meta.env.DEV && !devPanel.classList.contains("hidden");
     },
   };
 }

@@ -10,16 +10,11 @@ Vocabulaire : uniquement les termes de Singularity. Les défis passent par des *
 
 ## Slice 0 — Core loop
 
-### PR #7 — 1er spécialiste rare : Laser / Sniper
-
-- **Sniper** : chevron cyan, longue distance, trait de visée puis tir laser en ligne
-- Budget lourd, plafond `maxAlive: 2`, jamais en Élite
-- Entrée vers ~1 min ; densité toujours tenable à 60 FPS
-
 ### PR #8 — 2ᵉ spécialiste rare : Relais / Support
 
-- **Relais / Support** : booste ou protège les robots proches ; cible prioritaire
-- Budget lourd + plafond simultané `maxAlive`, jamais en Élite
+- **Relais / Support** : pylône hexagonal doré fixe, aura `170 px` non cumulable
+- Alliés dans l'aura : `-25 %` dégâts subis, `+15 %` vitesse ; le Relais ne se buffe pas
+- Budget lourd `8`, sans plafond `maxAlive`, jamais en Élite, entrée vers `75 s`
 
 ### PR #9 — 3ᵉ spécialiste rare : Brouilleur / Zone
 

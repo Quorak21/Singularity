@@ -1,6 +1,7 @@
-import { ARENA, ENEMIES, MAX_ENEMIES, SPAWN_DIRECTOR } from "../data";
+import { ARENA, ENEMIES, MAX_ENEMIES, RELAY_ENEMY_ID, SPAWN_DIRECTOR } from "../data";
 import type { EnemyDef, FormationDef, SpawnClass, SpawnDirectorDef, SpawnTypeDef } from "../data/types";
 import { clamp } from "./math";
+import { isRelayEnemy } from "./support";
 import type { EnemyState, GameState } from "./types";
 
 function requireEnemy(defId: string) {
@@ -51,6 +52,7 @@ export function spawnEnemy(state: GameState, defId: string, x: number, y: number
     aimX: x,
     aimY: y,
     aimLocked: false,
+    supportBuffed: false,
   };
   state.enemies.push(enemy);
   clampEntityToArena(enemy);
@@ -168,7 +170,104 @@ function spawnAroundPlayer(
   );
 }
 
+function arenaLimit(radius: number): { maxX: number; maxY: number } {
+  return {
+    maxX: Math.max(0, ARENA.halfWidth - radius),
+    maxY: Math.max(0, ARENA.halfHeight - radius),
+  };
+}
+
+function insideArena(x: number, y: number, radius: number): boolean {
+  const limit = arenaLimit(radius);
+  return x >= -limit.maxX && x <= limit.maxX && y >= -limit.maxY && y <= limit.maxY;
+}
+
+function tooCloseToRelay(state: GameState, x: number, y: number, minSeparation: number): boolean {
+  const minSq = minSeparation * minSeparation;
+  for (const enemy of state.enemies) {
+    if (enemy.hp <= 0 || !isRelayEnemy(enemy)) {
+      continue;
+    }
+    const dx = enemy.x - x;
+    const dy = enemy.y - y;
+    if (dx * dx + dy * dy < minSq) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function placeRelay(state: GameState): EnemyState {
+  const def = requireEnemy(RELAY_ENEMY_ID);
+  const support = def.support;
+  const minDist = support?.spawnDistanceMin ?? 320;
+  const maxDist = support?.spawnDistanceMax ?? 460;
+  const minSeparation = support?.minRelaySeparation ?? 96;
+
+  let fallbackX = state.player.x + minDist;
+  let fallbackY = state.player.y;
+  let fallbackScore = -1;
+
+  for (let attempt = 0; attempt < 18; attempt += 1) {
+    const angle = state.rng.range(0, Math.PI * 2);
+    const dist = state.rng.range(minDist, maxDist);
+    const x = state.player.x + Math.cos(angle) * dist;
+    const y = state.player.y + Math.sin(angle) * dist;
+    if (!insideArena(x, y, def.radius)) {
+      continue;
+    }
+
+    const playerDist = Math.hypot(x - state.player.x, y - state.player.y);
+    if (playerDist < minDist - 0.5 || playerDist > maxDist + 0.5) {
+      continue;
+    }
+
+    let nearestRelay = Infinity;
+    for (const enemy of state.enemies) {
+      if (enemy.hp <= 0 || !isRelayEnemy(enemy)) {
+        continue;
+      }
+      nearestRelay = Math.min(nearestRelay, Math.hypot(enemy.x - x, enemy.y - y));
+    }
+    if (nearestRelay > fallbackScore) {
+      fallbackScore = nearestRelay;
+      fallbackX = x;
+      fallbackY = y;
+    }
+    if (!tooCloseToRelay(state, x, y, minSeparation)) {
+      return spawnEnemy(state, RELAY_ENEMY_ID, x, y);
+    }
+  }
+
+  if (!insideArena(fallbackX, fallbackY, def.radius)) {
+    const limit = arenaLimit(def.radius);
+    fallbackX = clamp(fallbackX, -limit.maxX, limit.maxX);
+    fallbackY = clamp(fallbackY, -limit.maxY, limit.maxY);
+  }
+  return spawnEnemy(state, RELAY_ENEMY_ID, fallbackX, fallbackY);
+}
+
+export function spawnEnemyNearPlayer(state: GameState, enemyId: string): EnemyState {
+  if (enemyId === RELAY_ENEMY_ID) {
+    return placeRelay(state);
+  }
+
+  const def = requireEnemy(enemyId);
+  const safeDist = Math.max(168, state.player.radius + def.radius + 72);
+  const angle = state.rng.range(0, Math.PI * 2);
+  return spawnEnemy(
+    state,
+    enemyId,
+    state.player.x + Math.cos(angle) * safeDist,
+    state.player.y + Math.sin(angle) * safeDist,
+  );
+}
+
 function placePickedEnemy(state: GameState, director: SpawnDirectorDef, enemyId: string): void {
+  if (enemyId === RELAY_ENEMY_ID) {
+    placeRelay(state);
+    return;
+  }
   const angle = state.rng.range(0, Math.PI * 2);
   const dist = state.rng.range(director.spawnDistanceMin, director.spawnDistanceMax);
   spawnAroundPlayer(state, enemyId, angle, dist);
