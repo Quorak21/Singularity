@@ -1,3 +1,4 @@
+import { MAX_EQUIPPED_WEAPONS } from "../data";
 import type { GameState } from "../engine/types";
 import type { SaveData } from "../save/schema";
 import { clamp01, formatTime } from "./format";
@@ -60,14 +61,16 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   xpBar.append(xpFill);
   xpBlock.append(xpLabel, xpValue, xpBar);
 
- 
-
+  const weaponsBlock = el("div", "hud-block hud-weapons");
+  const weaponsLabel = el("div", "hud-label", "Armes");
+  const weaponsValue = el("div", "hud-weapons-value", "1/2 · Impulsion");
+  weaponsBlock.append(weaponsLabel, weaponsValue);
 
   const meta = el("div", "hud-meta");
   const timer = el("div", "", "00:00");
   const kills = el("div", "", "Kills 0");
   meta.append(timer, kills);
-  hud.append(hpBlock, xpBlock, meta);
+  hud.append(hpBlock, xpBlock, weaponsBlock, meta);
 
   const title = el("div", "overlay interactive");
   const titlePanel = el("div", "panel");
@@ -89,9 +92,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const levelUp = el("div", "overlay interactive hidden");
   const levelPanel = el("div", "panel");
   const levelTitle = el("h2", "", "Niveau supérieur");
-  const levelHint = el("p", "", "Choisis une amélioration. Touches 1 / 2 / 3.");
   const upgradeGrid = el("div", "upgrade-grid");
-  levelPanel.append(levelTitle, levelHint, upgradeGrid);
+  levelPanel.append(levelTitle, upgradeGrid);
   levelUp.append(levelPanel);
 
   const gameOver = el("div", "overlay interactive hidden");
@@ -136,6 +138,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       xpFill.style.width = `${clamp01(state.xp / state.xpToNext) * 100}%`;
       timer.textContent = formatTime(state.timeMs);
       kills.textContent = `Kills ${state.kills}`;
+      const weaponNames = state.weapons.map((weapon) => `${weapon.name} Niv.${weapon.level}`).join(" · ");
+      weaponsValue.textContent = `${state.weapons.length}/${MAX_EQUIPPED_WEAPONS} · ${weaponNames}`;
 
       const dashMax = Math.max(1, state.player.dashCooldownMaxMs);
       const dashReady = !state.player.dashing && state.player.dashCooldownMs <= 0;
@@ -149,13 +153,22 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       levelTitle.textContent = `Niveau ${state.level}`;
       upgradeGrid.replaceChildren();
       state.pendingUpgrades.forEach((upgrade, index) => {
-        const card = el("button", "upgrade-card interactive");
+        const rarityClass = upgrade.rarity === "none" ? "weapon" : `rarity-${upgrade.rarity}`;
+        const card = el("button", `upgrade-card ${rarityClass} interactive`);
         card.type = "button";
-        card.append(
-          el("strong", "", upgrade.name),
-          el("span", "", upgrade.description),
-          el("em", "", `Choix ${index + 1}`),
-        );
+        card.append(el("b", "upgrade-index", `${index + 1}`));
+        if (upgrade.kind === "weapon") {
+          card.append(
+            el("b", "upgrade-badge", "NOUVELLE ARME"),
+            el("strong", "", upgrade.name),
+            el("span", "", upgrade.description),
+          );
+        } else {
+          card.append(
+            el("strong", "", `${upgrade.name} · Niv.${upgrade.fromLevel}→${upgrade.toLevel}`),
+            el("span", "", upgrade.description),
+          );
+        }
         card.addEventListener("click", () => handlers.onChooseUpgrade(upgrade.id));
         upgradeGrid.append(card);
       });

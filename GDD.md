@@ -48,7 +48,7 @@ Slice 0 actuelle : la run se termine encore à la mort du châssis. Le timer 10:
 1. Entrer dans une arène. Le châssis se déplace ; l’arme auto-fire sur l’ennemi le plus proche.
 2. Des vagues de machines spawnent et poursuivent le joueur.
 3. Les ennemis tués droppent des **gemmes d’XP** et, rarement, une **Nanoréparation** au sol.
-4. Au level-up, le jeu se met en pause et propose 3 upgrades de run.
+4. Au level-up, le jeu se met en pause et propose 3 choix liés aux armes équipées (ou une nouvelle arme si un slot est libre).
 5. La run se termine à la mort du châssis (Game Over).
 6. Les stats de run alimentent la sauvegarde persistante.
 
@@ -62,11 +62,60 @@ Trois familles, distinctes :
 - **Modules** — **2 max au départ**. Bonus de build passifs, pas des armes.
 - **Objets** — issus des **coffres** et des **défis**. Bonus particuliers et effets loufoques.
 
+### Raretés
+
+Cinq raretés, couleurs fixes :
+
+| Rareté | Couleur | Stats distinctes sur une carte d’arme |
+| --- | --- | --- |
+| **Ordinaire** | Blanc | 1 |
+| **Commun** | Vert | 1 |
+| **Rare** | Bleu | 2 |
+| **Épique** | Violet | 2 |
+| **Légendaire** | Jaune | 3 |
+
+Économie des bonus :
+
+- **Armes et objets** : stats **brutes** (`+3` dégâts, `+40` portée, etc.). La cadence d’arme reste en `%`.
+- **Modules** : multiplicateurs en `%` selon la rareté : **+5 % / +10 % / +15 % / +20 % / +25 %**.
+
 ### Raretés d’objets
 
 Blanc, Vert, Bleu, Violet, Jaune. Coût de déblocage et prérequis **croissants**.
 
 Environ **10 Objets Uniques** late-game : conditions absurdes, effets déjantés. **1 seul Unique max par run**.
+
+### Level-up en run
+
+Les 3 choix portent uniquement sur le build équipé : une **nouvelle arme** tant qu’un slot est libre, ou un upgrade d’une arme déjà possédée. Chaque arme a ses propres stats et son niveau de run. Les modules suivront le même modèle.
+
+Une carte d’arme tire une rareté, puis `N` stats distinctes dans le pool de cette rareté.
+
+#### Impulsion
+
+| Rareté | Pool |
+| --- | --- |
+| Ordinaire | Dégâts `+3` |
+| Commun | Dégâts `+4`, Portée `+40`, Vitesse projectile `+45`, Cadence `+8 %` |
+| Rare | Dégâts `+6`, Portée `+50`, Vitesse projectile `+60`, Cadence `+10 %`, Projectiles `+1` |
+| Épique | Dégâts `+8`, Portée `+80`, Vitesse projectile `+85`, Cadence `+15 %`, Projectiles `+1`, Pénétration `+1` |
+| Légendaire | Dégâts `+12`, Portée `+100`, Vitesse projectile `+110`, Cadence `+18 %`, Projectiles `+2`, Pénétration `+1` |
+
+#### Arc Tesla
+
+| Rareté | Pool |
+| --- | --- |
+| Ordinaire | Dégâts `+3` |
+| Commun | Dégâts `+4`, Portée `+35`, Cadence `+8 %` |
+| Rare | Dégâts `+6`, Portée `+40`, Portée rebond `+30`, Cadence `+10 %`, Rebonds `+1` |
+| Épique | Dégâts `+8`, Portée `+60`, Portée rebond `+45`, Cadence `+15 %`, Rebonds `+1`, Chaînes `+1` |
+| Légendaire | Dégâts `+12`, Portée `+80`, Portée rebond `+60`, Cadence `+18 %`, Rebonds `+2`, Chaînes `+1` |
+
+**Chaînes +1** : un éclair simultané supplémentaire part du châssis vers une autre cible distincte à portée.
+
+#### Drones Orbitaux (référence PR #5)
+
+3ᵉ famille d’arme. Mêmes raretés, même nombre de stats par carte, stats brutes. Tableau d’upgrades à figer à l’implémentation de la PR #5.
 
 ## Économie (2 monnaies + XP persistante)
 
@@ -169,9 +218,10 @@ M(\Delta) = \frac{1}{1 + 2.5 \cdot \Delta^2}
 
 Loot **aléatoire au sol** à la mort d’un ennemi.
 
-- Faible probabilité, configurable dans `src/data/`.
+- Faible probabilité (~**0,7 %** au kill), configurable dans `src/data/`.
+- Délai minimum d’environ **12 s** entre deux drops.
 - Visuel distinct des gemmes d’XP : croix / losange vert néon pulsant.
-- Au ramassage : soigne le châssis **sans dépasser `maxHp`**.
+- Au ramassage : soigne **15 PV**, sans dépasser `maxHp`.
 - Collecte au contact (même rayon de ramassage que les gemmes).
 
 ### Perks temporaires lâchés par les mobs (jalons suivants)
@@ -230,7 +280,7 @@ Toutes les conditions de déblocage sont suivies **en arrière-plan en permanenc
 
 ### En run (Slice 0)
 
-Boucle de run : XP de run → level-up → choix parmi 3 upgrades temporaires (dégâts, cadence, vitesse, PV, collecte, multi-tir). Le soin vient de la **Nanoréparation au sol**.
+Boucle de run : XP de run → level-up → 3 choix d’armes (nouvelle arme ou upgrade spécifique, avec rareté). Le soin vient de la **Nanoréparation au sol**.
 
 ### Paliers de difficulté
 

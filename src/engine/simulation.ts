@@ -12,21 +12,22 @@ import {
   GEM_RADIUS,
   HIT_FLASH_MS,
   MAX_ENEMIES,
+  MAX_EQUIPPED_WEAPONS,
   NANOREPAIR_DROP_CHANCE,
+  NANOREPAIR_DROP_COOLDOWN_MS,
   NANOREPAIR_HEAL,
   NANOREPAIR_RADIUS,
   PLAYER_INVULN_MS,
-  UPGRADES,
-  UPGRADE_CHOICE_COUNT,
   WEAPONS,
   xpRequiredForLevel,
 } from "../data";
-import type { UpgradeDef } from "../data/types";
+import type { WeaponDef } from "../data/types";
 import { circlesOverlap } from "./collision";
 import type { MoveInput } from "./input";
+import { applyLevelUpChoice, rollLevelUpChoices } from "./levelup";
 import { clamp, distSq, normalize } from "./math";
 import { createRng } from "./rng";
-import type { CreateGameOptions, EnemyState, GameState } from "./types";
+import type { CreateGameOptions, EnemyState, GameState, WeaponRuntime } from "./types";
 import { applyRunXp } from "./xp";
 
 function requireDef<T>(table: Record<string, T>, id: string, kind: string): T {
@@ -62,6 +63,32 @@ function addFx(
   });
 }
 
+function createWeaponRuntime(def: WeaponDef): WeaponRuntime {
+  return {
+    id: def.id,
+    name: def.name,
+    kind: def.kind,
+    damage: def.damage,
+    fireRate: def.fireRate,
+    cooldownMs: 0,
+    projectileSpeed: def.projectileSpeed,
+    projectileRadius: def.projectileRadius,
+    projectileLifetime: def.projectileLifetime,
+    range: def.range,
+    extraProjectiles: 0,
+    burstIntervalMs: def.burstIntervalMs,
+    burstRemaining: 0,
+    burstDelayMs: 0,
+    pierce: def.pierce,
+    bounceCount: def.bounceCount,
+    bounceRange: def.bounceRange,
+    chainCount: def.chainCount,
+    chainLifeMs: def.chainLifeMs,
+    color: def.color,
+    level: 1,
+  };
+}
+
 export function createGame(options: CreateGameOptions = {}): GameState {
   const chassis = requireDef(CHASSIS, options.chassisId ?? DEFAULT_CHASSIS_ID, "chassis");
   const weapon = requireDef(WEAPONS, options.weaponId ?? DEFAULT_WEAPON_ID, "weapon");
@@ -76,7 +103,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     xpToNext: xpRequiredForLevel(1),
     pendingLevelUps: 0,
     pendingUpgrades: [],
-    upgradeStacks: {},
+    upgradeSeq: 0,
     player: {
       x: 0,
       y: 0,
@@ -99,23 +126,15 @@ export function createGame(options: CreateGameOptions = {}): GameState {
       dashCooldownMaxMs: DASH.cooldownMs,
       dashTrail: [],
     },
-    weapon: {
-      id: weapon.id,
-      damage: weapon.damage,
-      fireRate: weapon.fireRate,
-      cooldownMs: 0,
-      projectileSpeed: weapon.projectileSpeed,
-      projectileRadius: weapon.projectileRadius,
-      projectileLifetime: weapon.projectileLifetime,
-      range: weapon.range,
-      extraProjectiles: 0,
-    },
+    weapons: [createWeaponRuntime(weapon)],
     enemies: [],
     projectiles: [],
     gems: [],
     nanorepairs: [],
     fx: [],
+    chains: [],
     spawnCooldownMs: 400,
+    nanorepairDropCooldownMs: 0,
     nextId: 1,
     autoSpawn: options.autoSpawn ?? true,
     rng: createRng(seed),
@@ -305,11 +324,23 @@ function moveEnemies(state: GameState, dt: number): void {
   }
 }
 
-function findNearestEnemy(state: GameState): EnemyState | null {
+function findNearestEnemy(
+  state: GameState,
+  originX: number,
+  originY: number,
+  range: number,
+  excludeIds?: ReadonlySet<number>,
+): EnemyState | null {
   let best: EnemyState | null = null;
-  let bestD2 = state.weapon.range * state.weapon.range;
+  let bestD2 = range * range;
   for (const enemy of state.enemies) {
-    const d2 = distSq(state.player.x, state.player.y, enemy.x, enemy.y);
+    if (enemy.hp <= 0) {
+      continue;
+    }
+    if (excludeIds?.has(enemy.id)) {
+      continue;
+    }
+    const d2 = distSq(originX, originY, enemy.x, enemy.y);
     if (d2 <= bestD2) {
       bestD2 = d2;
       best = enemy;
@@ -318,43 +349,140 @@ function findNearestEnemy(state: GameState): EnemyState | null {
   return best;
 }
 
-function fireWeapon(state: GameState, dt: number): void {
-  state.weapon.cooldownMs = Math.max(0, state.weapon.cooldownMs - dt * 1000);
-  if (state.weapon.cooldownMs > 0) {
-    return;
-  }
-
-  const target = findNearestEnemy(state);
+function firePulseShot(state: GameState, weapon: WeaponRuntime): boolean {
+  const target = findNearestEnemy(state, state.player.x, state.player.y, weapon.range);
   if (!target) {
+    return false;
+  }
+
+  const dir = normalize(target.x - state.player.x, target.y - state.player.y);
+  state.projectiles.push({
+    id: nextId(state),
+    x: state.player.x + dir.x * (state.player.radius + 4),
+    y: state.player.y + dir.y * (state.player.radius + 4),
+    vx: dir.x * weapon.projectileSpeed,
+    vy: dir.y * weapon.projectileSpeed,
+    damage: weapon.damage,
+    radius: weapon.projectileRadius,
+    lifeMs: weapon.projectileLifetime * 1000,
+    color: weapon.color,
+    pierceRemaining: weapon.pierce,
+    hitIds: [],
+  });
+  return true;
+}
+
+function fireProjectileWeapon(state: GameState, weapon: WeaponRuntime, dt: number): void {
+  const dtMs = dt * 1000;
+  weapon.cooldownMs = Math.max(0, weapon.cooldownMs - dtMs);
+
+  if (weapon.burstRemaining > 0) {
+    weapon.burstDelayMs -= dtMs;
+    while (weapon.burstRemaining > 0 && weapon.burstDelayMs <= 0) {
+      if (!firePulseShot(state, weapon)) {
+        weapon.burstRemaining = 0;
+        weapon.burstDelayMs = 0;
+        break;
+      }
+      weapon.burstRemaining -= 1;
+      weapon.burstDelayMs += Math.max(1, weapon.burstIntervalMs);
+    }
     return;
   }
 
-  const base = normalize(target.x - state.player.x, target.y - state.player.y);
-  const shots = 1 + state.weapon.extraProjectiles;
-  const spread = shots === 1 ? 0 : 0.18;
-
-  for (let i = 0; i < shots; i += 1) {
-    const offset = shots === 1 ? 0 : (i - (shots - 1) / 2) * spread;
-    const cos = Math.cos(offset);
-    const sin = Math.sin(offset);
-    const dirX = base.x * cos - base.y * sin;
-    const dirY = base.x * sin + base.y * cos;
-    state.projectiles.push({
-      id: nextId(state),
-      x: state.player.x + dirX * (state.player.radius + 4),
-      y: state.player.y + dirY * (state.player.radius + 4),
-      vx: dirX * state.weapon.projectileSpeed,
-      vy: dirY * state.weapon.projectileSpeed,
-      damage: state.weapon.damage,
-      radius: state.weapon.projectileRadius,
-      lifeMs: state.weapon.projectileLifetime * 1000,
-    });
+  if (weapon.cooldownMs > 0) {
+    return;
   }
 
-  state.weapon.cooldownMs = 1000 / Math.max(0.2, state.weapon.fireRate);
+  if (!firePulseShot(state, weapon)) {
+    return;
+  }
+
+  weapon.burstRemaining = weapon.extraProjectiles;
+  weapon.burstDelayMs = weapon.burstRemaining > 0 ? Math.max(1, weapon.burstIntervalMs) : 0;
+  weapon.cooldownMs = 1000 / Math.max(0.2, weapon.fireRate);
+}
+
+function fireOneChain(
+  state: GameState,
+  weapon: WeaponRuntime,
+  hitIds: Set<number>,
+): boolean {
+  const first = findNearestEnemy(state, state.player.x, state.player.y, weapon.range, hitIds);
+  if (!first) {
+    return false;
+  }
+
+  const hits: Array<EnemyState> = [first];
+  hitIds.add(first.id);
+  let current = first;
+
+  for (let bounce = 0; bounce < weapon.bounceCount; bounce += 1) {
+    const next = findNearestEnemy(state, current.x, current.y, weapon.bounceRange, hitIds);
+    if (!next) {
+      break;
+    }
+    hits.push(next);
+    hitIds.add(next.id);
+    current = next;
+  }
+
+  const points = [{ x: state.player.x, y: state.player.y }];
+  for (const enemy of hits) {
+    enemy.hp -= weapon.damage;
+    enemy.hitFlashMs = HIT_FLASH_MS;
+    addFx(state, enemy.x, enemy.y, "hit", 10, 140);
+    points.push({ x: enemy.x, y: enemy.y });
+  }
+
+  const lifeMs = Math.max(120, Math.min(180, weapon.chainLifeMs || 150));
+  state.chains.push({
+    id: nextId(state),
+    points,
+    lifeMs,
+    maxLifeMs: lifeMs,
+    color: weapon.color,
+  });
+  return true;
+}
+
+function fireChainWeapon(state: GameState, weapon: WeaponRuntime, dt: number): void {
+  weapon.cooldownMs = Math.max(0, weapon.cooldownMs - dt * 1000);
+  if (weapon.cooldownMs > 0) {
+    return;
+  }
+
+  const hitIds = new Set<number>();
+  const chainCount = Math.max(1, weapon.chainCount);
+  let fired = 0;
+  for (let chain = 0; chain < chainCount; chain += 1) {
+    if (!fireOneChain(state, weapon, hitIds)) {
+      break;
+    }
+    fired += 1;
+  }
+
+  if (fired === 0) {
+    return;
+  }
+
+  weapon.cooldownMs = 1000 / Math.max(0.2, weapon.fireRate);
+}
+
+function fireWeapons(state: GameState, dt: number): void {
+  for (const weapon of state.weapons) {
+    if (weapon.kind === "chain") {
+      fireChainWeapon(state, weapon, dt);
+    } else {
+      fireProjectileWeapon(state, weapon, dt);
+    }
+  }
 }
 
 function maybeDropNanorepair(state: GameState, x: number, y: number): void {
+  if (state.nanorepairDropCooldownMs > 0) {
+    return;
+  }
   if (state.rng.next() >= NANOREPAIR_DROP_CHANCE) {
     return;
   }
@@ -365,6 +493,7 @@ function maybeDropNanorepair(state: GameState, x: number, y: number): void {
     heal: NANOREPAIR_HEAL,
     radius: NANOREPAIR_RADIUS,
   });
+  state.nanorepairDropCooldownMs = NANOREPAIR_DROP_COOLDOWN_MS;
 }
 
 function killEnemy(state: GameState, enemy: EnemyState): void {
@@ -380,6 +509,18 @@ function killEnemy(state: GameState, enemy: EnemyState): void {
   addFx(state, enemy.x, enemy.y, "death", enemy.radius + 10, 280);
 }
 
+function resolveDeadEnemies(state: GameState): void {
+  const survivors: Array<EnemyState> = [];
+  for (const enemy of state.enemies) {
+    if (enemy.hp <= 0) {
+      killEnemy(state, enemy);
+    } else {
+      survivors.push(enemy);
+    }
+  }
+  state.enemies = survivors;
+}
+
 function updateProjectiles(state: GameState, dt: number): void {
   const remainingProjectiles: GameState["projectiles"] = [];
 
@@ -391,9 +532,9 @@ function updateProjectiles(state: GameState, dt: number): void {
       continue;
     }
 
-    let hit = false;
+    let consumed = false;
     for (const enemy of state.enemies) {
-      if (enemy.hp <= 0) {
+      if (enemy.hp <= 0 || projectile.hitIds.includes(enemy.id)) {
         continue;
       }
       if (
@@ -409,27 +550,23 @@ function updateProjectiles(state: GameState, dt: number): void {
         enemy.hp -= projectile.damage;
         enemy.hitFlashMs = HIT_FLASH_MS;
         addFx(state, projectile.x, projectile.y, "hit", 8, 120);
-        hit = true;
+        projectile.hitIds.push(enemy.id);
+        if (projectile.pierceRemaining > 0) {
+          projectile.pierceRemaining -= 1;
+        } else {
+          consumed = true;
+        }
         break;
       }
     }
 
-    if (!hit) {
+    if (!consumed) {
       remainingProjectiles.push(projectile);
     }
   }
 
   state.projectiles = remainingProjectiles;
-
-  const survivors: Array<EnemyState> = [];
-  for (const enemy of state.enemies) {
-    if (enemy.hp <= 0) {
-      killEnemy(state, enemy);
-    } else {
-      survivors.push(enemy);
-    }
-  }
-  state.enemies = survivors;
+  resolveDeadEnemies(state);
 }
 
 function grantXp(state: GameState, amount: number): void {
@@ -549,36 +686,42 @@ function updateFx(state: GameState, dt: number): void {
   state.fx = remaining;
 }
 
-function availableUpgrades(state: GameState): Array<UpgradeDef> {
-  return UPGRADES.filter((upgrade) => (state.upgradeStacks[upgrade.id] ?? 0) < upgrade.maxStacks);
-}
-
-function rollUpgradeChoices(state: GameState): Array<UpgradeDef> {
-  const pool = availableUpgrades(state);
-  const choices: Array<UpgradeDef> = [];
-  const bag = [...pool];
-
-  while (choices.length < UPGRADE_CHOICE_COUNT && bag.length > 0) {
-    const index = Math.floor(state.rng.next() * bag.length);
-    const picked = bag.splice(index, 1)[0];
-    if (picked) {
-      choices.push(picked);
+function updateChains(state: GameState, dt: number): void {
+  const remaining: GameState["chains"] = [];
+  for (const bolt of state.chains) {
+    bolt.lifeMs -= dt * 1000;
+    if (bolt.lifeMs > 0) {
+      remaining.push(bolt);
     }
   }
-
-  return choices;
+  state.chains = remaining;
 }
 
 function openLevelUpIfNeeded(state: GameState): void {
   if (state.status !== "playing" || state.pendingLevelUps <= 0) {
     return;
   }
-  state.pendingUpgrades = rollUpgradeChoices(state);
+  state.pendingUpgrades = rollLevelUpChoices(state);
   if (state.pendingUpgrades.length === 0) {
     state.pendingLevelUps = 0;
     return;
   }
   state.status = "levelup";
+}
+
+function tryEquipWeapon(state: GameState, weaponId: string): boolean {
+  if (state.weapons.length >= MAX_EQUIPPED_WEAPONS) {
+    return false;
+  }
+  if (state.weapons.some((weapon) => weapon.id === weaponId)) {
+    return false;
+  }
+  const def = WEAPONS[weaponId];
+  if (!def) {
+    return false;
+  }
+  state.weapons.push(createWeaponRuntime(def));
+  return true;
 }
 
 export function applyUpgrade(state: GameState, upgradeId: string): boolean {
@@ -590,30 +733,12 @@ export function applyUpgrade(state: GameState, upgradeId: string): boolean {
     return false;
   }
 
-  state.upgradeStacks[upgradeId] = (state.upgradeStacks[upgradeId] ?? 0) + 1;
-
-  switch (upgradeId) {
-    case "damage-up":
-      state.weapon.damage *= 1.2;
-      break;
-    case "fire-rate":
-      state.weapon.fireRate *= 1.15;
-      break;
-    case "move-speed":
-      state.player.moveSpeed *= 1.12;
-      break;
-    case "max-hp":
-      state.player.maxHp += 20;
-      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 20);
-      break;
-    case "pickup":
-      state.player.pickupRadius *= 1.25;
-      break;
-    case "multishot":
-      state.weapon.extraProjectiles += 1;
-      break;
-    default:
-      break;
+  if (offered.kind === "weapon") {
+    if (!tryEquipWeapon(state, offered.pieceId)) {
+      return false;
+    }
+  } else if (!applyLevelUpChoice(state, offered)) {
+    return false;
   }
 
   state.pendingLevelUps = Math.max(0, state.pendingLevelUps - 1);
@@ -625,6 +750,7 @@ export function applyUpgrade(state: GameState, upgradeId: string): boolean {
 
 export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   updateFx(state, dt);
+  updateChains(state, dt);
   updateDashTrail(state, dt);
 
   if (state.status !== "playing") {
@@ -633,10 +759,11 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
 
   state.timeMs += dt * 1000;
   state.player.dashCooldownMs = Math.max(0, state.player.dashCooldownMs - dt * 1000);
+  state.nanorepairDropCooldownMs = Math.max(0, state.nanorepairDropCooldownMs - dt * 1000);
   tryStartDash(state, input);
   movePlayer(state, input, dt);
   moveEnemies(state, dt);
-  fireWeapon(state, dt);
+  fireWeapons(state, dt);
   updateProjectiles(state, dt);
   updateGems(state, dt);
   updateNanorepairs(state, dt);

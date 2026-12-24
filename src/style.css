@@ -9,6 +9,11 @@ html {
   --xp: #5dffb0;
   --text: #e8fbff;
   --muted: #8aa4ad;
+  --rarity-ordinary: #f2f4f6;
+  --rarity-common: #5dff7a;
+  --rarity-rare: #4aa3ff;
+  --rarity-epic: #c56bff;
+  --rarity-legendary: #ffd24a;
   --font-ui: "Rajdhani", "Segoe UI", sans-serif;
   --font-mono: "Share Tech Mono", ui-monospace, monospace;
 }
@@ -106,32 +111,26 @@ body,
   background: var(--xp);
 }
 
-.hud-dash {
-  min-width: 168px;
-}
-
-.hud-dash.ready {
-  border-color: rgba(62, 224, 255, 0.7);
-}
-
-.hud-dash.active {
-  border-color: rgba(232, 251, 255, 0.85);
-}
-
 .bar.dash > span {
   background: var(--cyan);
 }
 
-.dash-ready {
-  color: var(--cyan);
+.bar.dash.ready > span {
+  background: var(--cyan);
 }
 
-.dash-active {
+.bar.dash.active > span {
+  background: var(--text);
+}
+
+.hud-weapons {
+  min-width: 180px;
+}
+
+.hud-weapons-value {
+  margin-top: 4px;
+  font-size: 15px;
   color: var(--text);
-}
-
-.dash-cooldown {
-  color: var(--muted);
 }
 
 .hud-meta {
@@ -218,15 +217,98 @@ button.primary:hover,
 }
 
 .upgrade-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
   min-height: 140px;
   padding: 16px;
   text-align: left;
+}
+
+.upgrade-card .upgrade-index {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0 auto 12px;
+  border: 1px solid rgba(232, 251, 255, 0.28);
+  border-radius: 50%;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.upgrade-badge {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
 }
 
 .upgrade-card strong {
   display: block;
   margin-bottom: 8px;
   color: var(--amber);
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.upgrade-card.weapon {
+  border-color: rgba(106, 240, 255, 0.95);
+  background: rgba(106, 240, 255, 0.12);
+}
+
+.upgrade-card.weapon .upgrade-badge,
+.upgrade-card.weapon strong {
+  color: var(--cyan);
+}
+
+.upgrade-card.rarity-ordinary {
+  border-color: var(--rarity-ordinary);
+}
+
+.upgrade-card.rarity-common {
+  border-color: var(--rarity-common);
+}
+
+.upgrade-card.rarity-rare {
+  border-color: var(--rarity-rare);
+}
+
+.upgrade-card.rarity-epic {
+  border-color: var(--rarity-epic);
+}
+
+.upgrade-card.rarity-legendary {
+  border-color: var(--rarity-legendary);
+}
+
+.upgrade-card.rarity-ordinary strong {
+  color: var(--rarity-ordinary);
+}
+
+.upgrade-card.rarity-common strong {
+  color: var(--rarity-common);
+}
+
+.upgrade-card.rarity-rare strong {
+  color: var(--rarity-rare);
+}
+
+.upgrade-card.rarity-epic strong {
+  color: var(--rarity-epic);
+}
+
+.upgrade-card.rarity-legendary strong {
+  color: var(--rarity-legendary);
 }
 
 .upgrade-card span {
@@ -236,15 +318,6 @@ button.primary:hover,
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
-}
-
-.upgrade-card em {
-  display: block;
-  margin-top: 12px;
-  color: var(--cyan);
-  font-style: normal;
-  font-family: var(--font-mono);
-  font-size: 13px;
 }
 
 .hidden {

@@ -7,7 +7,7 @@ export const CHASSIS: Record<string, ChassisDef> = {
     maxHp: 100,
     moveSpeed: 190,
     radius: 14,
-    pickupRadius: 52,
+    pickupRadius: 25,
     color: 0x3e_e0_ff,
     accent: 0xe8_fb_ff,
   },

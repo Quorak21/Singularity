@@ -1,42 +1,23 @@
-import type { UpgradeDef } from "./types";
+import type { LevelUpChoice } from "./types";
+import { SECOND_WEAPON_ID, WEAPONS } from "./weapons";
 
-export const UPGRADES: Array<UpgradeDef> = [
-  {
-    id: "damage-up",
-    name: "Surcharge",
-    description: "+20 % dégâts d'arme",
-    maxStacks: 8,
-  },
-  {
-    id: "fire-rate",
-    name: "Cadence",
-    description: "+15 % cadence de tir",
-    maxStacks: 8,
-  },
-  {
-    id: "move-speed",
-    name: "Servos",
-    description: "+12 % vitesse de déplacement",
-    maxStacks: 6,
-  },
-  {
-    id: "max-hp",
-    name: "Blindage",
-    description: "+20 PV max et soin équivalent",
-    maxStacks: 6,
-  },
-  {
-    id: "pickup",
-    name: "Collecteur",
-    description: "+25 % rayon de collecte",
-    maxStacks: 5,
-  },
-  {
-    id: "multishot",
-    name: "Salve",
-    description: "+1 projectile par tir",
-    maxStacks: 3,
-  },
-];
+const tesla = WEAPONS[SECOND_WEAPON_ID];
+
+export const WEAPON_EQUIP_OFFERS: Array<LevelUpChoice> = tesla
+  ? [
+      {
+        id: `equip-${tesla.id}`,
+        kind: "weapon",
+        name: tesla.name,
+        description: "Éclair instantané qui rebondit de proche en proche.",
+        pieceKind: "weapon",
+        pieceId: tesla.id,
+        rarity: "none",
+        fromLevel: 0,
+        toLevel: 1,
+        effects: [],
+      },
+    ]
+  : [];
 
 export const UPGRADE_CHOICE_COUNT = 3;

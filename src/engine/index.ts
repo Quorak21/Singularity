@@ -5,4 +5,12 @@ export { createGameLoop, FIXED_DT, MAX_FRAME_DT } from "./loop";
 export { applyRunXp } from "./xp";
 export type { XpApplyResult } from "./xp";
 export { applyUpgrade, createGame, resolveDashDirection, spawnEnemy, stepGame } from "./simulation";
-export type { CreateGameOptions, DashTrailPoint, GameState, PlayerState, RunStatus } from "./types";
+export type {
+  ChainBolt,
+  CreateGameOptions,
+  DashTrailPoint,
+  GameState,
+  PlayerState,
+  RunStatus,
+  WeaponRuntime,
+} from "./types";

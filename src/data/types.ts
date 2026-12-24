@@ -9,16 +9,25 @@ export interface ChassisDef {
   accent: number;
 }
 
+export type WeaponKind = "projectile" | "chain";
+
 export interface WeaponDef {
   id: string;
   name: string;
+  kind: WeaponKind;
   damage: number;
   fireRate: number;
+  range: number;
+  color: number;
   projectileSpeed: number;
   projectileRadius: number;
   projectileLifetime: number;
-  range: number;
-  color: number;
+  burstIntervalMs: number;
+  pierce: number;
+  bounceCount: number;
+  bounceRange: number;
+  chainCount: number;
+  chainLifeMs: number;
 }
 
 export interface EnemyDef {
@@ -32,11 +41,68 @@ export interface EnemyDef {
   color: number;
 }
 
-export interface UpgradeDef {
+export type BuildPieceKind = "weapon" | "module";
+
+export type UpgradeStatId =
+  | "damage"
+  | "fireRate"
+  | "burst"
+  | "pierce"
+  | "range"
+  | "projectileSpeed"
+  | "bounceCount"
+  | "bounceRange"
+  | "chainCount";
+
+export type UpgradeValueMode = "percent" | "flat";
+
+export interface UpgradeStatDef {
+  id: UpgradeStatId;
+  label: string;
+  mode: UpgradeValueMode;
+}
+
+export interface RarityUpgradeOption {
+  stat: UpgradeStatId;
+  amount: number;
+  mode: UpgradeValueMode;
+}
+
+export interface PieceUpgradePool {
+  pieceKind: BuildPieceKind;
+  pieceId: string;
+  byRarity: Record<RarityId, Array<RarityUpgradeOption>>;
+}
+
+export type RarityId = "ordinary" | "common" | "rare" | "epic" | "legendary";
+
+export interface RarityDef {
+  id: RarityId;
+  name: string;
+  colorName: string;
+  weight: number;
+  bonusCount: 1 | 2 | 3;
+}
+
+export type LevelUpChoiceKind = "weapon" | "weapon-upgrade" | "module" | "module-upgrade";
+
+export interface UpgradeEffect {
+  stat: UpgradeStatId;
+  amount: number;
+  mode: UpgradeValueMode;
+}
+
+export interface LevelUpChoice {
   id: string;
+  kind: LevelUpChoiceKind;
   name: string;
   description: string;
-  maxStacks: number;
+  pieceKind: BuildPieceKind;
+  pieceId: string;
+  rarity: RarityId | "none";
+  fromLevel: number;
+  toLevel: number;
+  effects: Array<UpgradeEffect>;
 }
 
 export interface ArenaDef {
