@@ -26,6 +26,7 @@ Ouvrir l’URL affichée par Vite (par défaut `http://127.0.0.1:5173`).
 ## Qualité
 
 ```bash
+npm run lint
 npm run typecheck
 npm test
 npm run build

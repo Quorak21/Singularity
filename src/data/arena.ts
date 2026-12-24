@@ -1,9 +1,9 @@
 import type { ArenaDef } from "./types";
 
 export const ARENA: ArenaDef = {
-  background: 0x07090d,
-  gridMinor: 0x12343c,
-  gridMajor: 0x1f6f78,
+  background: 0x07_09_0d,
+  gridMinor: 0x12_34_3c,
+  gridMajor: 0x1f_6f_78,
   gridSize: 64,
   majorEvery: 4,
 };

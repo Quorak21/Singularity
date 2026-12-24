@@ -1,5 +1,13 @@
 import { Application, Container, Graphics } from "pixi.js";
-import { ARENA, CHASSIS, DEFAULT_CHASSIS_ID, ENEMIES, WEAPONS } from "../data";
+import {
+  ARENA,
+  CHASSIS,
+  DEFAULT_CHASSIS_ID,
+  ENEMIES,
+  NANOREPAIR_COLOR,
+  NANOREPAIR_CORE_COLOR,
+  WEAPONS,
+} from "../data";
 import type { GameState } from "../engine/types";
 
 export interface GameRenderer {
@@ -25,16 +33,17 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     autoDensity: true,
     resolution: Math.min(window.devicePixelRatio || 1, 2),
   });
-  host.appendChild(app.canvas);
+  host.append(app.canvas);
 
   const world = new Container();
   const grid = new Graphics();
   const gemsGfx = new Graphics();
+  const nanorepairsGfx = new Graphics();
   const projectilesGfx = new Graphics();
   const enemiesGfx = new Graphics();
   const playerGfx = new Graphics();
   const fxGfx = new Graphics();
-  world.addChild(grid, gemsGfx, projectilesGfx, enemiesGfx, playerGfx, fxGfx);
+  world.addChild(grid, gemsGfx, nanorepairsGfx, projectilesGfx, enemiesGfx, playerGfx, fxGfx);
   app.stage.addChild(world);
 
   const chassis = requireChassis();
@@ -82,6 +91,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     drawGrid(camX, camY, viewW, viewH);
 
     gemsGfx.clear();
+    nanorepairsGfx.clear();
     projectilesGfx.clear();
     enemiesGfx.clear();
     playerGfx.clear();
@@ -104,7 +114,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         gem.x - gem.radius,
         gem.y,
       ]);
-      gemsGfx.fill({ color: 0x5dffb0, alpha: 0.95 });
+      gemsGfx.fill({ color: 0x5d_ff_b0, alpha: 0.95 });
       gemsGfx.poly([
         gem.x,
         gem.y - gem.radius,
@@ -115,10 +125,33 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         gem.x - gem.radius,
         gem.y,
       ]);
-      gemsGfx.stroke({ width: 1, color: 0xd9ffe9, alpha: 0.8 });
+      gemsGfx.stroke({ width: 1, color: 0xd9_ff_e9, alpha: 0.8 });
     }
 
-    const projectileColor = weapon?.color ?? 0xffc14a;
+    const pulse = 0.82 + 0.18 * Math.sin(state.timeMs / 140);
+    for (const pack of state.nanorepairs) {
+      const size = pack.radius * pulse;
+      nanorepairsGfx.poly([
+        pack.x,
+        pack.y - size,
+        pack.x + size,
+        pack.y,
+        pack.x,
+        pack.y + size,
+        pack.x - size,
+        pack.y,
+      ]);
+      nanorepairsGfx.fill({ color: NANOREPAIR_COLOR, alpha: 0.28 });
+      const arm = size * 0.72;
+      const thickness = Math.max(2.2, size * 0.28);
+      nanorepairsGfx.rect(pack.x - thickness / 2, pack.y - arm, thickness, arm * 2);
+      nanorepairsGfx.rect(pack.x - arm, pack.y - thickness / 2, arm * 2, thickness);
+      nanorepairsGfx.fill({ color: NANOREPAIR_COLOR, alpha: 0.98 });
+      nanorepairsGfx.circle(pack.x, pack.y, Math.max(1.6, size * 0.18));
+      nanorepairsGfx.fill({ color: NANOREPAIR_CORE_COLOR, alpha: 0.95 });
+    }
+
+    const projectileColor = weapon?.color ?? 0xff_c1_4a;
     for (const shot of state.projectiles) {
       projectilesGfx.circle(shot.x, shot.y, shot.radius + 2);
       projectilesGfx.fill({ color: projectileColor, alpha: 0.25 });
@@ -126,10 +159,10 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       projectilesGfx.fill({ color: projectileColor, alpha: 1 });
     }
 
-    const enemyColor = enemyDef?.color ?? 0xff4d6d;
+    const enemyColor = enemyDef?.color ?? 0xff_4d_6d;
     for (const enemy of state.enemies) {
       const flash = enemy.hitFlashMs > 0;
-      const color = flash ? 0xffffff : enemyColor;
+      const color = flash ? 0xff_ff_ff : enemyColor;
       enemiesGfx.poly([
         enemy.x,
         enemy.y - enemy.radius,
@@ -140,11 +173,11 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       ]);
       enemiesGfx.fill({ color, alpha: 0.95 });
       enemiesGfx.circle(enemy.x, enemy.y + 1, 3);
-      enemiesGfx.fill({ color: 0x1a0b10, alpha: 0.9 });
+      enemiesGfx.fill({ color: 0x1a_0b_10, alpha: 0.9 });
     }
 
     const player = state.player;
-    const playerColor = player.hitFlashMs > 0 ? 0xffffff : chassis.color;
+    const playerColor = player.hitFlashMs > 0 ? 0xff_ff_ff : chassis.color;
     playerGfx.circle(player.x, player.y, player.radius + 5);
     playerGfx.stroke({ width: 2, color: chassis.color, alpha: 0.35 });
     playerGfx.circle(player.x, player.y, player.radius);
@@ -160,13 +193,13 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
 
     if (player.invulnMs > 0) {
       playerGfx.circle(player.x, player.y, player.radius + 8);
-      playerGfx.stroke({ width: 2, color: 0xffc14a, alpha: 0.7 });
+      playerGfx.stroke({ width: 2, color: 0xff_c1_4a, alpha: 0.7 });
     }
 
     for (const burst of state.fx) {
       const t = 1 - burst.lifeMs / burst.maxLifeMs;
       const radius = burst.radius + t * 16;
-      const color = burst.kind === "death" ? 0xff4d6d : burst.kind === "pickup" ? 0x5dffb0 : 0xffffff;
+      const color = burst.kind === "death" ? 0xff_4d_6d : burst.kind === "pickup" ? 0x5d_ff_b0 : 0xff_ff_ff;
       fxGfx.circle(burst.x, burst.y, radius);
       fxGfx.stroke({ width: 2, color, alpha: 1 - t });
     }

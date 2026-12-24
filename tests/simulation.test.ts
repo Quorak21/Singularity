@@ -39,7 +39,7 @@ describe("simulation Slice 0", () => {
 
   it("collecte une gemme, gagne de l'XP et propose 3 upgrades au level-up", () => {
     const game = createGame({ seed: 3, autoSpawn: false });
-    game.gems.push({ id: 99, x: 0, y: 0, value: 8, radius: 6 });
+    game.gems.push({ id: 99, x: 0, y: 0, value: 10, radius: 6 });
     stepGame(game, idle(), FIXED_DT);
 
     expect(game.level).toBe(2);

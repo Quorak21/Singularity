@@ -18,6 +18,10 @@ export interface GameUi {
   showGameOver: (state: GameState, save: SaveData) => void;
 }
 
+function setHidden(node: HTMLElement, hidden: boolean): void {
+  node.classList.toggle("hidden", hidden);
+}
+
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className?: string,
@@ -63,7 +67,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const titlePanel = el("div", "panel");
   titlePanel.append(
     el("h1", "", "Singularity"),
-    el("p", "", "Greybox Slice 0 — survivre dans l'usine morte. WASD / ZQSD / flèches."),
+    el("p", "", "Greybox Slice 0 — survivre dans l'usine morte. WASD / ZQSD / flèches. Nanoréparation au sol."),
   );
   const titleStats = el("div", "stats-line");
   const startBtn = el("button", "primary interactive", "Lancer la run");
@@ -96,10 +100,6 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   gameOver.append(overPanel);
 
   host.append(hud, title, levelUp, gameOver);
-
-  const setHidden = (node: HTMLElement, hidden: boolean): void => {
-    node.classList.toggle("hidden", hidden);
-  };
 
   return {
     showTitle(save: SaveData): void {

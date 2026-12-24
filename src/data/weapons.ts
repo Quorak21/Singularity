@@ -10,7 +10,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
     projectileRadius: 4,
     projectileLifetime: 1.15,
     range: 540,
-    color: 0xffc14a,
+    color: 0xff_c1_4a,
   },
 };
 

@@ -4,17 +4,21 @@ import {
   createDefaultChassisProgress,
   createDefaultSave,
   createDefaultWeaponProgress,
-  type ChassisProgress,
-  type SaveData,
-  type WeaponProgress,
 } from "./schema";
+import type { ChassisProgress, SaveData, WeaponProgress } from "./schema";
 
 export interface StorageLike {
   getItem: (key: string) => string | null;
   setItem: (key: string, value: string) => void;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+type JsonValue = string | number | boolean | null | Array<JsonValue> | JsonObject;
+
+interface JsonObject {
+  [key: string]: JsonValue | undefined;
+}
+
+function isRecord(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -77,7 +81,7 @@ function parseSharedBonuses(value: unknown): Record<string, number> {
 }
 
 /** Normalise une sauvegarde v1 partielle ou migrée. */
-export function normalizeSaveV1(raw: Record<string, unknown>): SaveData {
+export function normalizeSaveV1(raw: JsonObject): SaveData {
   const defaults = createDefaultSave();
   const stats = isRecord(raw.stats) ? raw.stats : {};
   const account = isRecord(raw.account) ? raw.account : {};

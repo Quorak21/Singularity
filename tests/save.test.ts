@@ -6,8 +6,8 @@ import {
   migrateSave,
   parseSaveJson,
   writeSave,
-  type StorageLike,
 } from "../src/save/storage";
+import type { StorageLike } from "../src/save/storage";
 
 function memoryStorage(initial?: Record<string, string>): StorageLike {
   const data = new Map<string, string>(Object.entries(initial ?? {}));
@@ -69,7 +69,7 @@ describe("sauvegarde JSON versionnée", () => {
 
   it("cumule runs, kills et meilleur temps", () => {
     const first = applyRunResult(createDefaultSave(), { kills: 5, timeMs: 10_000 });
-    const second = applyRunResult(first, { kills: 7, timeMs: 8_000 });
+    const second = applyRunResult(first, { kills: 7, timeMs: 8000 });
     expect(second.stats).toEqual({ runs: 2, kills: 12, bestTimeMs: 10_000 });
   });
 });

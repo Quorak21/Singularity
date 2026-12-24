@@ -62,6 +62,14 @@ export interface GemState {
   radius: number;
 }
 
+export interface NanorepairState {
+  id: number;
+  x: number;
+  y: number;
+  heal: number;
+  radius: number;
+}
+
 export interface FxBurst {
   id: number;
   x: number;
@@ -80,14 +88,15 @@ export interface GameState {
   xp: number;
   xpToNext: number;
   pendingLevelUps: number;
-  pendingUpgrades: UpgradeDef[];
+  pendingUpgrades: Array<UpgradeDef>;
   upgradeStacks: Record<string, number>;
   player: PlayerState;
   weapon: WeaponRuntime;
-  enemies: EnemyState[];
-  projectiles: ProjectileState[];
-  gems: GemState[];
-  fx: FxBurst[];
+  enemies: Array<EnemyState>;
+  projectiles: Array<ProjectileState>;
+  gems: Array<GemState>;
+  nanorepairs: Array<NanorepairState>;
+  fx: Array<FxBurst>;
   spawnCooldownMs: number;
   nextId: number;
   autoSpawn: boolean;

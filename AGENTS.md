@@ -8,6 +8,7 @@ Guide pour les agents et contributeurs. Lire aussi `GDD.md` et `ROADMAP.md`.
 - **Vite** (dev server + build navigateur)
 - **PixiJS** (rendu 2D)
 - **Vitest** (tests unitaires de la logique pure)
+- **oxlint** + **`@cloudflare/oxlint-config`** (garde-fou anti-slop TypeScript, lint type-aware via `tsrs`)
 
 Cible runtime : navigateur, 60 FPS. Empaquetage Steam plus tard (Electron/Tauri), hors slice actuelle.
 
@@ -17,7 +18,7 @@ Séparer les données du moteur. Une nouvelle arme, un ennemi ou un châssis s�
 
 | Dossier | Rôle |
 | --- | --- |
-| `src/data/` | Définitions : châssis, armes, ennemis, table d’XP, upgrades, constantes d’arène |
+| `src/data/` | Définitions : châssis, armes, ennemis, table d’XP, upgrades, loot (Nanoréparation), constantes d’arène |
 | `src/engine/` | Simulation 60 FPS indépendante du rendu (boucle, mouvement, spawn, IA, tirs, collisions, XP, level-up) |
 | `src/render/` | Rendu PixiJS greybox (arène, caméra, entités, feedback hit/mort) |
 | `src/save/` | Sauvegarde locale JSON versionnée (`schemaVersion`), prête pour Steam Cloud |
@@ -42,7 +43,7 @@ Chaque PR doit laisser le jeu **lançable et jouable**. Pas de PR « moteur seul
 - Une PR = un incrément clair (fondation, 3 armes, 3 ennemis, etc.).
 - Mettre à jour `ROADMAP.md` si le découpage change.
 - Ajouter ou ajuster les tests Vitest de la logique touchée.
-- Vérifier `npm run typecheck`, `npm test` et `npm run build` avant de proposer la PR.
+- Vérifier `npm run lint`, `npm run typecheck`, `npm test` et `npm run build` avant de proposer la PR.
 
 ## Commandes exactes
 
@@ -50,12 +51,14 @@ Chaque PR doit laisser le jeu **lançable et jouable**. Pas de PR « moteur seul
 npm install
 npm run dev
 npm run build
+npm run lint
 npm run typecheck
 npm test
 ```
 
 - `npm run dev` : serveur Vite (par défaut `http://127.0.0.1:5173`).
 - `npm run build` : typecheck puis build de production dans `dist/`.
+- `npm run lint` : Oxlint avec `@cloudflare/oxlint-config` (`oxlint.config.ts`).
 - `npm run typecheck` : `tsc --noEmit`.
 - `npm test` : Vitest en une passe (`vitest run`).
 

@@ -8,8 +8,8 @@ export const CHASSIS: Record<string, ChassisDef> = {
     moveSpeed: 190,
     radius: 14,
     pickupRadius: 52,
-    color: 0x3ee0ff,
-    accent: 0xe8fbff,
+    color: 0x3e_e0_ff,
+    accent: 0xe8_fb_ff,
   },
 };
 

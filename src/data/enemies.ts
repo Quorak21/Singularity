@@ -9,7 +9,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     contactDamage: 10,
     radius: 12,
     xp: 1,
-    color: 0xff4d6d,
+    color: 0xff_4d_6d,
   },
 };
 
