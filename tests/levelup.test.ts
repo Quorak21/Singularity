@@ -115,8 +115,8 @@ describe("raretés d'upgrade", () => {
 });
 
 describe("tirage de level-up", () => {
-  it("ne propose aucun upgrade générique et garantit la nouvelle arme si un slot est libre", () => {
-    for (let seed = 1; seed <= 24; seed += 1) {
+  it("ne propose aucun upgrade générique et garantit au moins 1 nouvelle arme si un slot est libre", () => {
+    for (let seed = 1; seed <= 48; seed += 1) {
       const game = createGame({ seed, autoSpawn: false });
       openLevelUp(game);
 
@@ -130,13 +130,45 @@ describe("tirage de level-up", () => {
       ).toBe(true);
       expect(
         game.pendingUpgrades.every(
-          (choice) => choice.kind === "weapon" || (choice.kind === "weapon-upgrade" && choice.pieceId === "pulse"),
+          (choice) =>
+            (choice.kind === "weapon" &&
+              (choice.pieceId === "teslaArc" || choice.pieceId === "orbitalDrones")) ||
+            (choice.kind === "weapon-upgrade" && choice.pieceId === "pulse"),
         ),
       ).toBe(true);
       expect(game.pendingUpgrades.some((choice) => choice.id === "damage-up" || choice.id === "move-speed")).toBe(
         false,
       );
     }
+  });
+
+  it("peut proposer 2 nouvelles armes distinctes sans jamais doubler la même nouvelle arme", () => {
+    let sawTwoNewWeapons = false;
+    const guaranteedSlots = new Set<number>();
+
+    for (let seed = 1; seed <= 240; seed += 1) {
+      const game = createGame({ seed, autoSpawn: false });
+      openLevelUp(game);
+
+      const newWeapons = game.pendingUpgrades.filter((choice) => choice.kind === "weapon");
+      expect(newWeapons.length).toBeGreaterThanOrEqual(1);
+      const ids = newWeapons.map((choice) => choice.pieceId);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(ids.every((id) => id === "teslaArc" || id === "orbitalDrones")).toBe(true);
+
+      if (newWeapons.length === 2) {
+        sawTwoNewWeapons = true;
+        expect(ids).toContain("teslaArc");
+        expect(ids).toContain("orbitalDrones");
+      }
+
+      const firstNewIndex = game.pendingUpgrades.findIndex((choice) => choice.kind === "weapon");
+      expect(firstNewIndex).toBeGreaterThanOrEqual(0);
+      guaranteedSlots.add(firstNewIndex);
+    }
+
+    expect(sawTwoNewWeapons).toBe(true);
+    expect(guaranteedSlots.size).toBeGreaterThan(1);
   });
 
   it("respecte le plafond de 2 armes et n'offre plus de nouvelle arme ensuite", () => {
@@ -170,6 +202,7 @@ describe("tirage de level-up", () => {
       const solo = createGame({ seed, autoSpawn: false });
       openLevelUp(solo);
       expect(solo.pendingUpgrades).toHaveLength(3);
+      expect(solo.pendingUpgrades.some((choice) => choice.kind === "weapon")).toBe(true);
       assertNoTriple(solo.pendingUpgrades);
 
       const duo = createGame({ seed: seed + 1000, autoSpawn: false });

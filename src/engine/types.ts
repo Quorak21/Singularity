@@ -85,6 +85,9 @@ export interface EnemyState {
   hitFlashMs: number;
   telegraphMs: number;
   fireCooldownMs: number;
+  aimX: number;
+  aimY: number;
+  aimLocked: boolean;
 }
 
 export type ProjectileOwner = "player" | "enemy";
@@ -143,6 +146,18 @@ export interface ChainBolt {
   color: number;
 }
 
+export interface LaserBeam {
+  id: number;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  width: number;
+  lifeMs: number;
+  maxLifeMs: number;
+  color: number;
+}
+
 export interface GameState {
   status: RunStatus;
   timeMs: number;
@@ -161,7 +176,9 @@ export interface GameState {
   nanorepairs: Array<NanorepairState>;
   fx: Array<FxBurst>;
   chains: Array<ChainBolt>;
+  lasers: Array<LaserBeam>;
   spawnBudget: number;
+  specialistBudget: number;
   pendingSpawnId: string | null;
   nextFormationMs: number;
   formationCount: number;

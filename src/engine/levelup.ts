@@ -191,26 +191,73 @@ function availableNewWeaponOffers(state: GameState): Array<LevelUpChoice> {
   return WEAPON_EQUIP_OFFERS.filter((offer) => WEAPONS[offer.pieceId] && !equipped.has(offer.pieceId));
 }
 
+function takeRandomOffer(state: GameState, offers: Array<LevelUpChoice>): LevelUpChoice | null {
+  if (offers.length === 0) {
+    return null;
+  }
+  const index = Math.floor(state.rng.next() * offers.length);
+  const offer = offers.splice(index, 1)[0];
+  return offer ?? null;
+}
+
+function shuffleChoices(state: GameState, choices: Array<LevelUpChoice>): Array<LevelUpChoice> {
+  const mixed = [...choices];
+  for (let index = mixed.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(state.rng.next() * (index + 1));
+    const current = mixed[index];
+    const swapped = mixed[swapIndex];
+    if (current === undefined || swapped === undefined) {
+      continue;
+    }
+    mixed[index] = swapped;
+    mixed[swapIndex] = current;
+  }
+  return mixed;
+}
+
 export function rollLevelUpChoices(state: GameState): Array<LevelUpChoice> {
   const choices: Array<LevelUpChoice> = [];
-  const newWeapons = availableNewWeaponOffers(state);
-  if (newWeapons.length > 0) {
-    const offer = newWeapons[Math.floor(state.rng.next() * newWeapons.length)];
-    if (offer) {
-      choices.push(offer);
-    }
+  const remainingNewWeapons = availableNewWeaponOffers(state);
+  const guaranteed = takeRandomOffer(state, remainingNewWeapons);
+  if (guaranteed) {
+    choices.push(guaranteed);
   }
 
   const weaponPools = ownedWeaponPools(state);
-  while (choices.length < UPGRADE_CHOICE_COUNT && weaponPools.length > 0) {
+  while (choices.length < UPGRADE_CHOICE_COUNT) {
+    const canOfferNewWeapon = remainingNewWeapons.length > 0;
+    const canOfferUpgrade = weaponPools.length > 0;
+    if (!canOfferNewWeapon && !canOfferUpgrade) {
+      break;
+    }
+
+    const offerNewWeapon =
+      canOfferNewWeapon && (!canOfferUpgrade || state.rng.next() < 0.5);
+    if (offerNewWeapon) {
+      const offer = takeRandomOffer(state, remainingNewWeapons);
+      if (!offer) {
+        break;
+      }
+      choices.push(offer);
+      continue;
+    }
+
     const candidate = rollDistinctWeaponUpgrade(state, weaponPools, choices);
     if (!candidate) {
-      break;
+      if (!canOfferNewWeapon) {
+        break;
+      }
+      const fallback = takeRandomOffer(state, remainingNewWeapons);
+      if (!fallback) {
+        break;
+      }
+      choices.push(fallback);
+      continue;
     }
     choices.push(candidate);
   }
 
-  return choices;
+  return shuffleChoices(state, choices);
 }
 
 function applyEffect(weapon: WeaponRuntime, effect: UpgradeEffect): void {

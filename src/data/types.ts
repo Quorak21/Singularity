@@ -36,9 +36,9 @@ export interface WeaponDef {
   knockback: number;
 }
 
-export type EnemyBehavior = "chase" | "kite";
+export type EnemyBehavior = "chase" | "kite" | "snipe";
 
-export type EnemyShape = "triangle" | "diamond";
+export type EnemyShape = "triangle" | "diamond" | "chevron";
 
 export interface EnemyRangedDef {
   preferredRange: number;
@@ -53,6 +53,21 @@ export interface EnemyRangedDef {
   projectileColor: number;
 }
 
+export interface EnemyLaserDef {
+  preferredRange: number;
+  rangeSlack: number;
+  fireRange: number;
+  telegraphMs: number;
+  lockMs: number;
+  fireCooldownMs: number;
+  beamLifeMs: number;
+  beamWidth: number;
+  beamLength: number;
+  beamDamage: number;
+  beamColor: number;
+  aimColor: number;
+}
+
 export interface EnemyDef {
   id: string;
   name: string;
@@ -64,14 +79,19 @@ export interface EnemyDef {
   color: number;
   behavior: EnemyBehavior;
   shape: EnemyShape;
+  canBeElite: boolean;
   ranged?: EnemyRangedDef;
+  laser?: EnemyLaserDef;
 }
+
+export type SpawnClass = "mass" | "specialist";
 
 export interface SpawnTypeDef {
   enemyId: string;
   budgetCost: number;
   unlockTimeMs: number;
   spawnWeight: number;
+  spawnClass: SpawnClass;
   maxAlive?: number;
 }
 
@@ -91,6 +111,10 @@ export interface SpawnDirectorDef {
   budgetRampMs: number;
   maxBankedBudget: number;
   startingBudget: number;
+  specialistBudgetPerSecondStart: number;
+  specialistBudgetPerSecondEnd: number;
+  maxBankedSpecialistBudget: number;
+  startingSpecialistBudget: number;
   spawnDistanceMin: number;
   spawnDistanceMax: number;
   formationFirstMs: number;

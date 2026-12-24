@@ -8,7 +8,7 @@ import {
   NANOREPAIR_CORE_COLOR,
 } from "../data";
 import { orbitDronePosition } from "../engine/orbit";
-import type { ChainBolt, GameState } from "../engine/types";
+import type { ChainBolt, GameState, LaserBeam } from "../engine/types";
 
 export interface GameRenderer {
   draw: (state: GameState | null) => void;
@@ -49,6 +49,60 @@ function drawJaggedSegment(
     gfx.lineTo(x1 + dx * t + nx * jitter, y1 + dy * t + ny * jitter);
   }
   gfx.lineTo(x2, y2);
+}
+
+function rotatePoint(
+  originX: number,
+  originY: number,
+  localX: number,
+  localY: number,
+  angle: number,
+): { x: number; y: number } {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  return {
+    x: originX + localX * cos - localY * sin,
+    y: originY + localX * sin + localY * cos,
+  };
+}
+
+function chevronPoints(
+  x: number,
+  y: number,
+  radius: number,
+  angle: number,
+): Array<number> {
+  const local = [
+    { x: radius * 1.22, y: 0 },
+    { x: radius * 0.18, y: -radius * 0.78 },
+    { x: -radius * 0.92, y: -radius * 0.62 },
+    { x: -radius * 0.38, y: 0 },
+    { x: -radius * 0.92, y: radius * 0.62 },
+    { x: radius * 0.18, y: radius * 0.78 },
+  ];
+  const points: Array<number> = [];
+  for (const point of local) {
+    const world = rotatePoint(x, y, point.x, point.y, angle);
+    points.push(world.x, world.y);
+  }
+  return points;
+}
+
+function drawLaserBeam(
+  gfx: {
+    moveTo: (x: number, y: number) => void;
+    lineTo: (x: number, y: number) => void;
+    stroke: (style: { width: number; color: number; alpha: number }) => void;
+  },
+  beam: LaserBeam,
+): void {
+  const fade = beam.lifeMs / Math.max(1, beam.maxLifeMs);
+  gfx.moveTo(beam.x1, beam.y1);
+  gfx.lineTo(beam.x2, beam.y2);
+  gfx.stroke({ width: beam.width + 2.4, color: 0xff_2a_4a, alpha: 0.55 + 0.4 * fade });
+  gfx.moveTo(beam.x1, beam.y1);
+  gfx.lineTo(beam.x2, beam.y2);
+  gfx.stroke({ width: Math.max(2.2, beam.width * 0.42), color: beam.color, alpha: 0.92 + 0.08 * fade });
 }
 
 function drawChainBolt(
@@ -236,15 +290,46 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       drawChainBolt(projectilesGfx, bolt);
     }
 
+    for (const beam of state.lasers) {
+      drawLaserBeam(projectilesGfx, beam);
+    }
+
     for (const enemy of state.enemies) {
       const def = ENEMIES[enemy.defId];
       const flash = enemy.hitFlashMs > 0;
       const color = flash ? 0xff_ff_ff : (def?.color ?? 0xff_4d_6d);
       const telegraphing = enemy.telegraphMs > 0;
-      const telegraphMax = def?.ranged?.telegraphMs ?? 400;
+      const telegraphMax = def?.ranged?.telegraphMs ?? def?.laser?.telegraphMs ?? 400;
       const telegraphT = telegraphing ? 1 - enemy.telegraphMs / Math.max(1, telegraphMax) : 0;
+      const laser = def?.laser;
 
-      if (telegraphing) {
+      if (laser && telegraphing) {
+        const locked = enemy.aimLocked;
+        const flashLock = locked && enemy.telegraphMs <= 120;
+        enemiesGfx.moveTo(enemy.x, enemy.y);
+        enemiesGfx.lineTo(enemy.aimX, enemy.aimY);
+        enemiesGfx.stroke({
+          width: flashLock ? 3.1 : locked ? 2.2 : 1.35,
+          color: flashLock ? 0xff_f4_f6 : laser.aimColor,
+          alpha: flashLock ? 0.98 : locked ? 0.92 : 0.78,
+        });
+        const aimDx = enemy.aimX - enemy.x;
+        const aimDy = enemy.aimY - enemy.y;
+        const aimLen = Math.hypot(aimDx, aimDy);
+        if (aimLen > 1) {
+          const extend = 86;
+          enemiesGfx.moveTo(enemy.aimX, enemy.aimY);
+          enemiesGfx.lineTo(
+            enemy.aimX + (aimDx / aimLen) * extend,
+            enemy.aimY + (aimDy / aimLen) * extend,
+          );
+          enemiesGfx.stroke({
+            width: flashLock ? 2.4 : locked ? 1.7 : 1.15,
+            color: flashLock ? 0xff_f4_f6 : laser.aimColor,
+            alpha: flashLock ? 0.9 : locked ? 0.7 : 0.5,
+          });
+        }
+      } else if (telegraphing) {
         enemiesGfx.circle(enemy.x, enemy.y, enemy.radius + 8 + telegraphT * 10);
         enemiesGfx.stroke({
           width: 2.4,
@@ -278,6 +363,33 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
           enemy.y,
         ]);
         enemiesGfx.fill({ color: telegraphing ? 0xff_fb_d6 : 0x3a_14_08, alpha: 0.92 });
+      } else if (def?.shape === "chevron") {
+        const faceX = telegraphing ? enemy.aimX : state.player.x;
+        const faceY = telegraphing ? enemy.aimY : state.player.y;
+        const angle = Math.atan2(faceY - enemy.y, faceX - enemy.x);
+        enemiesGfx.poly(chevronPoints(enemy.x, enemy.y, enemy.radius, angle));
+        enemiesGfx.fill({ color, alpha: 0.96 });
+        const sight = rotatePoint(enemy.x, enemy.y, enemy.radius * 0.42, 0, angle);
+        enemiesGfx.circle(sight.x, sight.y, enemy.radius * 0.34);
+        enemiesGfx.fill({ color: 0xf4_fd_ff, alpha: 0.95 });
+        enemiesGfx.circle(sight.x, sight.y, enemy.radius * 0.16);
+        enemiesGfx.fill({
+          color: telegraphing ? 0xff_2a_4a : 0x7a_12_22,
+          alpha: 0.96,
+        });
+        const tick = enemy.radius * 0.52;
+        enemiesGfx.moveTo(sight.x - Math.cos(angle) * tick, sight.y - Math.sin(angle) * tick);
+        enemiesGfx.lineTo(sight.x + Math.cos(angle) * tick, sight.y + Math.sin(angle) * tick);
+        enemiesGfx.stroke({ width: 1.2, color: 0xff_2a_4a, alpha: 0.9 });
+        enemiesGfx.moveTo(
+          sight.x + Math.cos(angle + Math.PI / 2) * tick * 0.72,
+          sight.y + Math.sin(angle + Math.PI / 2) * tick * 0.72,
+        );
+        enemiesGfx.lineTo(
+          sight.x - Math.cos(angle + Math.PI / 2) * tick * 0.72,
+          sight.y - Math.sin(angle + Math.PI / 2) * tick * 0.72,
+        );
+        enemiesGfx.stroke({ width: 1.2, color: 0xff_2a_4a, alpha: 0.9 });
       } else {
         enemiesGfx.poly([
           enemy.x,
