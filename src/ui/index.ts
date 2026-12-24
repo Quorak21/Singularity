@@ -8,6 +8,7 @@ export {
   formatMasteryLine,
   formatNanorepairHeal,
   formatOverclockLine,
+  formatSharedBonusSummary,
   formatSharedBonuses,
   formatWeaponDisplayName,
   formatWeaponMasteryDamageBonus,

@@ -62,9 +62,14 @@ export function formatSharedBonuses(bonuses: SharedAccountBonuses): Array<string
     lines.push(`Régénération +${formatUiNumber(bonuses.hpRegenPerSec)} PV/s`);
   }
   if (bonuses.nanorepairHeal > 0) {
-    lines.push(`Nanoréparation ${formatNanorepairHeal(bonuses.nanorepairHeal)}`);
+    lines.push(`Nanoréparation +${formatUiNumber(bonuses.nanorepairHeal)} PV`);
   }
   return lines;
+}
+
+export function formatSharedBonusSummary(bonuses: SharedAccountBonuses): Array<string> {
+  const lines = formatSharedBonuses(bonuses);
+  return lines.length > 0 ? lines : ["Aucun bonus partagé actif"];
 }
 
 export function formatHpRegen(hpRegenPerSec: number): string {

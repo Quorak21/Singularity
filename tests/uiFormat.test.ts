@@ -7,6 +7,7 @@ import {
   formatHpRegen,
   formatNanorepairHeal,
   formatPercent,
+  formatSharedBonusSummary,
   formatSharedBonuses,
   formatWeaponMasteryDamageBonus,
   titleChassisRows,
@@ -101,8 +102,58 @@ describe("formatage UI des nombres", () => {
     expect(formatHpRegen(bonuses.hpRegenPerSec)).toBe("+1 PV/s");
     expect(formatNanorepairHeal(bonuses.nanorepairHeal)).toBe("+30 PV");
     expect(formatSharedBonuses(bonuses).join(" · ")).toContain("Régénération +1 PV/s");
-    expect(formatSharedBonuses(bonuses).join(" · ")).toContain("Nanoréparation +30 PV");
+    expect(formatSharedBonuses(bonuses).join(" · ")).toContain("Nanoréparation +15 PV");
+    expect(formatSharedBonuses(bonuses).join(" · ")).not.toContain("Nanoréparation +30 PV");
     expect(formatHpRegen(0.2)).toBe("+0.2 PV/s");
     expect(formatHpRegen(0.1 + 0.2)).not.toMatch(/\d\.\d{5,}/);
+  });
+
+  it("n'affiche un bonus partagé de régénération ou de Nanoréparation que s'il est actif", () => {
+    const empty = computeSharedBonuses(
+      {
+        pulse: { xp: 0, level: 1, overclockXp: 0 },
+        teslaArc: { xp: 0, level: 1, overclockXp: 0 },
+        orbitalDrones: { xp: 0, level: 1, overclockXp: 0 },
+      },
+      {
+        prototype: { xp: 0, level: 1 },
+        volt: { xp: 0, level: 1 },
+        bastion: { xp: 0, level: 1 },
+      },
+    );
+    expect(formatSharedBonuses(empty)).toEqual([]);
+    expect(formatSharedBonusSummary(empty)).toEqual(["Aucun bonus partagé actif"]);
+    expect(formatNanorepairHeal(empty.nanorepairHeal)).toBe("+15 PV");
+
+    const regenOnly = computeSharedBonuses(
+      {
+        pulse: { xp: 0, level: 1, overclockXp: 0 },
+        teslaArc: { xp: 0, level: 1, overclockXp: 0 },
+        orbitalDrones: { xp: 0, level: 1, overclockXp: 0 },
+      },
+      {
+        prototype: { xp: 0, level: 1 },
+        volt: { xp: 0, level: 1 },
+        bastion: { xp: 0, level: 10 },
+      },
+    );
+    expect(formatSharedBonuses(regenOnly)).toEqual(["Régénération +0.2 PV/s"]);
+
+    const both = computeSharedBonuses(
+      {
+        pulse: { xp: 0, level: 1, overclockXp: 0 },
+        teslaArc: { xp: 0, level: 1, overclockXp: 0 },
+        orbitalDrones: { xp: 0, level: 1, overclockXp: 0 },
+      },
+      {
+        prototype: { xp: 0, level: 1 },
+        volt: { xp: 0, level: 1 },
+        bastion: { xp: 0, level: 20 },
+      },
+    );
+    expect(formatSharedBonuses(both)).toEqual([
+      "Régénération +0.2 PV/s",
+      "Nanoréparation +3 PV",
+    ]);
   });
 });

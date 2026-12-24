@@ -16,6 +16,7 @@ import {
   formatMasteryLine,
   formatNanorepairHeal,
   formatOverclockLine,
+  formatSharedBonusSummary,
   formatSharedBonuses,
   formatWeaponMasteryDamageBonus,
   formatWeaponOverclockDamageBonus,
@@ -385,21 +386,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     }
 
     const bonuses = liveSharedBonuses({ weaponMastery: save.weapons, chassisMastery: save.chassis });
-    const bonusLines = formatSharedBonuses(bonuses).filter(
-      (line) => !line.startsWith("Régénération") && !line.startsWith("Nanoréparation"),
-    );
     const summary = el("div", "bonus-summary");
-    if (bonusLines.length === 0) {
-      summary.append(el("div", "mastery-line", "Aucun autre palier actif"));
-    } else {
-      for (const line of bonusLines) {
-        summary.append(el("div", "mastery-line", line));
-      }
+    for (const line of formatSharedBonusSummary(bonuses)) {
+      summary.append(el("div", "mastery-line", line));
     }
-    summary.append(
-      el("div", "mastery-line", `Régénération ${formatHpRegen(bonuses.hpRegenPerSec)}`),
-      el("div", "mastery-line", `Nanoréparation ${formatNanorepairHeal(bonuses.nanorepairHeal)}`),
-    );
     metaBody.append(summary);
   };
 
@@ -555,7 +545,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         el(
           "div",
           "pause-stat",
-          bonusLines.length > 0 ? `Bonus partagés · ${bonusLines.join(" · ")}` : "Bonus partagés · aucun palier actif",
+          bonusLines.length > 0 ? `Bonus partagés · ${bonusLines.join(" · ")}` : "Bonus partagés · aucun bonus partagé actif",
         ),
       );
       pauseBody.append(chassis);
