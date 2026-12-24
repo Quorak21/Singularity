@@ -1,4 +1,4 @@
-import { MAX_EQUIPPED_WEAPONS } from "../data";
+import { MAX_EQUIPPED_WEAPONS, WEAPON_SELECT_ORDER, WEAPONS } from "../data";
 import type { GameState } from "../engine/types";
 import type { SaveData } from "../save/schema";
 import { clamp01, formatTime } from "./format";
@@ -6,18 +6,29 @@ import { clamp01, formatTime } from "./format";
 export interface UiHandlers {
   onStart: () => void;
   onReplay: () => void;
+  onChangeWeapon: () => void;
   onMenu: () => void;
+  onChooseWeapon: (weaponId: string) => void;
   onChooseUpgrade: (upgradeId: string) => void;
 }
 
 export interface GameUi {
   showTitle: (save: SaveData) => void;
+  showWeaponSelect: () => void;
+  hideWeaponSelect: () => void;
+  isWeaponSelectOpen: () => boolean;
   showRun: () => void;
   updateHud: (state: GameState) => void;
   showLevelUp: (state: GameState) => void;
   hideLevelUp: () => void;
   showGameOver: (state: GameState, save: SaveData) => void;
 }
+
+const WEAPON_SELECT_COPY: Record<string, string> = {
+  pulse: "Tir automatique",
+  teslaArc: "Éclair à rebonds",
+  orbitalDrones: "Orbite au contact",
+};
 
 function setHidden(node: HTMLElement, hidden: boolean): void {
   node.classList.toggle("hidden", hidden);
@@ -89,6 +100,28 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   titlePanel.append(titleStats, startBtn);
   title.append(titlePanel);
 
+  const weaponSelect = el("div", "overlay interactive hidden");
+  const weaponPanel = el("div", "panel");
+  const weaponTitle = el("h2", "", "Arme de départ");
+  const weaponGrid = el("div", "upgrade-grid");
+  WEAPON_SELECT_ORDER.forEach((weaponId, index) => {
+    const weapon = WEAPONS[weaponId];
+    if (!weapon) {
+      return;
+    }
+    const card = el("button", `upgrade-card weapon weapon-${weapon.id} interactive`);
+    card.type = "button";
+    card.append(
+      el("b", "upgrade-index", `${index + 1}`),
+      el("strong", "", weapon.name),
+      el("span", "", WEAPON_SELECT_COPY[weapon.id] ?? weapon.name),
+    );
+    card.addEventListener("click", () => handlers.onChooseWeapon(weapon.id));
+    weaponGrid.append(card);
+  });
+  weaponPanel.append(weaponTitle, weaponGrid);
+  weaponSelect.append(weaponPanel);
+
   const levelUp = el("div", "overlay interactive hidden");
   const levelPanel = el("div", "panel");
   const levelTitle = el("h2", "", "Niveau supérieur");
@@ -104,18 +137,23 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const replayBtn = el("button", "primary interactive", "Rejouer");
   replayBtn.type = "button";
   replayBtn.addEventListener("click", handlers.onReplay);
+  const changeWeaponBtn = el("button", "primary interactive", "Changer d'arme");
+  changeWeaponBtn.type = "button";
+  changeWeaponBtn.style.marginLeft = "10px";
+  changeWeaponBtn.addEventListener("click", handlers.onChangeWeapon);
   const menuBtn = el("button", "primary interactive", "Menu");
   menuBtn.type = "button";
   menuBtn.style.marginLeft = "10px";
   menuBtn.addEventListener("click", handlers.onMenu);
-  overPanel.append(overStats, overPersist, replayBtn, menuBtn);
+  overPanel.append(overStats, overPersist, replayBtn, changeWeaponBtn, menuBtn);
   gameOver.append(overPanel);
 
-  host.append(hud, title, levelUp, gameOver);
+  host.append(hud, title, weaponSelect, levelUp, gameOver);
 
   return {
     showTitle(save: SaveData): void {
       setHidden(title, false);
+      setHidden(weaponSelect, true);
       setHidden(hud, true);
       setHidden(levelUp, true);
       setHidden(gameOver, true);
@@ -125,8 +163,22 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         el("div", "", `Meilleur ${formatTime(save.stats.bestTimeMs)}`),
       );
     },
+    showWeaponSelect(): void {
+      setHidden(title, true);
+      setHidden(weaponSelect, false);
+      setHidden(hud, true);
+      setHidden(levelUp, true);
+      setHidden(gameOver, true);
+    },
+    hideWeaponSelect(): void {
+      setHidden(weaponSelect, true);
+    },
+    isWeaponSelectOpen(): boolean {
+      return !weaponSelect.classList.contains("hidden");
+    },
     showRun(): void {
       setHidden(title, true);
+      setHidden(weaponSelect, true);
       setHidden(hud, false);
       setHidden(levelUp, true);
       setHidden(gameOver, true);
@@ -178,6 +230,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     },
     showGameOver(state: GameState, save: SaveData): void {
       setHidden(levelUp, true);
+      setHidden(weaponSelect, true);
       setHidden(gameOver, false);
       overStats.replaceChildren(
         el("div", "", `Temps ${formatTime(state.timeMs)}`),

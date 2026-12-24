@@ -36,5 +36,12 @@ export {
   WEAPON_UPGRADE_POOLS,
   formatUpgradeEffect,
 } from "./weaponUpgrades";
-export { DEFAULT_WEAPON_ID, MAX_EQUIPPED_WEAPONS, SECOND_WEAPON_ID, WEAPONS } from "./weapons";
+export {
+  DEFAULT_WEAPON_ID,
+  MAX_EQUIPPED_WEAPONS,
+  SECOND_WEAPON_ID,
+  THIRD_WEAPON_ID,
+  WEAPON_SELECT_ORDER,
+  WEAPONS,
+} from "./weapons";
 export { GEM_MAGNET_FACTOR, GEM_MAGNET_SPEED, GEM_RADIUS, xpRequiredForLevel } from "./xpTable";

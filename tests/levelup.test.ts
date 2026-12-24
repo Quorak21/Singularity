@@ -105,9 +105,12 @@ describe("tirage de level-up", () => {
 
       expect(game.status).toBe("levelup");
       expect(game.pendingUpgrades).toHaveLength(3);
-      expect(game.pendingUpgrades.some((choice) => choice.kind === "weapon" && choice.pieceId === "teslaArc")).toBe(
-        true,
-      );
+      expect(
+        game.pendingUpgrades.some(
+          (choice) =>
+            choice.kind === "weapon" && (choice.pieceId === "teslaArc" || choice.pieceId === "orbitalDrones"),
+        ),
+      ).toBe(true);
       expect(
         game.pendingUpgrades.every(
           (choice) => choice.kind === "weapon" || (choice.kind === "weapon-upgrade" && choice.pieceId === "pulse"),
@@ -128,7 +131,9 @@ describe("tirage de level-up", () => {
       return;
     }
     expect(applyUpgrade(game, tesla.id)).toBe(true);
-    expect(game.weapons.map((weapon) => weapon.id)).toEqual(["pulse", "teslaArc"]);
+    expect(game.weapons).toHaveLength(2);
+    expect(game.weapons[0]?.id).toBe("pulse");
+    expect(["teslaArc", "orbitalDrones"]).toContain(game.weapons[1]?.id);
 
     game.pendingLevelUps = 1;
     game.status = "playing";
@@ -139,7 +144,7 @@ describe("tirage de level-up", () => {
     expect(game.pendingUpgrades.every((choice) => choice.kind === "weapon-upgrade")).toBe(true);
     expect(game.pendingUpgrades.some((choice) => choice.kind === "weapon")).toBe(false);
     expect(
-      game.pendingUpgrades.every((choice) => choice.pieceId === "pulse" || choice.pieceId === "teslaArc"),
+      game.pendingUpgrades.every((choice) => game.weapons.some((weapon) => weapon.id === choice.pieceId)),
     ).toBe(true);
   });
 });

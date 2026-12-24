@@ -1,4 +1,5 @@
 import "./style.css";
+import { DEFAULT_WEAPON_ID, WEAPON_SELECT_ORDER } from "./data";
 import {
   applyUpgrade,
   createGame,
@@ -29,6 +30,7 @@ async function boot(): Promise<void> {
   let recordedGameOver = false;
   let shownLevelUpKey = "";
   let shownGameOver = false;
+  let lastWeaponId: string = DEFAULT_WEAPON_ID;
   const uiBox: { current: GameUi | undefined } = { current: undefined };
 
   const renderer = await createRenderer(mountGame);
@@ -51,24 +53,38 @@ async function boot(): Promise<void> {
     writeSave(save);
   };
 
-  const startRun = (): void => {
+  const startRun = (weaponId: string): void => {
     recordedGameOver = false;
     shownGameOver = false;
     shownLevelUpKey = "";
-    game = createGame({ seed: Date.now() >>> 0, autoSpawn: true });
+    lastWeaponId = weaponId;
+    game = createGame({ seed: Date.now() >>> 0, autoSpawn: true, weaponId });
     const ui = requireUi();
     ui.showRun();
     ui.updateHud(game);
   };
 
+  const openWeaponSelect = (): void => {
+    game = null;
+    shownGameOver = false;
+    shownLevelUpKey = "";
+    requireUi().showWeaponSelect();
+  };
+
   uiBox.current = createUi(mountUi, {
-    onStart: startRun,
-    onReplay: startRun,
+    onStart: openWeaponSelect,
+    onReplay: () => {
+      startRun(lastWeaponId);
+    },
+    onChangeWeapon: openWeaponSelect,
     onMenu: () => {
       game = null;
       shownGameOver = false;
       shownLevelUpKey = "";
       requireUi().showTitle(save);
+    },
+    onChooseWeapon: (weaponId: string) => {
+      startRun(weaponId);
     },
     onChooseUpgrade: (upgradeId: string) => {
       if (!game) {
@@ -93,12 +109,23 @@ async function boot(): Promise<void> {
   const loop = createGameLoop(
     (dt) => {
       const dashPressed = keyboard.consumeDash();
+      const ui = requireUi();
 
-      if (!game) {
+      if (ui.isWeaponSelectOpen()) {
+        const choice = keyboard.consumeChoice();
+        if (choice !== null) {
+          const weaponId = WEAPON_SELECT_ORDER[choice];
+          if (weaponId) {
+            startRun(weaponId);
+          }
+        }
         return;
       }
 
-      const ui = requireUi();
+      if (!game) {
+        keyboard.consumeChoice();
+        return;
+      }
 
       if (game.status === "levelup") {
         const choice = keyboard.consumeChoice();

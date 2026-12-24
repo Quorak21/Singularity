@@ -15,6 +15,10 @@ export const UPGRADE_STATS: Record<UpgradeStatId, UpgradeStatDef> = {
   pierce: { id: "pierce", label: "pénétration", mode: "flat" },
   bounceCount: { id: "bounceCount", label: "rebond", mode: "flat" },
   chainCount: { id: "chainCount", label: "chaîne", mode: "flat" },
+  orbitRadius: { id: "orbitRadius", label: "rayon d'orbite", mode: "flat" },
+  rotationSpeed: { id: "rotationSpeed", label: "vitesse rotation", mode: "percent" },
+  droneCount: { id: "droneCount", label: "drone", mode: "flat" },
+  droneSize: { id: "droneSize", label: "taille", mode: "flat" },
 };
 
 function option(stat: UpgradeStatId, amount: number): RarityUpgradeOption {
@@ -84,6 +88,34 @@ export const WEAPON_UPGRADE_POOLS: Record<string, PieceUpgradePool> = {
       ],
     },
   },
+  orbitalDrones: {
+    pieceKind: "weapon",
+    pieceId: "orbitalDrones",
+    byRarity: {
+      ordinary: [option("damage", 3)],
+      common: [option("damage", 4), option("orbitRadius", 12), option("rotationSpeed", 0.1)],
+      rare: [
+        option("damage", 6),
+        option("orbitRadius", 16),
+        option("rotationSpeed", 0.15),
+        option("droneCount", 1),
+      ],
+      epic: [
+        option("damage", 8),
+        option("orbitRadius", 22),
+        option("rotationSpeed", 0.2),
+        option("droneCount", 1),
+        option("droneSize", 3),
+      ],
+      legendary: [
+        option("damage", 12),
+        option("orbitRadius", 28),
+        option("rotationSpeed", 0.25),
+        option("droneCount", 2),
+        option("droneSize", 4),
+      ],
+    },
+  },
 };
 
 /** Emplacement réservé : les modules réutiliseront le même modèle de pool plus tard. */
@@ -104,6 +136,12 @@ export function formatUpgradeEffect(stat: UpgradeStatId, amount: number, mode: "
   }
   if (stat === "chainCount") {
     return `+${amount} chaîne${amount > 1 ? "s" : ""}`;
+  }
+  if (stat === "droneCount") {
+    return `+${amount} drone${amount > 1 ? "s" : ""}`;
+  }
+  if (stat === "droneSize") {
+    return `+${amount} taille`;
   }
   return `+${amount} ${UPGRADE_STATS[stat].label}`;
 }

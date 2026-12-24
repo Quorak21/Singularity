@@ -248,5 +248,20 @@ describe("plafond de 2 armes", () => {
     expect(game.weapons).toHaveLength(2);
     expect(offerAndApply(game, teslaOffer())).toBe(false);
     expect(game.weapons).toHaveLength(2);
+    expect(
+      offerAndApply(game, {
+        id: "equip-orbitalDrones",
+        kind: "weapon",
+        name: "Drones Orbitaux",
+        description: "",
+        pieceKind: "weapon",
+        pieceId: "orbitalDrones",
+        rarity: "none",
+        fromLevel: 0,
+        toLevel: 1,
+        effects: [],
+      }),
+    ).toBe(false);
+    expect(game.weapons).toHaveLength(2);
   });
 });

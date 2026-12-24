@@ -7,6 +7,7 @@ import {
   NANOREPAIR_COLOR,
   NANOREPAIR_CORE_COLOR,
 } from "../data";
+import { orbitDronePosition } from "../engine/orbit";
 import type { ChainBolt, GameState } from "../engine/types";
 
 export interface GameRenderer {
@@ -275,6 +276,42 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     } else if (player.invulnMs > 0) {
       playerGfx.circle(player.x, player.y, player.radius + 8);
       playerGfx.stroke({ width: 2, color: 0xff_c1_4a, alpha: 0.7 });
+    }
+
+    for (const weapon of state.weapons) {
+      if (weapon.kind !== "orbit") {
+        continue;
+      }
+      const droneCount = Math.max(1, Math.floor(weapon.droneCount));
+      playerGfx.circle(player.x, player.y, weapon.orbitRadius);
+      playerGfx.stroke({ width: 1.5, color: weapon.color, alpha: 0.22 });
+
+      for (let droneIndex = 0; droneIndex < droneCount; droneIndex += 1) {
+        const drone = orbitDronePosition(
+          player.x,
+          player.y,
+          weapon.orbitRadius,
+          weapon.orbitAngle,
+          droneIndex,
+          droneCount,
+        );
+        const radius = Math.max(4, weapon.droneRadius);
+        playerGfx.circle(drone.x, drone.y, radius + 4);
+        playerGfx.fill({ color: weapon.color, alpha: 0.22 });
+        playerGfx.poly([
+          drone.x,
+          drone.y - radius,
+          drone.x + radius * 0.86,
+          drone.y,
+          drone.x,
+          drone.y + radius,
+          drone.x - radius * 0.86,
+          drone.y,
+        ]);
+        playerGfx.fill({ color: weapon.color, alpha: 0.96 });
+        playerGfx.circle(drone.x, drone.y, Math.max(2, radius * 0.32));
+        playerGfx.fill({ color: 0xf6_e8_ff, alpha: 0.95 });
+      }
     }
 
     for (const burst of state.fx) {

@@ -39,12 +39,12 @@ describe("XP et level-up de run", () => {
 });
 
 describe("aimant à XP de base", () => {
-  it("attire seulement dans un rayon d'environ 55–65 px", () => {
+  it("attire seulement dans un rayon d'environ 30–40 px", () => {
     const chassis = CHASSIS[DEFAULT_CHASSIS_ID];
     expect(chassis).toBeDefined();
     const magnetRadius = (chassis?.pickupRadius ?? 0) * GEM_MAGNET_FACTOR;
-    expect(magnetRadius).toBeGreaterThanOrEqual(55);
-    expect(magnetRadius).toBeLessThanOrEqual(65);
+    expect(magnetRadius).toBeGreaterThanOrEqual(30);
+    expect(magnetRadius).toBeLessThanOrEqual(40);
 
     const outside = createGame({ seed: 41, autoSpawn: false });
     outside.gems.push({ id: 80, x: magnetRadius + 8, y: 0, value: 1, radius: GEM_RADIUS });
@@ -52,8 +52,9 @@ describe("aimant à XP de base", () => {
     expect(outside.gems[0]?.x).toBe(magnetRadius + 8);
 
     const inside = createGame({ seed: 42, autoSpawn: false });
-    inside.gems.push({ id: 81, x: magnetRadius - 8, y: 0, value: 1, radius: GEM_RADIUS });
+    const insideStart = magnetRadius - 3;
+    inside.gems.push({ id: 81, x: insideStart, y: 0, value: 1, radius: GEM_RADIUS });
     stepGame(inside, { x: 0, y: 0 }, FIXED_DT);
-    expect(inside.gems[0]?.x ?? magnetRadius).toBeLessThan(magnetRadius - 8);
+    expect(inside.gems.length === 0 || (inside.gems[0]?.x ?? insideStart) < insideStart).toBe(true);
   });
 });

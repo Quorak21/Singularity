@@ -144,6 +144,18 @@ function applyEffect(weapon: WeaponRuntime, effect: UpgradeEffect): void {
     case "chainCount":
       weapon.chainCount += effect.amount;
       break;
+    case "orbitRadius":
+      weapon.orbitRadius += effect.amount;
+      break;
+    case "rotationSpeed":
+      weapon.rotationSpeed *= 1 + effect.amount;
+      break;
+    case "droneCount":
+      weapon.droneCount += effect.amount;
+      break;
+    case "droneSize":
+      weapon.droneRadius += effect.amount;
+      break;
     default:
       break;
   }

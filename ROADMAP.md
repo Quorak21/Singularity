@@ -2,38 +2,13 @@
 
 Jalons courts. Chaque PR doit rester jouable en 1 clic dans le navigateur.
 
-Les systèmes listés après la PR #2 sont **documentés** dans `GDD.md`. Ils ne se codent qu’au jalon indiqué.
+Les systèmes encore à coder sont **documentés** dans `GDD.md`. Ils ne se codent qu’au jalon indiqué. L’historique des PR mergées est dans `JOURNAL.md`.
 
 Ordre : **Slice 0** (core loop) → **Slice 1** (map / coffres / boss / events) → **Slice 2** (méta / tâches / ateliers / casier) → **Slice 3** (skills / uniques / compagnon).
 
 Vocabulaire : uniquement les termes de Singularity. Les défis passent par des **Terminaux de défi**. Tout loot de run reste acquis.
 
 ## Slice 0 — Core loop
-
-### PR #1 — Fondation + docs ✅
-
-- `GDD.md`, `AGENTS.md`, `ROADMAP.md`
-- Stack TypeScript strict, Vite, PixiJS, Vitest
-- Slice 0 greybox : 1 châssis, 1 arme auto-fire, 1 ennemi poursuivant, vagues, gemmes d’XP, level-up 3 choix, HUD, titre, Game Over
-- Save JSON `schemaVersion: 1` (stats de runs / kills / meilleur temps, structure prête pour la meta)
-
-### PR #2 — Docs validées, lint, courbe d’XP, Nanoréparation ✅
-
-- `GDD.md` / `ROADMAP.md` : game design complet validé, jalons futurs découpés
-- `oxlint` + `@cloudflare/oxlint-config` (`npm run lint`)
-- Courbe d’XP de run quadratique : `floor(10 + 8*(L-1) + 1.8*(L-1)^2)`
-- Nanoréparation en loot aléatoire au sol (plus un upgrade de level-up)
-
-### PR #3 — Dash ✅
-
-- Shift-gauche : dash dans la direction du mouvement
-- Feedback greybox lisible, cooldown court
-
-### PR #4 — 2ᵉ arme en run (plafond 2)
-
-- 2 armes data-driven, tir auto
-- Plafond de **2 armes** au départ
-- Level-up : nouvelle arme si slot libre, sinon upgrades spécifiques à l’arme, avec raretés
 
 ### PR #5 — 3ᵉ famille d’arme + sélection avant run
 

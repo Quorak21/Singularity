@@ -45,14 +45,15 @@ Slice 0 actuelle : la run se termine encore à la mort du châssis. Le timer 10:
 
 ## Boucle de run (Slice 0 jouable)
 
-1. Entrer dans une arène. Le châssis se déplace ; l’arme auto-fire sur l’ennemi le plus proche.
-2. Des vagues de machines spawnent et poursuivent le joueur.
-3. Les ennemis tués droppent des **gemmes d’XP** et, rarement, une **Nanoréparation** au sol.
-4. Au level-up, le jeu se met en pause et propose 3 choix liés aux armes équipées (ou une nouvelle arme si un slot est libre).
-5. La run se termine à la mort du châssis (Game Over).
-6. Les stats de run alimentent la sauvegarde persistante.
+1. Choisir l’arme de départ parmi **Impulsion**, **Arc Tesla** et **Drones Orbitaux** (clic ou **1 / 2 / 3**).
+2. Entrer dans une arène. Le châssis se déplace ; les armes agissent toutes seules.
+3. Des vagues de machines spawnent et poursuivent le joueur.
+4. Les ennemis tués droppent des **gemmes d’XP** et, rarement, une **Nanoréparation** au sol.
+5. Au level-up, le jeu se met en pause et propose 3 choix liés aux armes équipées (ou une nouvelle arme si un slot est libre).
+6. La run se termine à la mort du châssis (Game Over). Rejouer relance avec la même arme ; **Changer d’arme** rouvre la sélection.
+7. Les stats de run alimentent la sauvegarde persistante.
 
-Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement
+Contrôles : WASD, flèches, et ZQSD (AZERTY). Avant la run et au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement
 
 ## Structure de build en run
 
@@ -76,7 +77,7 @@ Cinq raretés, couleurs fixes :
 
 Économie des bonus :
 
-- **Armes et objets** : stats **brutes** (`+3` dégâts, `+40` portée, etc.). La cadence d’arme reste en `%`.
+- **Armes et objets** : stats **brutes** (`+3` dégâts, `+40` portée, etc.). La cadence d’arme et la vitesse de rotation des Drones Orbitaux restent en `%`.
 - **Modules** : multiplicateurs en `%` selon la rareté : **+5 % / +10 % / +15 % / +20 % / +25 %**.
 
 ### Raretés d’objets
@@ -113,9 +114,17 @@ Une carte d’arme tire une rareté, puis `N` stats distinctes dans le pool de c
 
 **Chaînes +1** : un éclair simultané supplémentaire part du châssis vers une autre cible distincte à portée.
 
-#### Drones Orbitaux (référence PR #5)
+#### Drones Orbitaux
 
-3ᵉ famille d’arme. Mêmes raretés, même nombre de stats par carte, stats brutes. Tableau d’upgrades à figer à l’implémentation de la PR #5.
+3ᵉ famille d’arme. **2 drones** de base orbitent autour du châssis. Chaque drone inflige des dégâts **au contact**, avec un court cooldown par ennemi. Les ennemis peuvent se faufiler **entre** les drones : le cercle d’orbite n’est pas une barrière.
+
+| Rareté | Pool |
+| --- | --- |
+| Ordinaire | Dégâts `+3` |
+| Commun | Dégâts `+4`, Rayon d’orbite `+12`, Vitesse rotation `+10 %` |
+| Rare | Dégâts `+6`, Rayon d’orbite `+16`, Vitesse rotation `+15 %`, Drones `+1` |
+| Épique | Dégâts `+8`, Rayon d’orbite `+22`, Vitesse rotation `+20 %`, Drones `+1`, Taille `+3` |
+| Légendaire | Dégâts `+12`, Rayon d’orbite `+28`, Vitesse rotation `+25 %`, Drones `+2`, Taille `+4` |
 
 ## Économie (2 monnaies + XP persistante)
 
