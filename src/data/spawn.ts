@@ -46,7 +46,6 @@ export const SPAWN_DIRECTOR: SpawnDirectorDef = {
       unlockTimeMs: 75_000,
       spawnWeight: 1,
       spawnClass: "specialist",
-      maxAlive: 2,
     },
   ],
   formations: [

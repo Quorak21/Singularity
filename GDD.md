@@ -39,7 +39,7 @@ Le directeur de spawn combine trois couches, configurables dans `src/data/` :
 - **Arrivée rapide des types** : le Tireur entre dès ~30–40 s pour que le mix Chasseur + Tireur soit lisible tout de suite. Le Sniper entre vers ~1 min. Le Relais entre vers ~1 min 15.
 - **Formations ponctuelles** : essaim, encerclement, escouade, à intervalles réguliers, pour casser la monotonie du flux.
 
-Les spécialistes rares ont un **budget lourd** et un **plafond simultané** (`maxAlive`). Les Élites périodiques s’ajoutent à ce rythme. Mini-boss à **10:00**, Gros Boss à **20:00**.
+Les spécialistes rares ont un **budget lourd**. Le Sniper a un **plafond simultané** (`maxAlive`). Le Relais n’a pas de plafond : s’il n’est pas détruit, de nouveaux pylônes continuent d’apparaître. Les Élites périodiques s’ajoutent à ce rythme. Mini-boss à **10:00**, Gros Boss à **20:00**.
 
 ### Roster de base (5 archétypes)
 
@@ -48,10 +48,10 @@ Les spécialistes rares ont un **budget lourd** et un **plafond simultané** (`m
 - **Chasseur** — pression de masse, poursuite au contact.
 - **Tireur** — mi-distance, télégraphe court, projectile lent esquivable.
 
-**Spécialistes rares** (budget lourd + plafond simultané en vie, jamais en Élite) :
+**Spécialistes rares** (budget lourd, jamais en Élite) :
 
-- **Laser / Sniper** — trait de visée puis tir rapide en ligne.
-- **Relais / Support** — reste en retrait, aura de soutien non cumulable (`-25 %` dégâts subis, `+15 %` vitesse) ; cible prioritaire. Un Relais ne se buffe pas lui-même ni un autre Relais.
+- **Laser / Sniper** — trait de visée puis tir rapide en ligne. Plafond simultané `maxAlive`.
+- **Relais / Support** — pylône fixe, aura de soutien non cumulable (`-25 %` dégâts subis, `+15 %` vitesse) ; cible prioritaire. Un Relais ne se buffe pas lui-même ni un autre Relais. Sans plafond `maxAlive`.
 - **Brouilleur / Zone** — zones d’énergie temporaires au sol qui coupent le kiting.
 
 ### Élites

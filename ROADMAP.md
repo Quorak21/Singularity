@@ -12,9 +12,9 @@ Vocabulaire : uniquement les termes de Singularity. Les défis passent par des *
 
 ### PR #8 — 2ᵉ spécialiste rare : Relais / Support
 
-- **Relais / Support** : hexagone doré, retrait ~260–300 px, aura `170 px` non cumulable
+- **Relais / Support** : pylône hexagonal doré fixe, aura `170 px` non cumulable
 - Alliés dans l'aura : `-25 %` dégâts subis, `+15 %` vitesse ; le Relais ne se buffe pas
-- Budget lourd `8`, plafond `maxAlive: 2`, jamais en Élite, entrée vers `75 s`
+- Budget lourd `8`, sans plafond `maxAlive`, jamais en Élite, entrée vers `75 s`
 
 ### PR #9 — 3ᵉ spécialiste rare : Brouilleur / Zone
 

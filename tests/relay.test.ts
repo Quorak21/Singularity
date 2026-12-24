@@ -54,18 +54,16 @@ function waitForHpDrop(
 }
 
 describe("Relais / Support", () => {
-  it("reste en retrait autour de 260–300 px et ne tire pas", () => {
+  it("reste immobile à son point de spawn et ne tire pas", () => {
     const game = createGame({ seed: 101, autoSpawn: false });
     game.weapons = [];
     const def = relayDef();
-    const support = def.support;
-    if (!support) {
-      return;
-    }
-    const relay = spawnEnemy(game, "relay", 520, 0);
-    const startDist = Math.hypot(game.player.x - relay.x, game.player.y - relay.y);
+    expect(def.moveSpeed).toBe(0);
+    const relay = spawnEnemy(game, "relay", 400, 40);
+    const startX = relay.x;
+    const startY = relay.y;
 
-    for (let i = 0; i < 420; i += 1) {
+    for (let i = 0; i < 180; i += 1) {
       stepGame(game, idle(), FIXED_DT);
     }
 
@@ -74,14 +72,59 @@ describe("Relais / Support", () => {
     if (!held) {
       return;
     }
-    const heldDist = Math.hypot(game.player.x - held.x, game.player.y - held.y);
-    expect(heldDist).toBeLessThan(startDist);
-    expect(heldDist).toBeGreaterThanOrEqual(support.preferredRange - support.rangeSlack - 10);
-    expect(heldDist).toBeLessThanOrEqual(support.preferredRange + support.rangeSlack + 10);
-    expect(heldDist).toBeGreaterThanOrEqual(250);
-    expect(heldDist).toBeLessThanOrEqual(310);
+    expect(held.x).toBeCloseTo(startX, 5);
+    expect(held.y).toBeCloseTo(startY, 5);
     expect(game.projectiles.filter((shot) => shot.owner === "enemy")).toHaveLength(0);
     expect(game.lasers).toHaveLength(0);
+  });
+
+  it("ne se fait ni séparer au contact ni repousser par les Drones Orbitaux", () => {
+    const contactGame = createGame({ seed: 114, autoSpawn: false });
+    contactGame.weapons = [];
+    const contactRelay = spawnEnemy(contactGame, "relay", 80, 0);
+    const hunter = spawnEnemy(contactGame, "scrapDrone", 82, 0);
+    const relayX = contactRelay.x;
+    const relayY = contactRelay.y;
+
+    for (let i = 0; i < 20; i += 1) {
+      stepGame(contactGame, idle(), FIXED_DT);
+    }
+
+    const heldContact = liveEnemy(contactGame, contactRelay.id);
+    expect(heldContact).toBeDefined();
+    if (!heldContact) {
+      return;
+    }
+    expect(heldContact.x).toBeCloseTo(relayX, 5);
+    expect(heldContact.y).toBeCloseTo(relayY, 5);
+    const pushedHunter = liveEnemy(contactGame, hunter.id);
+    expect(pushedHunter).toBeDefined();
+    if (!pushedHunter) {
+      return;
+    }
+    expect(Math.hypot(pushedHunter.x - heldContact.x, pushedHunter.y - heldContact.y)).toBeGreaterThan(4);
+
+    const droneGame = createGame({ seed: 115, autoSpawn: false, weaponId: "orbitalDrones" });
+    const droneRelay = spawnEnemy(droneGame, "relay", 70, 0);
+    droneRelay.hp = 200;
+    droneRelay.maxHp = 200;
+    const droneX = droneRelay.x;
+    const droneY = droneRelay.y;
+    let hit = false;
+    for (let i = 0; i < 90; i += 1) {
+      stepGame(droneGame, idle(), FIXED_DT);
+      const live = liveEnemy(droneGame, droneRelay.id);
+      expect(live).toBeDefined();
+      if (!live) {
+        return;
+      }
+      expect(live.x).toBeCloseTo(droneX, 5);
+      expect(live.y).toBeCloseTo(droneY, 5);
+      if (live.hp < 200) {
+        hit = true;
+      }
+    }
+    expect(hit).toBe(true);
   });
 
   it("réduit de 25 % les dégâts d'Impulsion, d'Arc Tesla et des Drones Orbitaux", () => {
@@ -324,6 +367,7 @@ describe("Relais / Support", () => {
     expect(relay.canBeElite).toBe(false);
     expect(relay.shape).toBe("hexagon");
     expect(relay.behavior).toBe("support");
+    expect(relay.moveSpeed).toBe(0);
 
     const game = createGame({ seed: 113, autoSpawn: false });
     const enemy = spawnEnemy(game, "relay", 40, 0);

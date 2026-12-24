@@ -69,11 +69,12 @@ export interface EnemyLaserDef {
 }
 
 export interface EnemySupportDef {
-  preferredRange: number;
-  rangeSlack: number;
   auraRadius: number;
   damageTakenFactor: number;
   moveSpeedFactor: number;
+  spawnDistanceMin: number;
+  spawnDistanceMax: number;
+  minRelaySeparation: number;
 }
 
 export interface EnemyDef {

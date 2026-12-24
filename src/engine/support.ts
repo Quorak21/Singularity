@@ -11,6 +11,10 @@ export function isRelayEnemy(enemy: EnemyState): boolean {
   return enemy.defId === RELAY_ENEMY_ID;
 }
 
+export function isStationaryEnemy(enemy: EnemyState): boolean {
+  return isRelayEnemy(enemy);
+}
+
 function buffedByRelays(
   enemy: EnemyState,
   relays: ReadonlyArray<EnemyState>,

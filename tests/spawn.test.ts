@@ -326,7 +326,7 @@ describe("directeur de spawn hybride", () => {
     }
     expect(relayType.unlockTimeMs).toBe(75_000);
     expect(relayType.spawnClass).toBe("specialist");
-    expect(relayType.maxAlive).toBe(2);
+    expect(relayType.maxAlive).toBeUndefined();
     expect(relayType.budgetCost).toBeGreaterThanOrEqual(8);
 
     const before = createGame({ seed: 93, autoSpawn: true });
@@ -365,11 +365,19 @@ describe("directeur de spawn hybride", () => {
       }
     }
     expect(sawRelayAfter).toBe(true);
+    const spawned = after.enemies.find((enemy) => enemy.defId === "relay");
+    expect(spawned).toBeDefined();
+    if (!spawned) {
+      return;
+    }
+    const spawnDist = Math.hypot(spawned.x - after.player.x, spawned.y - after.player.y);
+    expect(spawnDist).toBeGreaterThanOrEqual(320);
+    expect(spawnDist).toBeLessThanOrEqual(460);
   });
 
-  it("plafonne le Relais à maxAlive: 2", () => {
+  it("fait apparaître plus de 2 Relais sans plafond maxAlive", () => {
     const relayType = SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "relay");
-    expect(relayType?.maxAlive).toBe(2);
+    expect(relayType?.maxAlive).toBeUndefined();
 
     const director: SpawnDirectorDef = {
       ...SPAWN_DIRECTOR,
@@ -385,7 +393,6 @@ describe("directeur de spawn hybride", () => {
           unlockTimeMs: 0,
           spawnWeight: 1,
           spawnClass: "specialist",
-          maxAlive: 2,
         },
       ],
     };
@@ -399,7 +406,27 @@ describe("directeur de spawn hybride", () => {
       tickSpawnDirector(game, FIXED_DT, director);
     }
 
-    expect(countAlive(game, "relay")).toBe(2);
+    expect(countAlive(game, "relay")).toBeGreaterThan(2);
+
+    const relays = game.enemies.filter((enemy) => enemy.defId === "relay" && enemy.hp > 0);
+    const minSeparation = 96;
+    for (let i = 0; i < relays.length; i += 1) {
+      const a = relays[i];
+      expect(a).toBeDefined();
+      if (!a) {
+        continue;
+      }
+      const dist = Math.hypot(a.x - game.player.x, a.y - game.player.y);
+      expect(dist).toBeGreaterThanOrEqual(319);
+      expect(dist).toBeLessThanOrEqual(461);
+      for (let j = i + 1; j < relays.length; j += 1) {
+        const b = relays[j];
+        if (!b) {
+          continue;
+        }
+        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(minSeparation - 0.5);
+      }
+    }
   });
 
   it("ne laisse pas le Relais bloquer le flux de masse", () => {
@@ -420,7 +447,6 @@ describe("directeur de spawn hybride", () => {
     const massAlive = countAlive(game, "scrapDrone") + countAlive(game, "shooter");
     expect(massAlive).toBeGreaterThanOrEqual(5);
     expect(massAlive).toBeGreaterThan(countAlive(game, "relay"));
-    expect(countAlive(game, "relay")).toBeLessThanOrEqual(2);
     expect(game.pendingSpawnId === null || game.pendingSpawnId !== "relay").toBe(true);
   });
 

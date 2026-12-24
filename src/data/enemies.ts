@@ -70,7 +70,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     id: "relay",
     name: "Relais",
     maxHp: 70,
-    moveSpeed: 56,
+    moveSpeed: 0,
     contactDamage: 8,
     radius: 15,
     xp: 5,
@@ -79,11 +79,12 @@ export const ENEMIES: Record<string, EnemyDef> = {
     shape: "hexagon",
     canBeElite: false,
     support: {
-      preferredRange: 280,
-      rangeSlack: 20,
       auraRadius: 170,
       damageTakenFactor: 0.75,
       moveSpeedFactor: 1.15,
+      spawnDistanceMin: 320,
+      spawnDistanceMax: 460,
+      minRelaySeparation: 96,
     },
   },
 };

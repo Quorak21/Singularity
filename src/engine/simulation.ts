@@ -28,7 +28,7 @@ import { clamp, distSq, normalize } from "./math";
 import { orbitDronePosition } from "./orbit";
 import { createRng } from "./rng";
 import { tickSpawnDirector } from "./spawn";
-import { enemyDamageTaken, enemyMoveSpeed, refreshSupportAuras } from "./support";
+import { enemyDamageTaken, enemyMoveSpeed, isStationaryEnemy, refreshSupportAuras } from "./support";
 import type { CreateGameOptions, EnemyState, GameState, WeaponRuntime } from "./types";
 import { applyRunXp } from "./xp";
 
@@ -477,32 +477,6 @@ function updateSnipeEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt
   }
 }
 
-function updateSupportEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt: number): void {
-  const support = def.support;
-  const dx = state.player.x - enemy.x;
-  const dy = state.player.y - enemy.y;
-  const dist = Math.hypot(dx, dy);
-  const toward = normalize(dx, dy);
-
-  if (!support) {
-    const speed = enemyMoveSpeed(state, enemy);
-    enemy.x += toward.x * speed * dt;
-    enemy.y += toward.y * speed * dt;
-    return;
-  }
-
-  holdPreferredRange(
-    state,
-    enemy,
-    toward.x,
-    toward.y,
-    dist,
-    support.preferredRange,
-    support.rangeSlack,
-    dt,
-  );
-}
-
 function moveEnemies(state: GameState, dt: number): void {
   refreshSupportAuras(state);
   for (const enemy of state.enemies) {
@@ -511,9 +485,7 @@ function moveEnemies(state: GameState, dt: number): void {
       updateKiteEnemy(state, enemy, def, dt);
     } else if (def.behavior === "snipe") {
       updateSnipeEnemy(state, enemy, def, dt);
-    } else if (def.behavior === "support") {
-      updateSupportEnemy(state, enemy, def, dt);
-    } else {
+    } else if (def.behavior !== "support") {
       const dir = normalize(state.player.x - enemy.x, state.player.y - enemy.y);
       const speed = enemyMoveSpeed(state, enemy);
       enemy.x += dir.x * speed * dt;
@@ -539,7 +511,23 @@ function moveEnemies(state: GameState, dt: number): void {
       const d2 = dx * dx + dy * dy;
       if (d2 > 0 && d2 < minDist * minDist) {
         const dist = Math.sqrt(d2);
-        const push = ((minDist - dist) / dist) * 0.5;
+        const overlap = (minDist - dist) / dist;
+        const aFixed = isStationaryEnemy(a);
+        const bFixed = isStationaryEnemy(b);
+        if (aFixed && bFixed) {
+          continue;
+        }
+        if (aFixed) {
+          b.x += dx * overlap;
+          b.y += dy * overlap;
+          continue;
+        }
+        if (bFixed) {
+          a.x -= dx * overlap;
+          a.y -= dy * overlap;
+          continue;
+        }
+        const push = overlap * 0.5;
         a.x -= dx * push;
         a.y -= dy * push;
         b.x += dx * push;
@@ -733,7 +721,7 @@ function applyOrbitKnockback(
   droneY: number,
   amount: number,
 ): void {
-  if (amount <= 0 || enemy.hp <= 0) {
+  if (amount <= 0 || enemy.hp <= 0 || isStationaryEnemy(enemy)) {
     return;
   }
 
