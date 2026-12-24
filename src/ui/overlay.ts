@@ -2,7 +2,6 @@ import {
   CHASSIS,
   DEFAULT_CHASSIS_ID,
   ENEMIES,
-  MAX_EQUIPPED_WEAPONS,
   weaponOverclockLevel,
 } from "../data";
 import type { GameState } from "../engine/types";
@@ -12,8 +11,11 @@ import {
   chassisMasteryProgressRatio,
   formatChassisHpBonus,
   formatChassisMasteryLine,
+  formatHpRegen,
   formatMasteryLine,
+  formatNanorepairHeal,
   formatOverclockLine,
+  formatSharedBonusSummary,
   formatSharedBonuses,
   formatWeaponMasteryDamageBonus,
   formatWeaponOverclockDamageBonus,
@@ -23,9 +25,11 @@ import {
   gameOverMasteryLines,
   liveSharedBonuses,
   masteryProgressRatio,
+  metaChassisRows,
+  metaWeaponRows,
   titleChassisRows,
-  titleMasteryRows,
 } from "./masteryView";
+import type { MilestoneBreakdownRow } from "./masteryView";
 
 export interface UiHandlers {
   onStart: () => void;
@@ -42,6 +46,9 @@ export interface UiHandlers {
 
 export interface GameUi {
   showTitle: (save: SaveData) => void;
+  showMeta: (save: SaveData) => void;
+  refreshMenu: (save: SaveData) => void;
+  isMetaOpen: () => boolean;
   showRun: () => void;
   updateHud: (state: GameState) => void;
   showLevelUp: (state: GameState) => void;
@@ -53,6 +60,8 @@ export interface GameUi {
   isDevPanelOpen: () => boolean;
   getSelectedChassisId: () => string;
 }
+
+type MetaTab = "weapons" | "chassis" | "bonuses";
 
 function setHidden(node: HTMLElement, hidden: boolean): void {
   node.classList.toggle("hidden", hidden);
@@ -79,6 +88,19 @@ function masteryBar(ratio: number, overclock = false): HTMLElement {
   fill.style.width = `${clamp01(ratio) * 100}%`;
   bar.append(fill);
   return bar;
+}
+
+function milestoneList(rows: Array<MilestoneBreakdownRow>): HTMLElement {
+  const list = el("div", "milestone-list");
+  for (const row of rows) {
+    const item = el(
+      "div",
+      row.unlocked ? "milestone-row unlocked" : "milestone-row upcoming",
+      `Nv ${row.level} · ${row.label} · ${row.unlocked ? "débloqué" : "à venir"}`,
+    );
+    list.append(item);
+  }
+  return list;
 }
 
 export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
@@ -109,12 +131,12 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const weaponsValue = el("div", "hud-weapons-value", "1/2 · Impulsion");
   weaponsBlock.append(weaponsLabel, weaponsValue);
 
-  const meta = el("div", "hud-meta");
+  const metaHud = el("div", "hud-meta");
   const timer = el("div", "", "00:00");
   const kills = el("div", "", "Kills 0");
-  meta.append(timer, kills);
+  metaHud.append(timer, kills);
   const invincibleBadge = el("div", "dev-badge hidden", "DEV · INVINCIBLE");
-  hud.append(hpBlock, xpBlock, weaponsBlock, meta, invincibleBadge);
+  hud.append(hpBlock, xpBlock, weaponsBlock, metaHud, invincibleBadge);
 
   const devPanel = el("div", "dev-panel hidden");
   if (import.meta.env.DEV) {
@@ -148,19 +170,17 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const titlePanel = el("div", "panel panel-wide");
   titlePanel.append(
     el("h1", "", "Singularity"),
-    el(
-      "p",
-      "",
-      "Greybox Slice 0 — survivre dans l'usine morte. WASD / ZQSD / flèches. Shift-gauche : dash. Tab : pause et stats. Nanoréparation au sol.",
-    ),
+    el("p", "title-subtitle", "Greybox Slice 0 — survivre dans l'usine morte."),
   );
-  const titleStats = el("div", "stats-line");
   const titleChassis = el("div", "chassis-select");
-  const titleMastery = el("div", "mastery-list");
-  const titleBonuses = el("div", "bonus-line");
-  const startBtn = el("button", "primary interactive", "Lancer la run");
+  const titleActions = el("div", "title-actions");
+  const startBtn = el("button", "primary interactive", "Jouer");
   startBtn.type = "button";
   startBtn.addEventListener("click", handlers.onStart);
+  const metaBtn = el("button", "secondary interactive", "Hangar");
+  metaBtn.type = "button";
+  titleActions.append(startBtn, metaBtn);
+  const titleStats = el("div", "stats-line title-stats");
   const resetBtn = el("button", "reset-save interactive", "Réinitialiser la sauvegarde");
   resetBtn.type = "button";
   let resetArmed = false;
@@ -180,8 +200,26 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     handlers.onResetSave();
   });
   startBtn.addEventListener("click", disarmReset);
-  titlePanel.append(titleStats, titleChassis, titleBonuses, titleMastery, startBtn, resetBtn);
+  titlePanel.append(titleChassis, titleActions, titleStats, resetBtn);
   title.append(titlePanel);
+
+  const metaScreen = el("div", "overlay interactive hidden");
+  const metaPanel = el("div", "panel panel-meta");
+  const metaHeader = el("div", "meta-header");
+  metaHeader.append(el("h2", "", "Hangar"), el("p", "", "Maîtrises persistantes, paliers et bonus partagés."));
+  const metaTabs = el("div", "meta-tabs");
+  const weaponsTabBtn = el("button", "meta-tab interactive", "Armes");
+  const chassisTabBtn = el("button", "meta-tab interactive", "Exo-squelettes");
+  const bonusesTabBtn = el("button", "meta-tab interactive", "Bonus partagés");
+  weaponsTabBtn.type = "button";
+  chassisTabBtn.type = "button";
+  bonusesTabBtn.type = "button";
+  metaTabs.append(weaponsTabBtn, chassisTabBtn, bonusesTabBtn);
+  const metaBody = el("div", "meta-body");
+  const backBtn = el("button", "primary interactive", "Retour");
+  backBtn.type = "button";
+  metaPanel.append(metaHeader, metaTabs, metaBody, backBtn);
+  metaScreen.append(metaPanel);
 
   const levelUp = el("div", "overlay interactive hidden");
   const levelPanel = el("div", "panel");
@@ -202,10 +240,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   pause.append(pausePanel);
 
   const gameOver = el("div", "overlay interactive hidden");
-  const overPanel = el("div", "panel panel-wide");
+  const overPanel = el("div", "panel panel-wide panel-gameover");
   overPanel.append(el("h2", "", "Exo-squelette hors service"));
   const overStats = el("div", "stats-line");
-  const overMastery = el("div", "mastery-list");
+  const overMastery = el("div", "mastery-list gameover-mastery");
   const overPersist = el("p", "", "");
   const replayBtn = el("button", "primary interactive", "Rejouer");
   replayBtn.type = "button";
@@ -217,13 +255,16 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   overPanel.append(overStats, overMastery, overPersist, replayBtn, menuBtn);
   gameOver.append(overPanel);
 
-  host.append(hud, title, levelUp, pause, gameOver);
+  host.append(hud, title, metaScreen, levelUp, pause, gameOver);
   if (import.meta.env.DEV) {
     host.append(devPanel);
   }
 
   let lastHudKey = "";
   let selectedChassisId = DEFAULT_CHASSIS_ID;
+  let lastSave: SaveData | null = null;
+  let metaTab: MetaTab = "weapons";
+  let metaOpen = false;
 
   const hideRunOverlays = (): void => {
     setHidden(levelUp, true);
@@ -231,46 +272,77 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     setHidden(gameOver, true);
   };
 
-  const showTitle = (save: SaveData): void => {
-      disarmReset();
-      if (!CHASSIS[selectedChassisId]) {
-        selectedChassisId = DEFAULT_CHASSIS_ID;
+  const hideMenus = (): void => {
+    setHidden(title, true);
+    setHidden(metaScreen, true);
+    metaOpen = false;
+  };
+
+  const renderTitle = (save: SaveData): void => {
+    lastSave = save;
+    disarmReset();
+    if (!CHASSIS[selectedChassisId]) {
+      selectedChassisId = DEFAULT_CHASSIS_ID;
+    }
+    hideMenus();
+    setHidden(title, false);
+    setHidden(hud, true);
+    hideRunOverlays();
+    setHidden(devPanel, true);
+    setHidden(invincibleBadge, true);
+    titleChassis.replaceChildren(el("div", "hud-label", "Exo-squelette"));
+    const chassisGrid = el("div", "chassis-grid");
+    for (const row of titleChassisRows(save.chassis, save.weapons)) {
+      const card = el("button", "chassis-card interactive");
+      card.type = "button";
+      if (row.id === selectedChassisId) {
+        card.classList.add("selected");
       }
-      setHidden(title, false);
-      setHidden(hud, true);
-      hideRunOverlays();
-      setHidden(devPanel, true);
-      setHidden(invincibleBadge, true);
-      titleStats.replaceChildren(
-        el("div", "", `Runs ${save.stats.runs}`),
-        el("div", "", `Kills ${save.stats.kills}`),
-        el("div", "", `Meilleur ${formatTime(save.stats.bestTimeMs)}`),
+      const head = el("div", "chassis-card-head");
+      head.append(el("strong", "", row.name), el("span", "chassis-level", row.levelBadge));
+      card.append(
+        head,
+        el("span", "", row.weapon),
+        el("span", "", row.stats),
+        el("span", "", row.slots),
       );
-      titleChassis.replaceChildren(el("div", "hud-label", "Exo-squelette"));
-      const chassisGrid = el("div", "chassis-grid");
-      for (const row of titleChassisRows(save.chassis, save.weapons)) {
-        const card = el("button", "chassis-card interactive");
-        card.type = "button";
-        if (row.id === selectedChassisId) {
-          card.classList.add("selected");
-        }
-        card.append(
-          el("strong", "", row.name),
-          el("span", "", `Arme de départ · ${row.weapon}`),
-          el("span", "", row.stats),
-          el("span", "", row.line),
-          el("span", "", row.bonus),
-        );
-        card.append(masteryBar(row.ratio));
-        card.addEventListener("click", () => {
-          selectedChassisId = row.id;
-          showTitle(save);
-        });
-        chassisGrid.append(card);
-      }
-      titleChassis.append(chassisGrid);
-      titleMastery.replaceChildren();
-      for (const row of titleMasteryRows(save.weapons)) {
+      card.addEventListener("click", () => {
+        selectedChassisId = row.id;
+        renderTitle(save);
+      });
+      chassisGrid.append(card);
+    }
+    titleChassis.append(chassisGrid);
+    titleStats.replaceChildren(
+      el("div", "", `Runs ${save.stats.runs}`),
+      el("div", "", `Kills ${save.stats.kills}`),
+      el("div", "", `Meilleur ${formatTime(save.stats.bestTimeMs)}`),
+    );
+  };
+
+  const setMetaTab = (tab: MetaTab): void => {
+    metaTab = tab;
+    weaponsTabBtn.classList.toggle("selected", tab === "weapons");
+    chassisTabBtn.classList.toggle("selected", tab === "chassis");
+    bonusesTabBtn.classList.toggle("selected", tab === "bonuses");
+  };
+
+  const renderMeta = (save: SaveData): void => {
+    lastSave = save;
+    disarmReset();
+    hideMenus();
+    metaOpen = true;
+    setHidden(metaScreen, false);
+    setHidden(hud, true);
+    hideRunOverlays();
+    setHidden(devPanel, true);
+    setHidden(invincibleBadge, true);
+    setMetaTab(metaTab);
+    metaBody.replaceChildren();
+
+    if (metaTab === "weapons") {
+      const list = el("div", "mastery-list");
+      for (const row of metaWeaponRows(save.weapons)) {
         const block = el("div", "mastery-row");
         block.append(
           el("div", "mastery-name", row.name),
@@ -283,22 +355,91 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         if (row.overclockLine) {
           block.append(el("div", "mastery-line", row.overclockLine));
         }
+        if (row.neon) {
+          block.append(el("div", "mastery-line", row.neon));
+        }
         block.append(masteryBar(row.ratio, row.overclock));
-        titleMastery.append(block);
+        block.append(milestoneList(row.milestones));
+        list.append(block);
       }
-      const bonusLines = formatSharedBonuses(
-        liveSharedBonuses({ weaponMastery: save.weapons, chassisMastery: save.chassis }),
-      );
-      titleBonuses.textContent =
-        bonusLines.length > 0 ? `Bonus partagés · ${bonusLines.join(" · ")}` : "Bonus partagés · aucun palier actif";
+      metaBody.append(list);
+      return;
+    }
+
+    if (metaTab === "chassis") {
+      const list = el("div", "mastery-list");
+      for (const row of metaChassisRows(save.chassis, save.weapons)) {
+        const block = el("div", "mastery-row");
+        block.append(
+          el("div", "mastery-name", row.name),
+          el("div", "mastery-line", `Arme de départ · ${row.weapon}`),
+          el("div", "mastery-line", row.stats),
+          el("div", "mastery-line", row.slots),
+          el("div", "mastery-line", row.line),
+          el("div", "mastery-line", row.bonus),
+        );
+        block.append(masteryBar(row.ratio));
+        block.append(milestoneList(row.milestones));
+        list.append(block);
+      }
+      metaBody.append(list);
+      return;
+    }
+
+    const bonuses = liveSharedBonuses({ weaponMastery: save.weapons, chassisMastery: save.chassis });
+    const summary = el("div", "bonus-summary");
+    for (const line of formatSharedBonusSummary(bonuses)) {
+      summary.append(el("div", "mastery-line", line));
+    }
+    metaBody.append(summary);
   };
 
+  metaBtn.addEventListener("click", () => {
+    if (lastSave) {
+      renderMeta(lastSave);
+    }
+  });
+  backBtn.addEventListener("click", () => {
+    if (lastSave) {
+      renderTitle(lastSave);
+    }
+  });
+  weaponsTabBtn.addEventListener("click", () => {
+    metaTab = "weapons";
+    if (lastSave) {
+      renderMeta(lastSave);
+    }
+  });
+  chassisTabBtn.addEventListener("click", () => {
+    metaTab = "chassis";
+    if (lastSave) {
+      renderMeta(lastSave);
+    }
+  });
+  bonusesTabBtn.addEventListener("click", () => {
+    metaTab = "bonuses";
+    if (lastSave) {
+      renderMeta(lastSave);
+    }
+  });
+
   return {
-    showTitle,
+    showTitle: renderTitle,
+    showMeta: renderMeta,
+    refreshMenu(save: SaveData): void {
+      if (metaOpen) {
+        renderMeta(save);
+        return;
+      }
+      renderTitle(save);
+    },
+    isMetaOpen(): boolean {
+      return metaOpen;
+    },
     showRun(): void {
       disarmReset();
       lastHudKey = "";
-      setHidden(title, true);
+      hideMenus();
       setHidden(hud, false);
       hideRunOverlays();
     },
@@ -310,7 +451,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       const weaponNames = state.weapons
         .map((weapon) => formatWeaponDisplayName(weapon.name, state.weaponMastery[weapon.id]))
         .join(" · ");
-      const weaponsText = `${state.weapons.length}/${MAX_EQUIPPED_WEAPONS} · ${weaponNames}`;
+      const weaponsText = `${state.weapons.length}/${state.maxEquippedWeapons} · ${weaponNames}`;
       const dashMax = Math.max(1, state.player.dashCooldownMaxMs);
       const dashReady = !state.player.dashing && state.player.dashCooldownMs <= 0;
       const dashCharge = dashReady ? 1 : 1 - clamp01(state.player.dashCooldownMs / dashMax);
@@ -386,6 +527,9 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         el("div", "pause-stat", `Réduction ${formatUiNumber(state.player.damageReduction * 100)} %`),
         el("div", "pause-stat", `Dash ${formatUiNumber(state.player.dashCooldownMaxMs / 1000, 2)} s`),
         el("div", "pause-stat", `Rayon de ramassage ${formatUiNumber(state.player.pickupRadius)} px`),
+        el("div", "pause-stat", `Slots ${state.maxEquippedWeapons}`),
+        el("div", "pause-stat", `Régénération ${formatHpRegen(liveSharedBonuses(state).hpRegenPerSec)}`),
+        el("div", "pause-stat", `Nanoréparation ${formatNanorepairHeal(liveSharedBonuses(state).nanorepairHeal)}`),
       );
       if (chassisProgress) {
         chassis.append(el("div", "mastery-line", formatChassisMasteryLine(chassisProgress)));
@@ -396,12 +540,14 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
           el("div", "mastery-line", formatChassisHpBonus(1)),
         );
       }
-      const bonusLines = formatSharedBonuses(liveSharedBonuses(state));
+      const bonusLines = formatSharedBonuses(liveSharedBonuses(state)).filter(
+        (line) => !line.startsWith("Régénération") && !line.startsWith("Nanoréparation"),
+      );
       chassis.append(
         el(
           "div",
           "pause-stat",
-          bonusLines.length > 0 ? `Bonus partagés · ${bonusLines.join(" · ")}` : "Bonus partagés · aucun palier actif",
+          bonusLines.length > 0 ? `Bonus partagés · ${bonusLines.join(" · ")}` : "Bonus partagés · aucun bonus partagé actif",
         ),
       );
       pauseBody.append(chassis);

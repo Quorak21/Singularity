@@ -22,8 +22,6 @@ export interface PlayerState {
   radius: number;
   pickupRadius: number;
   damageReduction: number;
-  invulnMs: number;
-  invulnFromZone: boolean;
   hitFlashMs: number;
   facingX: number;
   facingY: number;
@@ -87,6 +85,7 @@ export interface EnemyState {
   contactDamage: number;
   radius: number;
   xp: number;
+  contactCooldownMs: number;
   hitFlashMs: number;
   telegraphMs: number;
   fireCooldownMs: number;
@@ -196,6 +195,7 @@ export interface GameState {
   pendingUpgrades: Array<LevelUpChoice>;
   upgradeSeq: number;
   chassisId: string;
+  maxEquippedWeapons: number;
   player: PlayerState;
   weapons: Array<WeaponRuntime>;
   enemies: Array<EnemyState>;

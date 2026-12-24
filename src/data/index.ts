@@ -1,10 +1,13 @@
-export { ARENA, CONTACT_SEPARATION, HIT_FLASH_MS, MAX_ENEMIES, PLAYER_INVULN_MS } from "./arena";
+export { ARENA, CONTACT_COOLDOWN_MS, CONTACT_SEPARATION, HIT_FLASH_MS, MAX_ENEMIES } from "./arena";
 export { CHASSIS, CHASSIS_SELECT_ORDER, DEFAULT_CHASSIS_ID } from "./chassis";
 export {
   CHASSIS_MASTERY_HP_AT_CAP,
   CHASSIS_MASTERY_HP_PER_LEVEL,
   CHASSIS_MASTERY_MAX_LEVEL,
   EMPTY_CHASSIS_SHARED_BONUSES,
+  EXOSKELETON_BASE_SLOT_CAP,
+  EXOSKELETON_SLOT_LEVEL_STEP,
+  getExoskeletonSlotCap,
   chassisEffectiveDashCooldownMs,
   chassisEffectiveMaxHp,
   chassisEffectiveMoveSpeed,
@@ -38,6 +41,7 @@ export {
   NANOREPAIR_HEAL,
   NANOREPAIR_LIFE_MS,
   NANOREPAIR_RADIUS,
+  nanorepairHealAmount,
 } from "./loot";
 export {
   EMPTY_SHARED_BONUSES,
@@ -116,7 +120,6 @@ export {
 } from "./weaponUpgrades";
 export {
   DEFAULT_WEAPON_ID,
-  MAX_EQUIPPED_WEAPONS,
   WEAPON_SELECT_ORDER,
   WEAPONS,
 } from "./weapons";

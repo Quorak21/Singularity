@@ -1,7 +1,5 @@
 import type { WeaponDef } from "./types";
 
-export const MAX_EQUIPPED_WEAPONS = 2;
-
 const NO_ORBIT = {
   droneCount: 0,
   orbitRadius: 0,

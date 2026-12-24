@@ -52,7 +52,7 @@ Les spécialistes rares ont un **budget lourd**. Le Sniper et le Brouilleur ont 
 
 - **Laser / Sniper** — trait de visée puis tir rapide en ligne. Plafond simultané `maxAlive`.
 - **Relais / Support** — pylône fixe, aura de soutien non cumulable (`-25 %` dégâts subis, `+15 %` vitesse) ; cible prioritaire. Un Relais ne se buffe pas lui-même ni un autre Relais. Sans plafond `maxAlive`.
-- **Brouilleur / Zone** — octogone vert lime, mi-distance. Dépose des zones d’énergie temporaires au sol (télégraphe court puis phase active) : `8` PV toutes les `500 ms` et ralentissement `-25 %` non cumulable. Les dégâts de zone respectent le dash et les i-frames. Coût `8`, plafond `maxAlive: 15`.
+- **Brouilleur / Zone** — octogone vert lime, mi-distance. Dépose des zones d’énergie temporaires au sol (télégraphe court puis phase active) : `8` PV toutes les `500 ms` et ralentissement `-25 %` non cumulable. Les dégâts de zone respectent le dash et le mode invincible de développement. Coût `8`, plafond `maxAlive: 15`.
 
 ### Élites
 
@@ -62,21 +62,21 @@ Slice 0 actuelle : la run se termine encore à la mort de l'exo-squelette. Le ti
 
 ## Boucle de run (Slice 0 jouable)
 
-1. Entrer dans une arène. **Prototype** démarre avec **Impulsion**, **Volt** avec **Arc Tesla** (**1 exo-squelette = 1 arme de départ**). L'exo-squelette se déplace ; les armes agissent toutes seules.
+1. Entrer dans une arène. **Prototype** démarre avec **Impulsion**, **Volt** avec **Arc Tesla**, **Bastion** avec **Drones Orbitaux** (**1 exo-squelette = 1 arme de départ**). L'exo-squelette se déplace ; les armes agissent toutes seules.
 2. Le flux de fond fait apparaître des **Chasseurs**, puis des **Tireurs**, puis des **Snipers**, puis des **Relais**, puis des **Brouilleurs** ; une formation ponctuelle peut grouper un essaim ou une escouade.
 3. Les ennemis tués droppent des **gemmes d’XP** et, rarement, une **Nanoréparation** au sol. Un loot non ramassé disparaît après **20 s**.
 4. Au level-up, le jeu se met en pause et propose 3 choix liés aux armes équipées (ou une nouvelle arme si un slot est libre).
 5. La run se termine à la mort de l'exo-squelette (Game Over). Rejouer relance avec l'exo-squelette sélectionné.
 6. Les stats de run alimentent la sauvegarde persistante.
 
-Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement. **Tab** : pause et stats live (niveau persistant des armes équipées).
+Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement, avec invulnérabilité pendant toute la durée du dash. Chaque ennemi a un cooldown de contact de `650 ms` ; plusieurs ennemis au contact infligent chacun leurs dégâts. Les projectiles, lasers et zones ne sont pas bloqués par un hit de contact récent. **Tab** : pause et stats live (niveau persistant des armes équipées). L'écran titre ouvre le **Hangar** (armes, exo-squelettes, bonus partagés) ; **Échap** ou **Retour** ramène au titre.
 
 ## Structure de build en run
 
 Trois familles, distinctes :
 
-- **Armes** — limitées à **2 max au départ**. Tir automatique. Pas de niveau en run : uniquement le niveau de maîtrise persistante.
-- **Modules** — **2 max au départ**. Bonus de build passifs, pas des armes. Conservent un niveau en run.
+- **Armes** — plafond de slots lié au niveau persistant de l'exo-squelette actif : `2 + floor(niveau / 25)` (2 aux niveaux 1–24, 3 dès 25, 4 dès 50, 5 dès 75, 6 au niveau 100). Tir automatique. Pas de niveau en run : uniquement le niveau de maîtrise persistante.
+- **Modules** — même plafond de slots que les armes, dès leur arrivée. Bonus de build passifs, pas des armes. Conservent un niveau en run.
 - **Objets** — issus des **coffres** et des **défis**. Bonus particuliers et effets loufoques. Conservent un niveau en run.
 
 ### Raretés
@@ -104,7 +104,7 @@ Environ **10 Objets Uniques** late-game : conditions absurdes, effets déjantés
 
 ### Level-up en run
 
-Les 3 choix portent uniquement sur le build équipé : **au moins 1 nouvelle arme** tant qu’un slot est libre et qu’il reste une arme non équipée, puis chaque autre carte tire soit une autre nouvelle arme encore disponible (sans doublon), soit un upgrade d’une arme déjà possédée. L’ordre des 3 cartes est mélangé. Chaque arme a ses propres stats de run. Les armes et les exo-squelettes n’ont **pas de niveau en run** : uniquement leur niveau de maîtrise persistante. Les modules et les objets conservent un niveau en run.
+Les 3 choix portent uniquement sur le build équipé : **au moins 1 nouvelle arme** tant qu’un slot est libre et qu’il reste une arme non équipée, puis chaque autre carte tire soit une autre nouvelle arme encore disponible (sans doublon), soit un upgrade d’une arme déjà possédée. Une fois toutes les armes du pool équipées, seuls des upgrades sont proposés. L’ordre des 3 cartes est mélangé. Chaque arme a ses propres stats de run. Les armes et les exo-squelettes n’ont **pas de niveau en run** : uniquement leur niveau de maîtrise persistante. Les modules et les objets conservent un niveau en run.
 
 Une carte d’arme tire une rareté, puis `N` stats distinctes dans le pool de cette rareté. Un même tirage peut contenir au plus **2 cartes identiques** (même arme et même combinaison d’effets) ; jamais 3.
 
@@ -175,9 +175,11 @@ Maîtrise d’armes et d'exo-squelettes, conservée entre les runs.
 - Pas de niveau d'exo-squelette en run : uniquement la maîtrise persistante.
 - Chaque kill donne la même XP de maîtrise à l'exo-squelette actif : Chasseur `8`, Tireur `15`, Sniper / Relais / Brouilleur `30`.
 - Bonus propre : **+0,5 % PV max** par niveau de 2 à 99, puis **+1 %** au niveau 100 (`+50 %` pile).
+- Plafond de slots armes et modules : `2 + floor(niveau / 25)`, figé au début de run selon le niveau persistant de l'exo-squelette joué.
 - **1 stat permanente tous les 10 niveaux** : bonus partagés défensifs / neutres sur le compte.
 - **Prototype** : 100 PV, vitesse 210, dash 3 s, Impulsion. Paliers impairs `+5` PV max ; paliers pairs `-2 %` cooldown de dash.
 - **Volt** : 85 PV, vitesse 235, dash 2,5 s, Arc Tesla. Paliers impairs `+3 %` réduction de dégâts (contact, projectile, laser, zone) ; paliers pairs `+2 %` vitesse, cumulable avec les Drones Orbitaux.
+- **Bastion** : 135 PV, vitesse 190, dash 3,4 s, Drones Orbitaux. Paliers impairs `+0,2` PV/s de régénération passive ; paliers pairs `+3` PV de Nanoréparation.
 - Au **niveau 100**, son **skill signature** devient utilisable par **tous les autres exo-squelettes**.
 
 **Dégressivité par palier**
@@ -259,7 +261,8 @@ Loot **aléatoire au sol** à la mort d’un ennemi.
 - Faible probabilité (~**0,7 %** au kill), configurable dans `src/data/`.
 - Délai minimum d’environ **12 s** entre deux drops.
 - Visuel distinct des gemmes d’XP : croix / losange vert néon pulsant.
-- Au ramassage : soigne **15 PV**, sans dépasser `maxHp`.
+- Au ramassage : soigne **15 PV**, plus le bonus partagé de Bastion, sans dépasser `maxHp`.
+- La régénération passive de Bastion s'applique à chaque tick tant que la run est en cours et que les PV sont > 0, sans dépasser `maxHp`. Pause, level-up et Game Over gèlent cette régénération.
 - Collecte au contact (même rayon de ramassage que les gemmes).
 - Disparaît après **20 s** si elle n’est pas ramassée.
 
@@ -343,7 +346,7 @@ Boucle de run : XP de run → level-up → 3 choix d’armes (nouvelle arme ou u
 - Néons cyan / ambre / magenta sur fond d’usine morte.
 - Lasers, arcs électriques, impacts lisibles même en swarm.
 - Paliers visuels néon d’Overclock aux caps ronds.
-- UI d’atelier / hangar pour la meta (armes, exo-squelettes, paliers, tâches).
+- UI d’atelier / hangar pour la meta (armes, exo-squelettes, paliers, tâches). Le Hangar Slice 0 affiche déjà armes, exo-squelettes et bonus partagés.
 - Biomes cibles : village de campagne, désert, usine, base du boss ultime.
 
 ## Hors-scope v1

@@ -22,6 +22,8 @@ export interface SharedAccountBonuses {
   maxHp: number;
   dashCooldownReduction: number;
   damageReduction: number;
+  hpRegenPerSec: number;
+  nanorepairHeal: number;
 }
 
 export const EMPTY_SHARED_BONUSES: SharedAccountBonuses = {
@@ -34,6 +36,8 @@ export const EMPTY_SHARED_BONUSES: SharedAccountBonuses = {
   maxHp: 0,
   dashCooldownReduction: 0,
   damageReduction: 0,
+  hpRegenPerSec: 0,
+  nanorepairHeal: 0,
 };
 
 /** XP de maîtrise par kill, selon l'archétype. */
@@ -162,6 +166,8 @@ export function computeSharedBonuses(
     maxHp: chassisBonuses.maxHp,
     dashCooldownReduction: chassisBonuses.dashCooldownReduction,
     damageReduction: chassisBonuses.damageReduction,
+    hpRegenPerSec: chassisBonuses.hpRegenPerSec,
+    nanorepairHeal: chassisBonuses.nanorepairHeal,
   };
 }
 
@@ -176,6 +182,8 @@ export function serializeSharedBonuses(bonuses: SharedAccountBonuses): Record<st
     maxHp: bonuses.maxHp,
     dashCooldownReduction: bonuses.dashCooldownReduction,
     damageReduction: bonuses.damageReduction,
+    hpRegenPerSec: bonuses.hpRegenPerSec,
+    nanorepairHeal: bonuses.nanorepairHeal,
   };
 }
 

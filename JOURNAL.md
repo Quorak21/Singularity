@@ -2,6 +2,20 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #14 — 3ᵉ exo-squelette (`Bastion`) + bonus partagés + Hangar
+
+- Bastion : 135 PV, vitesse 190, dash 3,4 s, Drones Orbitaux ; silhouette octogonale ambre / violet
+- XP persistante identique aux autres exo-squelettes, cap **100**, sans Overclock ni niveau en run
+- Bonus partagés tous les 10 niveaux : paliers impairs `+0,2` PV/s de régénération ; paliers pairs `+3` PV de Nanoréparation
+- Régénération uniquement en run active, jamais au-delà de `maxHp`, jamais sur un exo-squelette à 0 PV
+- Titre allégé : 3 cartes d'exo-squelette, **Jouer**, **Hangar**, stats compactes
+- Hangar : onglets Armes, Exo-squelettes et Bonus partagés, paliers 10→100, **Retour** et Échap
+- Pause `Tab` : régénération et soin effectif de Nanoréparation
+- Save : `chassis.bastion` initialisé si une ancienne sauvegarde ne le contient pas
+- Plafond de slots armes / modules lié au niveau persistant de l'exo-squelette : `2 + floor(niveau / 25)` (2 → 6), affiché `Slots X`
+- Plus d'i-frames globales au hit : chaque ennemi a un cooldown de contact `650 ms` ; projectiles, lasers et zones restent indépendants
+- Game Over : recap compact des paliers, layout sans clip, cheats `F2` recalent la baseline de début de run
+
 ## PR #13 — 2ᵉ exo-squelette (`Volt`) + XP persistante d'exo-squelette (cap 100)
 
 - Renommage joueur : Châssis devient **Exo-squelette** ; la save garde la clé `chassis`

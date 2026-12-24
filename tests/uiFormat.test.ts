@@ -4,10 +4,21 @@ import { createGame } from "../src/engine/simulation";
 import { applyRunXp } from "../src/engine/xp";
 import { formatRunXpHud, formatUiNumber } from "../src/ui/format";
 import {
+  formatHpRegen,
+  formatNanorepairHeal,
   formatPercent,
+  formatSharedBonusSummary,
+  formatSharedBonuses,
+  formatUnlockedMilestoneRecap,
   formatWeaponMasteryDamageBonus,
+  gameOverChassisLines,
   titleChassisRows,
 } from "../src/ui/masteryView";
+import {
+  chassisAtMasteryCap,
+  refreshLiveMasteryBonuses,
+  snapshotMasteryBaseline,
+} from "../src/engine/mastery";
 
 describe("formatage UI des nombres", () => {
   it("affiche l'XP de run en entiers même avec le bonus +15 %", () => {
@@ -36,6 +47,7 @@ describe("formatage UI des nombres", () => {
     const chassis = {
       prototype: { xp: 0, level: 4 },
       volt: { xp: 0, level: 20 },
+      bastion: { xp: 0, level: 10 },
     };
     const bonuses = computeSharedBonuses(weapons, chassis);
     const rows = titleChassisRows(chassis, weapons);
@@ -74,10 +86,102 @@ describe("formatage UI des nombres", () => {
     );
     expect(prototype?.stats).toContain("PV 101.5");
     expect(prototype?.bonus).toBe("+1.5 % PV max");
+    expect(prototype?.slots).toBe("Slots 2");
+    expect(volt?.slots).toBe("Slots 2");
     expect(volt?.stats).toBe(
       `PV ${formatUiNumber(voltRun.player.maxHp)} · Vitesse ${formatUiNumber(voltRun.player.moveSpeed)} · Dash ${formatUiNumber(voltRun.player.dashCooldownMaxMs / 1000)} s`,
     );
     expect(prototype?.stats).not.toMatch(/\d\.\d{5,}/);
     expect(volt?.stats).not.toMatch(/\d\.\d{5,}/);
+  });
+
+  it("formate la régénération et la Nanoréparation sans flottant IEEE brut", () => {
+    const bonuses = computeSharedBonuses(
+      {
+        pulse: { xp: 0, level: 1, overclockXp: 0 },
+        teslaArc: { xp: 0, level: 1, overclockXp: 0 },
+        orbitalDrones: { xp: 0, level: 1, overclockXp: 0 },
+      },
+      {
+        prototype: { xp: 0, level: 1 },
+        volt: { xp: 0, level: 1 },
+        bastion: { xp: 0, level: 100 },
+      },
+    );
+    expect(formatHpRegen(bonuses.hpRegenPerSec)).toBe("+1 PV/s");
+    expect(formatNanorepairHeal(bonuses.nanorepairHeal)).toBe("+30 PV");
+    expect(formatSharedBonuses(bonuses).join(" · ")).toContain("Régénération +1 PV/s");
+    expect(formatSharedBonuses(bonuses).join(" · ")).toContain("Nanoréparation +15 PV");
+    expect(formatSharedBonuses(bonuses).join(" · ")).not.toContain("Nanoréparation +30 PV");
+    expect(formatHpRegen(0.2)).toBe("+0.2 PV/s");
+    expect(formatHpRegen(0.1 + 0.2)).not.toMatch(/\d\.\d{5,}/);
+  });
+
+  it("n'affiche un bonus partagé de régénération ou de Nanoréparation que s'il est actif", () => {
+    const empty = computeSharedBonuses(
+      {
+        pulse: { xp: 0, level: 1, overclockXp: 0 },
+        teslaArc: { xp: 0, level: 1, overclockXp: 0 },
+        orbitalDrones: { xp: 0, level: 1, overclockXp: 0 },
+      },
+      {
+        prototype: { xp: 0, level: 1 },
+        volt: { xp: 0, level: 1 },
+        bastion: { xp: 0, level: 1 },
+      },
+    );
+    expect(formatSharedBonuses(empty)).toEqual([]);
+    expect(formatSharedBonusSummary(empty)).toEqual(["Aucun bonus partagé actif"]);
+    expect(formatNanorepairHeal(empty.nanorepairHeal)).toBe("+15 PV");
+
+    const regenOnly = computeSharedBonuses(
+      {
+        pulse: { xp: 0, level: 1, overclockXp: 0 },
+        teslaArc: { xp: 0, level: 1, overclockXp: 0 },
+        orbitalDrones: { xp: 0, level: 1, overclockXp: 0 },
+      },
+      {
+        prototype: { xp: 0, level: 1 },
+        volt: { xp: 0, level: 1 },
+        bastion: { xp: 0, level: 10 },
+      },
+    );
+    expect(formatSharedBonuses(regenOnly)).toEqual(["Régénération +0.2 PV/s"]);
+
+    const both = computeSharedBonuses(
+      {
+        pulse: { xp: 0, level: 1, overclockXp: 0 },
+        teslaArc: { xp: 0, level: 1, overclockXp: 0 },
+        orbitalDrones: { xp: 0, level: 1, overclockXp: 0 },
+      },
+      {
+        prototype: { xp: 0, level: 1 },
+        volt: { xp: 0, level: 1 },
+        bastion: { xp: 0, level: 20 },
+      },
+    );
+    expect(formatSharedBonuses(both)).toEqual([
+      "Régénération +0.2 PV/s",
+      "Nanoréparation +3 PV",
+    ]);
+  });
+
+  it("compacte le recap Game Over quand plus de 2 paliers sont débloqués", () => {
+    expect(formatUnlockedMilestoneRecap([10])).toBe("paliers Nv 10");
+    expect(formatUnlockedMilestoneRecap([10, 20])).toBe("paliers Nv 10, Nv 20");
+    expect(formatUnlockedMilestoneRecap([10, 20, 30, 40, 50, 60, 70, 80, 90, 100])).toBe(
+      "10 paliers (Nv 10 → 100)",
+    );
+  });
+
+  it("ne compte pas un cheat F2 comme palier gagné en run", () => {
+    const game = createGame({ seed: 410, autoSpawn: false });
+    const next = chassisAtMasteryCap(game.chassisMastery);
+    refreshLiveMasteryBonuses(game, game.weaponMastery, next);
+    snapshotMasteryBaseline(game);
+    const lines = gameOverChassisLines(game);
+    expect(lines[0]).toContain("Prototype");
+    expect(lines[0]).not.toContain("paliers");
+    expect(lines[0]).not.toContain("Nv 1 → 100");
   });
 });

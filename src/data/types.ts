@@ -1,4 +1,4 @@
-export type ChassisShape = "circle" | "diamond";
+export type ChassisShape = "circle" | "diamond" | "octagon";
 
 export interface ChassisDef {
   id: string;

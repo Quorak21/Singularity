@@ -178,6 +178,23 @@ body,
   width: min(820px, calc(100% - 32px));
 }
 
+.panel-meta {
+  width: min(1080px, calc(100% - 32px));
+}
+
+.panel-gameover {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px);
+  overflow: hidden;
+}
+
+.gameover-mastery {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
 .panel h1,
 .panel h2 {
   margin: 0 0 8px;
@@ -195,6 +212,10 @@ body,
   margin: 0 0 18px;
   color: var(--muted);
   font-size: 18px;
+}
+
+.title-subtitle {
+  margin-bottom: 22px;
 }
 
 .stats-line {
@@ -229,6 +250,37 @@ button.primary:hover,
   background: rgba(62, 224, 255, 0.18);
 }
 
+button.secondary {
+  appearance: none;
+  padding: 12px 22px;
+  border: 1px solid rgba(62, 224, 255, 0.45);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+button.secondary:hover {
+  background: rgba(62, 224, 255, 0.1);
+}
+
+.title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 8px 0 18px;
+}
+
+.title-stats {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
 button.reset-save {
   display: block;
   margin-top: 16px;
@@ -252,7 +304,7 @@ button.reset-save.armed {
 
 .chassis-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin-top: 8px;
 }
@@ -289,6 +341,83 @@ button.reset-save.armed {
   background: rgba(62, 224, 255, 0.12);
 }
 
+.chassis-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.chassis-level {
+  color: var(--amber) !important;
+  font-size: 12px !important;
+  letter-spacing: 0.06em;
+}
+
+.meta-header p {
+  margin-bottom: 14px;
+}
+
+.meta-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.meta-tab {
+  appearance: none;
+  padding: 8px 14px;
+  border: 1px solid rgba(62, 224, 255, 0.28);
+  background: rgba(8, 14, 20, 0.45);
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.meta-tab.selected,
+.meta-tab:hover {
+  border-color: var(--cyan);
+  color: var(--text);
+  background: rgba(62, 224, 255, 0.12);
+}
+
+.meta-body {
+  margin-bottom: 18px;
+}
+
+.milestone-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+  margin-top: 8px;
+}
+
+.milestone-row {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.milestone-row.unlocked {
+  color: var(--xp);
+}
+
+.milestone-row.upcoming {
+  color: var(--muted);
+}
+
+.bonus-summary {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid rgba(62, 224, 255, 0.18);
+  background: rgba(8, 14, 20, 0.45);
+}
+
 .mastery-list {
   display: grid;
   gap: 10px;
@@ -317,6 +446,9 @@ button.reset-save.armed {
   color: var(--text);
   font-family: var(--font-mono);
   font-size: 14px;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .bonus-line {
@@ -502,7 +634,8 @@ button.reset-save.armed {
   }
 
   .upgrade-grid,
-  .chassis-grid {
+  .chassis-grid,
+  .milestone-list {
     grid-template-columns: 1fr;
   }
 

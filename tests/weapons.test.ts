@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_EQUIPPED_WEAPONS, WEAPONS } from "../src/data";
+import { WEAPONS, getExoskeletonSlotCap } from "../src/data";
 import type { LevelUpChoice } from "../src/data/types";
 import { FIXED_DT } from "../src/engine/loop";
 import { applyUpgrade, createGame, spawnEnemy, stepGame } from "../src/engine/simulation";
@@ -272,7 +272,8 @@ describe("plafond de 2 armes", () => {
     const game = createGame({ seed: 9, autoSpawn: false });
     expect(game.weapons).toHaveLength(1);
     expect(game.weapons[0]?.id).toBe("pulse");
-    expect(MAX_EQUIPPED_WEAPONS).toBe(2);
+    expect(game.maxEquippedWeapons).toBe(2);
+    expect(getExoskeletonSlotCap(1)).toBe(2);
   });
 
   it("refuse d'équiper une 3ᵉ arme", () => {

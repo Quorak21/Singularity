@@ -367,6 +367,11 @@ export function weaponsAtMasteryCap(
   return next;
 }
 
+export function snapshotMasteryBaseline(state: GameState): void {
+  state.masteryAtRunStart = cloneWeaponMasteryMap(state.weaponMastery);
+  state.chassisMasteryAtRunStart = cloneChassisMasteryMap(state.chassisMastery);
+}
+
 export function chassisAtMasteryCap(
   source: Record<string, ChassisMasteryProgress>,
 ): Record<string, ChassisMasteryProgress> {

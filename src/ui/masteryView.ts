@@ -2,14 +2,18 @@ import {
   CHASSIS,
   CHASSIS_MASTERY_MAX_LEVEL,
   CHASSIS_SELECT_ORDER,
+  MASTERY_MILESTONE_STEP,
   WEAPONS,
   WEAPON_MASTERY_MAX_LEVEL,
   WEAPON_SELECT_ORDER,
   chassisEffectiveRunStats,
   chassisMasteryHpBonus,
   computeSharedBonuses,
+  getExoskeletonSlotCap,
+  createDefaultChassisMastery,
   deriveOverclockProgress,
   masteryXpRequiredForLevel,
+  nanorepairHealAmount,
   nextMasteryMilestone,
   overclockNeonLabel,
   overclockVisualTier,
@@ -55,7 +59,30 @@ export function formatSharedBonuses(bonuses: SharedAccountBonuses): Array<string
   if (bonuses.damageReduction > 0) {
     lines.push(`Réduction ${formatPercent(bonuses.damageReduction)}`);
   }
+  if (bonuses.hpRegenPerSec > 0) {
+    lines.push(`Régénération +${formatUiNumber(bonuses.hpRegenPerSec)} PV/s`);
+  }
+  if (bonuses.nanorepairHeal > 0) {
+    lines.push(`Nanoréparation +${formatUiNumber(bonuses.nanorepairHeal)} PV`);
+  }
   return lines;
+}
+
+export function formatSharedBonusSummary(bonuses: SharedAccountBonuses): Array<string> {
+  const lines = formatSharedBonuses(bonuses);
+  return lines.length > 0 ? lines : ["Aucun bonus partagé actif"];
+}
+
+export function formatHpRegen(hpRegenPerSec: number): string {
+  return `+${formatUiNumber(hpRegenPerSec)} PV/s`;
+}
+
+export function formatSlotCap(level: number): string {
+  return `Slots ${getExoskeletonSlotCap(level)}`;
+}
+
+export function formatNanorepairHeal(sharedBonus: number): string {
+  return `+${formatUiNumber(nanorepairHealAmount(sharedBonus))} PV`;
 }
 
 export function chassisMasteryProgressRatio(progress: ChassisMasteryProgress): number {
@@ -174,6 +201,60 @@ export function titleMasteryRows(
   });
 }
 
+export interface MilestoneBreakdownRow {
+  level: number;
+  label: string;
+  unlocked: boolean;
+}
+
+function milestoneLevels(): Array<number> {
+  const levels: Array<number> = [];
+  for (let level = MASTERY_MILESTONE_STEP; level <= WEAPON_MASTERY_MAX_LEVEL; level += MASTERY_MILESTONE_STEP) {
+    levels.push(level);
+  }
+  return levels;
+}
+
+function weaponMilestoneLabel(weaponId: string, milestone: number): string {
+  const odd = (milestone / MASTERY_MILESTONE_STEP) % 2 === 1;
+  if (weaponId === "pulse") {
+    return odd ? "Dégâts +3 %" : "Portée +3 %";
+  }
+  if (weaponId === "teslaArc") {
+    return odd ? "Cadence +2 %" : "XP de run +3 %";
+  }
+  if (weaponId === "orbitalDrones") {
+    return odd ? "Vitesse +2 %" : "Ramassage +4 px";
+  }
+  return `Palier Nv ${milestone}`;
+}
+
+function chassisMilestoneLabel(chassisId: string, milestone: number): string {
+  const odd = (milestone / MASTERY_MILESTONE_STEP) % 2 === 1;
+  if (chassisId === "prototype") {
+    return odd ? "PV max +5" : "Dash -2 %";
+  }
+  if (chassisId === "volt") {
+    return odd ? "Réduction +3 %" : "Vitesse +2 %";
+  }
+  if (chassisId === "bastion") {
+    return odd ? "Régénération +0.2 PV/s" : "Nanoréparation +3 PV";
+  }
+  return `Palier Nv ${milestone}`;
+}
+
+export function masteryMilestoneBreakdown(
+  level: number,
+  labelOf: (milestone: number) => string,
+): Array<MilestoneBreakdownRow> {
+  const safeLevel = Math.max(1, Math.floor(level));
+  return milestoneLevels().map((milestone) => ({
+    level: milestone,
+    label: labelOf(milestone),
+    unlocked: safeLevel >= milestone,
+  }));
+}
+
 export function titleChassisRows(
   chassis: Record<string, ChassisMasteryProgress>,
   weapons: Record<string, WeaponMasteryProgress> = {},
@@ -184,15 +265,17 @@ export function titleChassisRows(
   stats: string;
   line: string;
   bonus: string;
+  slots: string;
+  levelBadge: string;
   ratio: number;
 }> {
   const bonuses = computeSharedBonuses(weapons, chassis);
   return CHASSIS_SELECT_ORDER.flatMap((chassisId) => {
     const def = CHASSIS[chassisId];
-    const progress = chassis[chassisId];
-    if (!def || !progress) {
+    if (!def) {
       return [];
     }
+    const progress = chassis[chassisId] ?? createDefaultChassisMastery();
     const weapon = WEAPONS[def.startingWeaponId];
     const effective = chassisEffectiveRunStats(chassisId, progress.level, bonuses);
     return [
@@ -203,10 +286,81 @@ export function titleChassisRows(
         stats: `PV ${formatUiNumber(effective.maxHp)} · Vitesse ${formatUiNumber(effective.moveSpeed)} · Dash ${formatUiNumber(effective.dashCooldownMs / 1000)} s`,
         line: formatChassisMasteryLine(progress),
         bonus: formatChassisHpBonus(progress.level),
+        slots: formatSlotCap(progress.level),
+        levelBadge: `Nv ${progress.level}`,
         ratio: chassisMasteryProgressRatio(progress),
       },
     ];
   });
+}
+
+export function metaWeaponRows(
+  weapons: Record<string, WeaponMasteryProgress>,
+): Array<{
+  id: string;
+  name: string;
+  line: string;
+  bonus: string;
+  overclockBonus: string | null;
+  overclockLine: string | null;
+  neon: string | null;
+  ratio: number;
+  overclock: boolean;
+  milestones: Array<MilestoneBreakdownRow>;
+}> {
+  return titleMasteryRows(weapons).map((row) => {
+    const progress = weapons[row.id];
+    const overclockLevel = progress ? weaponOverclockLevel(progress) : 0;
+    return {
+      ...row,
+      neon: overclockLevel >= 10 ? overclockNeonLabel(overclockVisualTier(overclockLevel)) : null,
+      milestones: masteryMilestoneBreakdown(progress?.level ?? 1, (milestone) =>
+        weaponMilestoneLabel(row.id, milestone),
+      ),
+    };
+  });
+}
+
+export function metaChassisRows(
+  chassis: Record<string, ChassisMasteryProgress>,
+  weapons: Record<string, WeaponMasteryProgress> = {},
+): Array<{
+  id: string;
+  name: string;
+  weapon: string;
+  stats: string;
+  line: string;
+  bonus: string;
+  slots: string;
+  levelBadge: string;
+  ratio: number;
+  milestones: Array<MilestoneBreakdownRow>;
+}> {
+  return titleChassisRows(chassis, weapons).map((row) => {
+    const progress = chassis[row.id] ?? createDefaultChassisMastery();
+    return {
+      ...row,
+      milestones: masteryMilestoneBreakdown(progress.level, (milestone) =>
+        chassisMilestoneLabel(row.id, milestone),
+      ),
+    };
+  });
+}
+
+
+export function formatUnlockedMilestoneRecap(milestones: Array<number>): string | null {
+  if (milestones.length === 0) {
+    return null;
+  }
+  if (milestones.length <= 2) {
+    return `paliers ${milestones.map((level) => `Nv ${level}`).join(", ")}`;
+  }
+  const first = milestones.at(0);
+  const last = milestones.at(-1);
+  if (first === undefined || last === undefined) {
+    return null;
+  }
+  return `${milestones.length} paliers (Nv ${first} → ${last})`;
 }
 
 export function gameOverChassisLines(state: GameState): Array<string> {
@@ -221,9 +375,11 @@ export function gameOverChassisLines(state: GameState): Array<string> {
   if (current.level > start.level) {
     parts.push(`Nv ${start.level} → ${current.level}`);
   }
-  const milestones = unlockedMasteryMilestones(start.level, current.level);
-  if (milestones.length > 0) {
-    parts.push(`paliers ${milestones.map((level) => `Nv ${level}`).join(", ")}`);
+  const milestoneRecap = formatUnlockedMilestoneRecap(
+    unlockedMasteryMilestones(start.level, current.level),
+  );
+  if (milestoneRecap) {
+    parts.push(milestoneRecap);
   }
   return [parts.join(" · ")];
 }
@@ -241,9 +397,11 @@ export function gameOverMasteryLines(state: GameState): Array<string> {
     if (current.level > start.level) {
       parts.push(`Nv ${start.level} → ${current.level}`);
     }
-    const milestones = unlockedMasteryMilestones(start.level, current.level);
-    if (milestones.length > 0) {
-      parts.push(`paliers ${milestones.map((level) => `Nv ${level}`).join(", ")}`);
+    const milestoneRecap = formatUnlockedMilestoneRecap(
+      unlockedMasteryMilestones(start.level, current.level),
+    );
+    if (milestoneRecap) {
+      parts.push(milestoneRecap);
     }
     if (overclockGained > 0 || current.overclockXp > start.overclockXp) {
       const startOc = weaponOverclockLevel(start);

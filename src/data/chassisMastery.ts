@@ -4,6 +4,17 @@ import { MASTERY_MILESTONE_STEP, WEAPON_MASTERY_MAX_LEVEL } from "./mastery";
 export const CHASSIS_MASTERY_MAX_LEVEL = WEAPON_MASTERY_MAX_LEVEL;
 export const CHASSIS_MASTERY_HP_PER_LEVEL = 0.005;
 export const CHASSIS_MASTERY_HP_AT_CAP = 0.5;
+export const EXOSKELETON_BASE_SLOT_CAP = 2;
+export const EXOSKELETON_SLOT_LEVEL_STEP = 25;
+
+/** Plafond de slots armes / modules selon le niveau persistant de l'exo-squelette actif. */
+export function getExoskeletonSlotCap(level: number): number {
+  const clamped = Math.min(
+    CHASSIS_MASTERY_MAX_LEVEL,
+    Math.max(1, Math.floor(level)),
+  );
+  return EXOSKELETON_BASE_SLOT_CAP + Math.floor(clamped / EXOSKELETON_SLOT_LEVEL_STEP);
+}
 
 export interface ChassisMasteryProgress {
   xp: number;
@@ -14,12 +25,16 @@ const PROTOTYPE_HP_PER_ODD = 5;
 const PROTOTYPE_DASH_PER_EVEN = 0.02;
 const VOLT_DR_PER_ODD = 0.03;
 const VOLT_MOVE_PER_EVEN = 0.02;
+const BASTION_REGEN_PER_ODD = 0.2;
+const BASTION_NANOREPAIR_PER_EVEN = 3;
 
 export interface ChassisSharedBonuses {
   maxHp: number;
   dashCooldownReduction: number;
   damageReduction: number;
   moveSpeed: number;
+  hpRegenPerSec: number;
+  nanorepairHeal: number;
 }
 
 export interface ChassisEffectiveStats {
@@ -39,6 +54,8 @@ export const EMPTY_CHASSIS_SHARED_BONUSES: ChassisSharedBonuses = {
   dashCooldownReduction: 0,
   damageReduction: 0,
   moveSpeed: 0,
+  hpRegenPerSec: 0,
+  nanorepairHeal: 0,
 };
 
 export function createDefaultChassisMastery(): ChassisMasteryProgress {
@@ -108,12 +125,15 @@ export function computeChassisSharedBonuses(
 ): ChassisSharedBonuses {
   const prototypeLevel = chassisLevelOf(chassis, "prototype");
   const voltLevel = chassisLevelOf(chassis, "volt");
+  const bastionLevel = chassisLevelOf(chassis, "bastion");
 
   return {
     maxHp: milestoneParityCount(prototypeLevel, "odd") * PROTOTYPE_HP_PER_ODD,
     dashCooldownReduction: milestoneParityCount(prototypeLevel, "even") * PROTOTYPE_DASH_PER_EVEN,
     damageReduction: milestoneParityCount(voltLevel, "odd") * VOLT_DR_PER_ODD,
     moveSpeed: milestoneParityCount(voltLevel, "even") * VOLT_MOVE_PER_EVEN,
+    hpRegenPerSec: milestoneParityCount(bastionLevel, "odd") * BASTION_REGEN_PER_ODD,
+    nanorepairHeal: milestoneParityCount(bastionLevel, "even") * BASTION_NANOREPAIR_PER_EVEN,
   };
 }
 

@@ -10,16 +10,17 @@ import {
   GEM_MAGNET_FACTOR,
   GEM_MAGNET_SPEED,
   GEM_RADIUS,
+  CONTACT_COOLDOWN_MS,
   HIT_FLASH_MS,
-  MAX_EQUIPPED_WEAPONS,
   NANOREPAIR_DROP_CHANCE,
   NANOREPAIR_DROP_COOLDOWN_MS,
   NANOREPAIR_HEAL,
   NANOREPAIR_LIFE_MS,
   NANOREPAIR_RADIUS,
-  PLAYER_INVULN_MS,
+  nanorepairHealAmount,
   SPAWN_DIRECTOR,
   WEAPONS,
+  getExoskeletonSlotCap,
   xpRequiredForLevel,
 } from "../data";
 import type { EnemyDef, WeaponDef } from "../data/types";
@@ -152,6 +153,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     pendingUpgrades: [],
     upgradeSeq: 0,
     chassisId: chassis.id,
+    maxEquippedWeapons: getExoskeletonSlotCap(chassisMastery[chassis.id]?.level ?? 1),
     player: {
       x: 0,
       y: 0,
@@ -161,8 +163,6 @@ export function createGame(options: CreateGameOptions = {}): GameState {
       radius: chassis.radius,
       pickupRadius: chassis.pickupRadius,
       damageReduction: 0,
-      invulnMs: 0,
-      invulnFromZone: false,
       hitFlashMs: 0,
       facingX: DASH.defaultDirX,
       facingY: DASH.defaultDirY,
@@ -434,12 +434,7 @@ function updateKiteEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt:
 }
 
 function playerIgnoresDamage(state: GameState): boolean {
-  return state.invincible || state.player.dashing || state.player.invulnMs > 0;
-}
-
-function grantContactInvuln(state: GameState): void {
-  state.player.invulnMs = PLAYER_INVULN_MS;
-  state.player.invulnFromZone = false;
+  return state.invincible || state.player.dashing;
 }
 
 function applyLaserHit(state: GameState, damage: number): void {
@@ -448,7 +443,6 @@ function applyLaserHit(state: GameState, damage: number): void {
   }
 
   state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, damage));
-  grantContactInvuln(state);
   state.player.hitFlashMs = HIT_FLASH_MS + 40;
   addFx(state, state.player.x, state.player.y, "hit", 16, 160);
   if (state.player.hp <= 0) {
@@ -1034,7 +1028,6 @@ function applyEnemyProjectileHit(state: GameState, projectile: GameState["projec
   }
 
   state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, projectile.damage));
-  grantContactInvuln(state);
   state.player.hitFlashMs = HIT_FLASH_MS + 40;
   addFx(state, state.player.x, state.player.y, "hit", 16, 160);
   if (state.player.hp <= 0) {
@@ -1177,7 +1170,9 @@ function updateNanorepairs(state: GameState, dt: number): void {
         pack.radius + 4,
       )
     ) {
-      state.player.hp = Math.min(state.player.maxHp, state.player.hp + pack.heal);
+      const bonuses = computeSharedBonuses(state.weaponMastery, state.chassisMastery);
+      const heal = nanorepairHealAmount(bonuses.nanorepairHeal);
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + heal);
       addFx(state, pack.x, pack.y, "pickup", 12, 180);
       continue;
     }
@@ -1188,11 +1183,26 @@ function updateNanorepairs(state: GameState, dt: number): void {
   state.nanorepairs = remaining;
 }
 
-function applyContactDamage(state: GameState, dt: number): void {
-  state.player.invulnMs = Math.max(0, state.player.invulnMs - dt * 1000);
-  if (state.player.invulnMs <= 0) {
-    state.player.invulnFromZone = false;
+function applyPassiveRegen(state: GameState, dt: number): void {
+  if (state.status !== "playing" || state.player.hp <= 0) {
+    return;
   }
+  const regen = computeSharedBonuses(state.weaponMastery, state.chassisMastery).hpRegenPerSec;
+  if (regen <= 0) {
+    return;
+  }
+  state.player.hp = Math.min(state.player.maxHp, state.player.hp + regen * dt);
+}
+
+function tickContactCooldowns(state: GameState, dt: number): void {
+  const dtMs = dt * 1000;
+  for (const enemy of state.enemies) {
+    enemy.contactCooldownMs = Math.max(0, enemy.contactCooldownMs - dtMs);
+  }
+}
+
+function applyContactDamage(state: GameState, dt: number): void {
+  tickContactCooldowns(state, dt);
   state.player.hitFlashMs = Math.max(0, state.player.hitFlashMs - dt * 1000);
   if (playerIgnoresDamage(state)) {
     return;
@@ -1205,6 +1215,9 @@ function applyContactDamage(state: GameState, dt: number): void {
     state.player.radius + MAX_ENEMY_RADIUS,
   );
   for (const enemy of nearby) {
+    if (enemy.hp <= 0 || enemy.contactCooldownMs > 0) {
+      continue;
+    }
     if (
       circlesOverlap(
         state.player.x,
@@ -1216,13 +1229,13 @@ function applyContactDamage(state: GameState, dt: number): void {
       )
     ) {
       state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, enemy.contactDamage));
-      grantContactInvuln(state);
+      enemy.contactCooldownMs = CONTACT_COOLDOWN_MS;
       state.player.hitFlashMs = HIT_FLASH_MS + 40;
       addFx(state, state.player.x, state.player.y, "hit", 16, 160);
       if (state.player.hp <= 0) {
         state.status = "gameover";
+        return;
       }
-      return;
     }
   }
 }
@@ -1273,7 +1286,7 @@ function openLevelUpIfNeeded(state: GameState): void {
 }
 
 function tryEquipWeapon(state: GameState, weaponId: string): boolean {
-  if (state.weapons.length >= MAX_EQUIPPED_WEAPONS) {
+  if (state.weapons.length >= state.maxEquippedWeapons) {
     return false;
   }
   if (state.weapons.some((weapon) => weapon.id === weaponId)) {
@@ -1347,6 +1360,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   if (state.status === "playing" && applyJammerZoneDamage(state, dt)) {
     addFx(state, state.player.x, state.player.y, "hit", 16, 160);
   }
+  applyPassiveRegen(state, dt);
   refreshSupportAuras(state);
 
   if (state.autoSpawn && state.status === "playing") {

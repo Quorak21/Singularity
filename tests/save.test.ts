@@ -33,6 +33,7 @@ describe("sauvegarde JSON versionnée", () => {
     expect(save.weapons.orbitalDrones).toEqual({ xp: 0, level: 1, overclockXp: 0 });
     expect(save.chassis.prototype).toEqual({ xp: 0, level: 1 });
     expect(save.chassis.volt).toEqual({ xp: 0, level: 1 });
+    expect(save.chassis.bastion).toEqual({ xp: 0, level: 1 });
     expect(save.account.highestTierCleared).toBe(0);
     expect(save.account.sharedBonuses.weaponDamage).toBe(0);
   });
@@ -139,15 +140,34 @@ describe("sauvegarde JSON versionnée", () => {
     });
     expect(loaded.chassis.prototype).toEqual({ xp: 40, level: 7 });
     expect(loaded.chassis.volt).toEqual({ xp: 0, level: 1 });
+    expect(loaded.chassis.bastion).toEqual({ xp: 0, level: 1 });
+  });
+
+  it("initialise chassis.bastion si la save ne contient que prototype et volt", () => {
+    const loaded = migrateSave({
+      schemaVersion: 1,
+      chassis: {
+        prototype: { xp: 40, level: 7 },
+        volt: { xp: 12, level: 4 },
+      },
+    });
+    expect(loaded.chassis.prototype).toEqual({ xp: 40, level: 7 });
+    expect(loaded.chassis.volt).toEqual({ xp: 12, level: 4 });
+    expect(loaded.chassis.bastion).toEqual({ xp: 0, level: 1 });
   });
 
   it("plafonne la maîtrise d'exo-squelette au niveau 100", () => {
     const loaded = migrateSave({
       schemaVersion: 1,
-      chassis: { prototype: { xp: 90, level: 140 }, volt: { xp: 12, level: 100 } },
+      chassis: {
+        prototype: { xp: 90, level: 140 },
+        volt: { xp: 12, level: 100 },
+        bastion: { xp: 8, level: 140 },
+      },
     });
     expect(loaded.chassis.prototype).toEqual({ xp: 0, level: 100 });
     expect(loaded.chassis.volt).toEqual({ xp: 0, level: 100 });
+    expect(loaded.chassis.bastion).toEqual({ xp: 0, level: 100 });
   });
 
   it("n'interrompt pas le reset si l'écriture locale échoue", () => {

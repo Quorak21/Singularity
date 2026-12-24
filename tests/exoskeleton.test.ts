@@ -2,25 +2,30 @@ import { describe, expect, it } from "vitest";
 import {
   CHASSIS,
   ENEMIES,
+  NANOREPAIR_HEAL,
+  NANOREPAIR_RADIUS,
   chassisMasteryHpBonus,
   computeSharedBonuses,
+  getExoskeletonSlotCap,
   masteryXpForEnemy,
   masteryXpRequiredForLevel,
 } from "../src/data";
+import type { LevelUpChoice } from "../src/data/types";
 import { applyChassisMasteryXp } from "../src/engine/mastery";
 import { FIXED_DT } from "../src/engine/loop";
 import { applyJammerZoneDamage, dropJammerZone } from "../src/engine/jammer";
-import { createGame, spawnEnemy, stepGame } from "../src/engine/simulation";
+import { applyUpgrade, createGame, spawnEnemy, stepGame } from "../src/engine/simulation";
 import type { GameState } from "../src/engine/types";
 
 function idle() {
   return { x: 0, y: 0, dash: false };
 }
 
-function chassisAt(prototypeLevel: number, voltLevel: number) {
+function chassisAt(prototypeLevel: number, voltLevel: number, bastionLevel = 1) {
   return {
     prototype: { xp: 0, level: prototypeLevel },
     volt: { xp: 0, level: voltLevel },
+    bastion: { xp: 0, level: bastionLevel },
   };
 }
 
@@ -101,6 +106,35 @@ describe("Volt et stats de départ", () => {
     expect(game.player.maxHp).toBe(100);
     expect(game.player.moveSpeed).toBe(210);
     expect(game.player.dashCooldownMaxMs).toBe(3000);
+  });
+});
+
+describe("Bastion et stats de départ", () => {
+  it("équipe Drones Orbitaux et applique 135 PV, vitesse 190 et dash 3400 ms", () => {
+    const bastion = CHASSIS.bastion;
+    expect(bastion).toBeDefined();
+    expect(bastion?.maxHp).toBe(135);
+    expect(bastion?.moveSpeed).toBe(190);
+    expect(bastion?.dashCooldownMs).toBe(3400);
+    expect(bastion?.startingWeaponId).toBe("orbitalDrones");
+
+    const game = createGame({ seed: 311, autoSpawn: false, chassisId: "bastion" });
+    expect(game.chassisId).toBe("bastion");
+    expect(game.weapons[0]?.id).toBe("orbitalDrones");
+    expect(game.player.maxHp).toBe(135);
+    expect(game.player.hp).toBe(135);
+    expect(game.player.moveSpeed).toBe(190);
+    expect(game.player.dashCooldownMaxMs).toBe(3400);
+  });
+
+  it("attribue l'XP de kill à Bastion sans toucher les autres exo-squelettes", () => {
+    const game = createGame({ seed: 312, autoSpawn: false, chassisId: "bastion" });
+    const enemy = spawnEnemy(game, "scrapDrone", 220, 0);
+    enemy.hp = 0;
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.chassisMastery.bastion?.xp).toBe(masteryXpForEnemy("scrapDrone"));
+    expect(game.chassisMastery.prototype?.xp).toBe(0);
+    expect(game.chassisMastery.volt?.xp).toBe(0);
   });
 });
 
@@ -224,5 +258,188 @@ describe("bonus partagés d'exo-squelette", () => {
     const zoneBefore = zone.player.hp;
     expect(applyJammerZoneDamage(zone, FIXED_DT)).toBe(true);
     expect(zoneBefore - zone.player.hp).toBeCloseTo(zoneDef.tickDamage * 0.85);
+  });
+});
+
+describe("bonus partagés de Bastion", () => {
+  it("calcule la régénération et le soin de Nanoréparation aux paliers 10 à 100", () => {
+    expect(computeSharedBonuses(defaultWeapons(), chassisAt(1, 1, 9))).toMatchObject({
+      hpRegenPerSec: 0,
+      nanorepairHeal: 0,
+    });
+    expect(computeSharedBonuses(defaultWeapons(), chassisAt(1, 1, 10))).toMatchObject({
+      hpRegenPerSec: 0.2,
+      nanorepairHeal: 0,
+    });
+    expect(computeSharedBonuses(defaultWeapons(), chassisAt(1, 1, 20))).toMatchObject({
+      hpRegenPerSec: 0.2,
+      nanorepairHeal: 3,
+    });
+    expect(computeSharedBonuses(defaultWeapons(), chassisAt(1, 1, 30))).toMatchObject({
+      hpRegenPerSec: 0.4,
+      nanorepairHeal: 3,
+    });
+    expect(computeSharedBonuses(defaultWeapons(), chassisAt(1, 1, 100))).toMatchObject({
+      hpRegenPerSec: 1,
+      nanorepairHeal: 15,
+    });
+  });
+
+  it("régénère les PV pendant playing, plafonne à maxHp et ignore un joueur mort", () => {
+    const game = createGame({
+      seed: 313,
+      autoSpawn: false,
+      chassisId: "bastion",
+      chassisMastery: chassisAt(1, 1, 10),
+    });
+    game.weapons = [];
+    game.player.hp = 50;
+    for (let i = 0; i < 60; i += 1) {
+      stepGame(game, idle(), FIXED_DT);
+    }
+    expect(game.player.hp).toBeCloseTo(50.2);
+
+    game.player.hp = game.player.maxHp - 0.001;
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.player.hp).toBe(game.player.maxHp);
+
+    game.player.hp = 0;
+    game.status = "playing";
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.player.hp).toBe(0);
+  });
+
+  it("gèle la régénération pendant paused, levelup et gameover", () => {
+    const game = createGame({
+      seed: 314,
+      autoSpawn: false,
+      chassisId: "bastion",
+      chassisMastery: chassisAt(1, 1, 100),
+    });
+    game.weapons = [];
+    game.player.hp = 40;
+
+    game.status = "paused";
+    stepGame(game, idle(), 1);
+    expect(game.player.hp).toBe(40);
+
+    game.status = "levelup";
+    stepGame(game, idle(), 1);
+    expect(game.player.hp).toBe(40);
+
+    game.status = "gameover";
+    stepGame(game, idle(), 1);
+    expect(game.player.hp).toBe(40);
+  });
+
+  it("applique le bonus de Nanoréparation et plafonne à maxHp", () => {
+    const game = createGame({
+      seed: 315,
+      autoSpawn: false,
+      chassisId: "prototype",
+      chassisMastery: chassisAt(1, 1, 100),
+    });
+    game.weapons = [];
+    game.player.hp = 40;
+    game.nanorepairs.push({
+      id: 80,
+      x: 0,
+      y: 0,
+      heal: NANOREPAIR_HEAL,
+      radius: NANOREPAIR_RADIUS,
+    });
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.player.hp).toBeCloseTo(40 + NANOREPAIR_HEAL + 15 + FIXED_DT);
+
+    game.player.hp = game.player.maxHp - 4;
+    game.nanorepairs.push({
+      id: 81,
+      x: 0,
+      y: 0,
+      heal: NANOREPAIR_HEAL,
+      radius: NANOREPAIR_RADIUS,
+    });
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.player.hp).toBe(game.player.maxHp);
+  });
+});
+
+function weaponOffer(weaponId: string): LevelUpChoice {
+  return {
+    id: `equip-${weaponId}`,
+    kind: "weapon",
+    name: weaponId,
+    description: "",
+    pieceKind: "weapon",
+    pieceId: weaponId,
+    rarity: "none",
+    fromLevel: 0,
+    toLevel: 1,
+    effects: [],
+  };
+}
+
+function offerAndApply(game: ReturnType<typeof createGame>, choice: LevelUpChoice): boolean {
+  game.status = "levelup";
+  game.pendingLevelUps = Math.max(1, game.pendingLevelUps);
+  game.pendingUpgrades = [choice];
+  return applyUpgrade(game, choice.id);
+}
+
+describe("plafond de slots d'exo-squelette", () => {
+  it("suit 2 + floor(niveau / 25) de 1 à 100", () => {
+    expect(getExoskeletonSlotCap(1)).toBe(2);
+    expect(getExoskeletonSlotCap(24)).toBe(2);
+    expect(getExoskeletonSlotCap(25)).toBe(3);
+    expect(getExoskeletonSlotCap(49)).toBe(3);
+    expect(getExoskeletonSlotCap(50)).toBe(4);
+    expect(getExoskeletonSlotCap(74)).toBe(4);
+    expect(getExoskeletonSlotCap(75)).toBe(5);
+    expect(getExoskeletonSlotCap(99)).toBe(5);
+    expect(getExoskeletonSlotCap(100)).toBe(6);
+  });
+
+  it("fige le plafond au niveau persistant de l'exo-squelette au début de run", () => {
+    const low = createGame({
+      seed: 321,
+      autoSpawn: false,
+      chassisMastery: chassisAt(24, 1, 1),
+    });
+    const high = createGame({
+      seed: 322,
+      autoSpawn: false,
+      chassisId: "volt",
+      chassisMastery: chassisAt(1, 25, 1),
+    });
+    expect(low.maxEquippedWeapons).toBe(2);
+    expect(high.maxEquippedWeapons).toBe(3);
+  });
+
+  it("permet d'équiper les 3 armes avec un exo-squelette de niveau 25 ou plus", () => {
+    const game = createGame({
+      seed: 323,
+      autoSpawn: false,
+      chassisMastery: chassisAt(25, 1, 1),
+    });
+    expect(game.maxEquippedWeapons).toBe(3);
+    expect(offerAndApply(game, weaponOffer("teslaArc"))).toBe(true);
+    expect(offerAndApply(game, weaponOffer("orbitalDrones"))).toBe(true);
+    expect(game.weapons.map((weapon) => weapon.id)).toEqual(["pulse", "teslaArc", "orbitalDrones"]);
+    expect(offerAndApply(game, weaponOffer("teslaArc"))).toBe(false);
+    expect(game.weapons).toHaveLength(3);
+  });
+
+  it("ne propose plus de nouvelle arme une fois les 3 armes équipées", () => {
+    const game = createGame({
+      seed: 324,
+      autoSpawn: false,
+      chassisMastery: chassisAt(25, 1, 1),
+    });
+    expect(offerAndApply(game, weaponOffer("teslaArc"))).toBe(true);
+    expect(offerAndApply(game, weaponOffer("orbitalDrones"))).toBe(true);
+    game.gems.push({ id: 99, x: 0, y: 0, value: 10, radius: 6 });
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.status).toBe("levelup");
+    expect(game.pendingUpgrades.every((choice) => choice.kind === "weapon-upgrade")).toBe(true);
   });
 });

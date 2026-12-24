@@ -19,6 +19,7 @@ export interface KeyboardController {
   consumeChoice: () => number | null;
   consumeDash: () => boolean;
   consumePause: () => boolean;
+  consumeEscape: () => boolean;
   resetPendingDash: () => void;
   dispose: () => void;
 }
@@ -28,6 +29,7 @@ export function createKeyboardController(target: Window = window): KeyboardContr
   let pendingChoice: number | null = null;
   let pendingDash = false;
   let pendingPause = false;
+  let pendingEscape = false;
 
   const onKeyDown = (event: KeyboardEvent): void => {
     pressed.add(event.code);
@@ -53,6 +55,10 @@ export function createKeyboardController(target: Window = window): KeyboardContr
       }
     }
 
+    if ((event.code === "Escape" || event.key === "Escape") && !event.repeat) {
+      pendingEscape = true;
+    }
+
     if (
       UP_CODES.has(event.code) ||
       DOWN_CODES.has(event.code) ||
@@ -73,6 +79,7 @@ export function createKeyboardController(target: Window = window): KeyboardContr
     pendingChoice = null;
     pendingDash = false;
     pendingPause = false;
+    pendingEscape = false;
   };
 
   target.addEventListener("keydown", onKeyDown);
@@ -113,6 +120,11 @@ export function createKeyboardController(target: Window = window): KeyboardContr
       const pause = pendingPause;
       pendingPause = false;
       return pause;
+    },
+    consumeEscape(): boolean {
+      const escape = pendingEscape;
+      pendingEscape = false;
+      return escape;
     },
     resetPendingDash(): void {
       pendingDash = false;

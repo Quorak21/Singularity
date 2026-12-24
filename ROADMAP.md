@@ -12,12 +12,6 @@ Vocabulaire : uniquement les termes de Singularity. Les défis passent par des *
 
 ## Slice 0 — Core loop
 
-### PR #14 — 3ᵉ exo-squelette + bonus partagés
-
-- 3ᵉ exo-squelette
-- Suite des bonus d'exo-squelette partagés au compte
-- Écran meta minimal (armes, exo-squelettes)
-
 ### PR #15 — 2 paliers + XP dégressive
 
 - 2 paliers de difficulté, déblocage du palier 2

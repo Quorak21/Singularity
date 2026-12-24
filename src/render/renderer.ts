@@ -39,6 +39,49 @@ function drawDiamond(
   gfx.closePath();
 }
 
+function drawRegularPolygon(
+  gfx: Graphics,
+  x: number,
+  y: number,
+  radius: number,
+  sides: number,
+  rotation = -Math.PI / 2,
+): void {
+  for (let i = 0; i < sides; i += 1) {
+    const angle = rotation + (i * Math.PI * 2) / sides;
+    const px = x + Math.cos(angle) * radius;
+    const py = y + Math.sin(angle) * radius;
+    if (i === 0) {
+      gfx.moveTo(px, py);
+    } else {
+      gfx.lineTo(px, py);
+    }
+  }
+  gfx.closePath();
+}
+
+function drawOctagon(gfx: Graphics, x: number, y: number, radius: number): void {
+  drawRegularPolygon(gfx, x, y, radius, 8, -Math.PI / 8);
+}
+
+function drawChassisBody(
+  gfx: Graphics,
+  shape: string,
+  x: number,
+  y: number,
+  radius: number,
+): void {
+  if (shape === "diamond") {
+    drawDiamond(gfx, x, y, radius);
+    return;
+  }
+  if (shape === "octagon") {
+    drawOctagon(gfx, x, y, radius);
+    return;
+  }
+  gfx.circle(x, y, radius);
+}
+
 function drawJaggedSegment(
   gfx: { moveTo: (x: number, y: number) => void; lineTo: (x: number, y: number) => void },
   x1: number,
@@ -613,49 +656,45 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     const player = state.player;
     for (const ghost of player.dashTrail) {
       const fade = ghost.lifeMs / ghost.maxLifeMs;
-      if (chassis.shape === "diamond") {
-        drawDiamond(playerGfx, ghost.x, ghost.y, player.radius * (0.55 + 0.35 * fade));
-        playerGfx.fill({ color: chassis.color, alpha: 0.12 + 0.28 * fade });
-        drawDiamond(playerGfx, ghost.x, ghost.y, player.radius * 0.28);
-        playerGfx.fill({ color: chassis.accent, alpha: 0.18 + 0.22 * fade });
-      } else {
-        playerGfx.circle(ghost.x, ghost.y, player.radius * (0.55 + 0.35 * fade));
-        playerGfx.fill({ color: chassis.color, alpha: 0.12 + 0.28 * fade });
-        playerGfx.circle(ghost.x, ghost.y, player.radius * 0.28);
-        playerGfx.fill({ color: chassis.accent, alpha: 0.18 + 0.22 * fade });
-      }
+      drawChassisBody(playerGfx, chassis.shape, ghost.x, ghost.y, player.radius * (0.55 + 0.35 * fade));
+      playerGfx.fill({ color: chassis.color, alpha: 0.12 + 0.28 * fade });
+      drawChassisBody(playerGfx, chassis.shape, ghost.x, ghost.y, player.radius * 0.28);
+      playerGfx.fill({ color: chassis.accent, alpha: 0.18 + 0.22 * fade });
     }
 
     const dashPulse = player.dashing ? 0.72 + 0.28 * Math.sin(state.timeMs / 28) : 1;
     const playerColor = player.hitFlashMs > 0 ? 0xff_ff_ff : player.dashing ? 0xb8_f7_ff : chassis.color;
-    if (chassis.shape === "diamond") {
-      drawDiamond(playerGfx, player.x, player.y, player.radius + 6);
-      playerGfx.stroke({
-        width: player.dashing ? 3 : 2,
-        color: player.dashing ? 0xe8_fb_ff : chassis.color,
-        alpha: player.dashing ? 0.55 + 0.3 * dashPulse : 0.45,
-      });
-      drawDiamond(playerGfx, player.x, player.y, player.radius);
-      playerGfx.fill({ color: playerColor, alpha: 0.96 });
-      drawDiamond(playerGfx, player.x, player.y, player.radius * 0.42);
+    const outlinePad = chassis.shape === "circle" ? 5 : 6;
+    drawChassisBody(playerGfx, chassis.shape, player.x, player.y, player.radius + outlinePad);
+    playerGfx.stroke({
+      width: player.dashing ? 3 : 2,
+      color: player.dashing ? 0xe8_fb_ff : chassis.color,
+      alpha: player.dashing ? 0.55 + 0.3 * dashPulse : chassis.shape === "circle" ? 0.35 : 0.45,
+    });
+    drawChassisBody(playerGfx, chassis.shape, player.x, player.y, player.radius);
+    playerGfx.fill({ color: playerColor, alpha: chassis.shape === "diamond" ? 0.96 : 0.95 });
+    if (chassis.shape === "octagon") {
+      drawRegularPolygon(playerGfx, player.x, player.y, player.radius * 0.58, 6, -Math.PI / 6);
+      playerGfx.fill({ color: chassis.accent, alpha: 0.92 });
+      drawOctagon(playerGfx, player.x, player.y, player.radius * 0.28);
+      playerGfx.fill({ color: 0xff_e7_b0, alpha: 0.95 });
+    } else {
+      drawChassisBody(
+        playerGfx,
+        chassis.shape,
+        player.x,
+        player.y,
+        player.radius * (chassis.shape === "diamond" ? 0.42 : 0.45),
+      );
       playerGfx.fill({ color: chassis.accent, alpha: 0.95 });
+    }
+    if (chassis.shape === "diamond") {
       const spark = 5 + (player.dashing ? 2 : 0);
       playerGfx.moveTo(player.x - spark, player.y - player.radius - 3);
       playerGfx.lineTo(player.x - 1, player.y - player.radius + 4);
       playerGfx.lineTo(player.x + 2, player.y - player.radius - 1);
       playerGfx.lineTo(player.x + spark, player.y - player.radius - 6);
       playerGfx.stroke({ width: 2, color: chassis.accent, alpha: 0.95 });
-    } else {
-      playerGfx.circle(player.x, player.y, player.radius + 5);
-      playerGfx.stroke({
-        width: player.dashing ? 3 : 2,
-        color: player.dashing ? 0xe8_fb_ff : chassis.color,
-        alpha: player.dashing ? 0.55 + 0.3 * dashPulse : 0.35,
-      });
-      playerGfx.circle(player.x, player.y, player.radius);
-      playerGfx.fill({ color: playerColor, alpha: 0.95 });
-      playerGfx.circle(player.x, player.y, player.radius * 0.45);
-      playerGfx.fill({ color: chassis.accent, alpha: 0.95 });
     }
     playerGfx.moveTo(player.x, player.y);
     playerGfx.lineTo(
@@ -665,18 +704,22 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     playerGfx.stroke({ width: 2, color: chassis.accent, alpha: 0.9 });
 
     if (player.dashing) {
-      if (chassis.shape === "diamond") {
-        drawDiamond(playerGfx, player.x, player.y, player.radius + 11);
-      } else {
-        playerGfx.circle(player.x, player.y, player.radius + 10);
-      }
+      drawChassisBody(
+        playerGfx,
+        chassis.shape,
+        player.x,
+        player.y,
+        player.radius + (chassis.shape === "circle" ? 10 : 11),
+      );
       playerGfx.stroke({ width: 2, color: 0x7a_f0_ff, alpha: 0.45 + 0.35 * dashPulse });
-    } else if (player.invulnMs > 0) {
-      if (chassis.shape === "diamond") {
-        drawDiamond(playerGfx, player.x, player.y, player.radius + 9);
-      } else {
-        playerGfx.circle(player.x, player.y, player.radius + 8);
-      }
+    } else if (player.hitFlashMs > 0) {
+      drawChassisBody(
+        playerGfx,
+        chassis.shape,
+        player.x,
+        player.y,
+        player.radius + (chassis.shape === "circle" ? 8 : 9),
+      );
       playerGfx.stroke({ width: 2, color: 0xff_c1_4a, alpha: 0.7 });
     }
 

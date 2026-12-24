@@ -115,6 +115,8 @@ describe("bonus partagés de compte", () => {
       maxHp: 0,
       dashCooldownReduction: 0,
       damageReduction: 0,
+      hpRegenPerSec: 0,
+      nanorepairHeal: 0,
     });
     expect(computeSharedBonuses(masteryAt(9)).weaponDamage).toBe(0);
     expect(computeSharedBonuses(masteryAt(10)).weaponDamage).toBeCloseTo(0.03);
