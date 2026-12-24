@@ -9,7 +9,7 @@ export interface ChassisDef {
   accent: number;
 }
 
-export type WeaponKind = "projectile" | "chain";
+export type WeaponKind = "projectile" | "chain" | "orbit";
 
 export interface WeaponDef {
   id: string;
@@ -28,6 +28,12 @@ export interface WeaponDef {
   bounceRange: number;
   chainCount: number;
   chainLifeMs: number;
+  droneCount: number;
+  orbitRadius: number;
+  rotationSpeed: number;
+  droneRadius: number;
+  hitCooldownMs: number;
+  knockback: number;
 }
 
 export interface EnemyDef {
@@ -52,7 +58,11 @@ export type UpgradeStatId =
   | "projectileSpeed"
   | "bounceCount"
   | "bounceRange"
-  | "chainCount";
+  | "chainCount"
+  | "orbitRadius"
+  | "rotationSpeed"
+  | "droneCount"
+  | "droneSize";
 
 export type UpgradeValueMode = "percent" | "flat";
 

@@ -28,6 +28,7 @@ describe("sauvegarde JSON versionnée", () => {
     expect(save.stats).toEqual({ runs: 0, kills: 0, bestTimeMs: 0 });
     expect(save.weapons.pulse).toEqual({ xp: 0, level: 1, overclockXp: 0 });
     expect(save.weapons.teslaArc).toEqual({ xp: 0, level: 1, overclockXp: 0 });
+    expect(save.weapons.orbitalDrones).toEqual({ xp: 0, level: 1, overclockXp: 0 });
     expect(save.chassis.prototype).toEqual({ xp: 0, level: 1 });
     expect(save.account.highestTierCleared).toBe(0);
   });

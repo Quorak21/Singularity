@@ -62,9 +62,24 @@ function ownedWeaponPools(state: GameState): Array<{ weapon: WeaponRuntime; pool
   return owned;
 }
 
-function rollWeaponUpgrade(state: GameState, weapon: WeaponRuntime, pool: PieceUpgradePool): LevelUpChoice {
-  const rarity = rollRarity(state);
-  const options = pickOptions(state, pool.byRarity[rarity.id], rarity.bonusCount);
+function choiceSignature(choice: LevelUpChoice): string {
+  const effects = [...choice.effects]
+    .map((effect) => `${effect.stat}:${effect.amount}:${effect.mode}`)
+    .sort()
+    .join(",");
+  return `${choice.kind}|${choice.pieceId}|${effects}`;
+}
+
+function signatureCount(choices: Array<LevelUpChoice>, signature: string): number {
+  return choices.filter((choice) => choiceSignature(choice) === signature).length;
+}
+
+function buildWeaponUpgrade(
+  state: GameState,
+  weapon: WeaponRuntime,
+  rarity: RarityDef,
+  options: Array<RarityUpgradeOption>,
+): LevelUpChoice {
   const effects = options.map((option) => ({
     stat: option.stat,
     amount: option.amount,
@@ -83,6 +98,89 @@ function rollWeaponUpgrade(state: GameState, weapon: WeaponRuntime, pool: PieceU
     toLevel: weapon.level + 1,
     effects,
   };
+}
+
+function rollWeaponUpgrade(state: GameState, weapon: WeaponRuntime, pool: PieceUpgradePool): LevelUpChoice {
+  const rarity = rollRarity(state);
+  const options = pickOptions(state, pool.byRarity[rarity.id], rarity.bonusCount);
+  return buildWeaponUpgrade(state, weapon, rarity, options);
+}
+
+function combinations<T>(items: Array<T>, count: number): Array<Array<T>> {
+  if (count <= 0) {
+    return [[]];
+  }
+  if (items.length < count) {
+    return [];
+  }
+
+  const result: Array<Array<T>> = [];
+  const walk = (start: number, acc: Array<T>): void => {
+    if (acc.length === count) {
+      result.push([...acc]);
+      return;
+    }
+    for (let index = start; index < items.length; index += 1) {
+      const item = items[index];
+      if (item === undefined) {
+        continue;
+      }
+      acc.push(item);
+      walk(index + 1, acc);
+      acc.pop();
+    }
+  };
+  walk(0, []);
+  return result;
+}
+
+function orderedWeaponPools(
+  weaponPools: Array<{ weapon: WeaponRuntime; pool: PieceUpgradePool }>,
+  choices: Array<LevelUpChoice>,
+): Array<{ weapon: WeaponRuntime; pool: PieceUpgradePool }> {
+  const first = choices[0];
+  const second = choices[1];
+  if (!first || !second) {
+    return weaponPools;
+  }
+  if (choiceSignature(first) !== choiceSignature(second)) {
+    return weaponPools;
+  }
+  const repeatedId = first.pieceId;
+  const others = weaponPools.filter((entry) => entry.weapon.id !== repeatedId);
+  return others.length > 0 ? [...others, ...weaponPools.filter((entry) => entry.weapon.id === repeatedId)] : weaponPools;
+}
+
+function rollDistinctWeaponUpgrade(
+  state: GameState,
+  weaponPools: Array<{ weapon: WeaponRuntime; pool: PieceUpgradePool }>,
+  choices: Array<LevelUpChoice>,
+): LevelUpChoice | null {
+  const pools = orderedWeaponPools(weaponPools, choices);
+  for (let attempt = 0; attempt < 24; attempt += 1) {
+    const picked = pools[Math.floor(state.rng.next() * pools.length)];
+    if (!picked) {
+      break;
+    }
+    const candidate = rollWeaponUpgrade(state, picked.weapon, picked.pool);
+    if (signatureCount(choices, choiceSignature(candidate)) < 2) {
+      return candidate;
+    }
+  }
+
+  for (const picked of pools) {
+    for (const rarityId of RARITY_ORDER) {
+      const rarity = RARITIES[rarityId];
+      for (const options of combinations(picked.pool.byRarity[rarityId], rarity.bonusCount)) {
+        const candidate = buildWeaponUpgrade(state, picked.weapon, rarity, options);
+        if (signatureCount(choices, choiceSignature(candidate)) < 2) {
+          return candidate;
+        }
+      }
+    }
+  }
+
+  return null;
 }
 
 function availableNewWeaponOffers(state: GameState): Array<LevelUpChoice> {
@@ -105,11 +203,11 @@ export function rollLevelUpChoices(state: GameState): Array<LevelUpChoice> {
 
   const weaponPools = ownedWeaponPools(state);
   while (choices.length < UPGRADE_CHOICE_COUNT && weaponPools.length > 0) {
-    const picked = weaponPools[Math.floor(state.rng.next() * weaponPools.length)];
-    if (!picked) {
+    const candidate = rollDistinctWeaponUpgrade(state, weaponPools, choices);
+    if (!candidate) {
       break;
     }
-    choices.push(rollWeaponUpgrade(state, picked.weapon, picked.pool));
+    choices.push(candidate);
   }
 
   return choices;
@@ -143,6 +241,18 @@ function applyEffect(weapon: WeaponRuntime, effect: UpgradeEffect): void {
       break;
     case "chainCount":
       weapon.chainCount += effect.amount;
+      break;
+    case "orbitRadius":
+      weapon.orbitRadius += effect.amount;
+      break;
+    case "rotationSpeed":
+      weapon.rotationSpeed *= 1 + effect.amount;
+      break;
+    case "droneCount":
+      weapon.droneCount += effect.amount;
+      break;
+    case "droneSize":
+      weapon.droneRadius += effect.amount;
       break;
     default:
       break;

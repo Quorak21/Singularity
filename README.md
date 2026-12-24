@@ -6,7 +6,8 @@ Jeu d’action 2D top-down à vagues, post-apo cyber. Fondation jouable (Slice 0
 
 - [GDD.md](./GDD.md) — vision, boucle, progression persistante, hors-scope
 - [AGENTS.md](./AGENTS.md) — stack, architecture, conventions, commandes
-- [ROADMAP.md](./ROADMAP.md) — jalons en petites PR jouables
+- [ROADMAP.md](./ROADMAP.md) — jalons restants en petites PR jouables
+- [JOURNAL.md](./JOURNAL.md) — historique des PR mergées
 
 ## Lancer le jeu
 

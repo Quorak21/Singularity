@@ -26,6 +26,7 @@ import { circlesOverlap } from "./collision";
 import type { MoveInput } from "./input";
 import { applyLevelUpChoice, rollLevelUpChoices } from "./levelup";
 import { clamp, distSq, normalize } from "./math";
+import { orbitDronePosition } from "./orbit";
 import { createRng } from "./rng";
 import type { CreateGameOptions, EnemyState, GameState, WeaponRuntime } from "./types";
 import { applyRunXp } from "./xp";
@@ -84,6 +85,14 @@ function createWeaponRuntime(def: WeaponDef): WeaponRuntime {
     bounceRange: def.bounceRange,
     chainCount: def.chainCount,
     chainLifeMs: def.chainLifeMs,
+    droneCount: def.droneCount,
+    orbitRadius: def.orbitRadius,
+    rotationSpeed: def.rotationSpeed,
+    droneRadius: def.droneRadius,
+    hitCooldownMs: def.hitCooldownMs,
+    knockback: def.knockback,
+    orbitAngle: 0,
+    hitCooldowns: [],
     color: def.color,
     level: 1,
   };
@@ -473,10 +482,122 @@ function fireWeapons(state: GameState, dt: number): void {
   for (const weapon of state.weapons) {
     if (weapon.kind === "chain") {
       fireChainWeapon(state, weapon, dt);
-    } else {
+    } else if (weapon.kind === "projectile") {
       fireProjectileWeapon(state, weapon, dt);
     }
   }
+}
+
+function tickOrbitCooldowns(weapon: WeaponRuntime, dtMs: number): void {
+  const remaining: WeaponRuntime["hitCooldowns"] = [];
+  for (const cooldown of weapon.hitCooldowns) {
+    cooldown.remainingMs -= dtMs;
+    if (cooldown.remainingMs > 0) {
+      remaining.push(cooldown);
+    }
+  }
+  weapon.hitCooldowns = remaining;
+}
+
+function orbitHitOnCooldown(weapon: WeaponRuntime, droneIndex: number, enemyId: number): boolean {
+  return weapon.hitCooldowns.some(
+    (cooldown) => cooldown.droneIndex === droneIndex && cooldown.enemyId === enemyId,
+  );
+}
+
+function applyOrbitKnockback(
+  state: GameState,
+  enemy: EnemyState,
+  droneX: number,
+  droneY: number,
+  amount: number,
+): void {
+  if (amount <= 0 || enemy.hp <= 0) {
+    return;
+  }
+
+  let dir = normalize(enemy.x - state.player.x, enemy.y - state.player.y);
+  if (dir.x === 0 && dir.y === 0) {
+    dir = normalize(enemy.x - droneX, enemy.y - droneY);
+  }
+  if (dir.x === 0 && dir.y === 0) {
+    dir = { x: 1, y: 0 };
+  }
+
+  enemy.x += dir.x * amount;
+  enemy.y += dir.y * amount;
+  clampEntityToArena(enemy);
+}
+
+function updateOrbitWeapons(state: GameState, dt: number): void {
+  const dtMs = dt * 1000;
+  for (const weapon of state.weapons) {
+    if (weapon.kind !== "orbit") {
+      continue;
+    }
+
+    const previousAngle = weapon.orbitAngle;
+    weapon.orbitAngle += weapon.rotationSpeed * dt;
+    tickOrbitCooldowns(weapon, dtMs);
+
+    const droneCount = Math.max(1, Math.floor(weapon.droneCount));
+    const arcTravel = Math.abs(weapon.rotationSpeed * dt) * Math.max(1, weapon.orbitRadius);
+    const samples = Math.max(1, Math.ceil(arcTravel / 6));
+
+    for (let droneIndex = 0; droneIndex < droneCount; droneIndex += 1) {
+      for (const enemy of state.enemies) {
+        if (enemy.hp <= 0 || orbitHitOnCooldown(weapon, droneIndex, enemy.id)) {
+          continue;
+        }
+
+        let hitX = 0;
+        let hitY = 0;
+        let hit = false;
+        for (let sample = 0; sample <= samples; sample += 1) {
+          const angle = previousAngle + (weapon.orbitAngle - previousAngle) * (sample / samples);
+          const drone = orbitDronePosition(
+            state.player.x,
+            state.player.y,
+            weapon.orbitRadius,
+            angle,
+            droneIndex,
+            droneCount,
+          );
+          if (
+            circlesOverlap(
+              drone.x,
+              drone.y,
+              weapon.droneRadius,
+              enemy.x,
+              enemy.y,
+              enemy.radius,
+            )
+          ) {
+            hit = true;
+            hitX = drone.x;
+            hitY = drone.y;
+            break;
+          }
+        }
+
+        if (!hit) {
+          continue;
+        }
+
+        enemy.hp -= weapon.damage;
+        enemy.hitFlashMs = HIT_FLASH_MS;
+        applyOrbitKnockback(state, enemy, hitX, hitY, weapon.knockback);
+        addFx(state, hitX, hitY, "hit", 8, 120);
+        weapon.hitCooldowns.push({
+          droneIndex,
+          enemyId: enemy.id,
+          remainingMs: Math.max(1, weapon.hitCooldownMs),
+        });
+      }
+    }
+  }
+
+  resolveDeadEnemies(state);
 }
 
 function maybeDropNanorepair(state: GameState, x: number, y: number): void {
@@ -764,6 +885,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   movePlayer(state, input, dt);
   moveEnemies(state, dt);
   fireWeapons(state, dt);
+  updateOrbitWeapons(state, dt);
   updateProjectiles(state, dt);
   updateGems(state, dt);
   updateNanorepairs(state, dt);

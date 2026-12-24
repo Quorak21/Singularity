@@ -52,6 +52,7 @@ export function createDefaultSave(): SaveData {
     weapons: {
       pulse: createDefaultWeaponProgress(),
       teslaArc: createDefaultWeaponProgress(),
+      orbitalDrones: createDefaultWeaponProgress(),
     },
     chassis: {
       prototype: createDefaultChassisProgress(),

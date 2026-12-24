@@ -1,0 +1,32 @@
+# Journal — Singularity
+
+Historique des PR mergées, de la plus récente à la plus ancienne.
+
+## PR #4 — 2ᵉ arme en run (plafond 2) + recalibrage d'Impulsion
+
+- Impulsion : cadence `1.3`, dégâts `16`, rafale ~60 ms, pénétration des projectiles
+- Arc Tesla : éclair instantané à rebonds, rendu cyan / blanc
+- Plafond de **2 armes** ; le level-up propose une nouvelle arme si un slot est libre, sinon un upgrade spécifique
+- Raretés Ordinaire / Commun / Rare / Épique / Légendaire, avec 1 / 1 / 2 / 2 / 3 stats distinctes
+- Overlay de level-up : pastilles `1` / `2` / `3` centrées, rareté lisible par la bordure
+- Aimant à XP réduit ; Nanoréparation à `0,7 %`, cooldown `12 s`, soin `15 PV`
+
+## PR #3 — Dash Shift-gauche, cooldown, i-frames et feedback greybox
+
+- Shift-gauche : dash dans la direction du mouvement
+- Cooldown `3 s`, i-frames pendant le dash, respect des bornes d'arène
+- Afterimages néon et barre de dash sous les PV
+
+## PR #2 — GDD / ROADMAP, oxlint, courbe d'XP, Nanoréparation
+
+- Design validé documenté ; jalons futurs découpés
+- `oxlint` + `@cloudflare/oxlint-config`
+- Courbe d'XP de run : `floor(10 + 8*(L-1) + 1.8*(L-1)^2)`
+- Nanoréparation en loot aléatoire au sol
+
+## PR #1 — Fondation Slice 0 + docs
+
+- `GDD.md`, `AGENTS.md`, `ROADMAP.md`
+- Stack TypeScript strict, Vite, PixiJS, Vitest
+- Greybox jouable : 1 châssis, 1 arme auto-fire, 1 ennemi, vagues, gemmes d'XP, level-up, HUD, titre, Game Over
+- Save JSON `schemaVersion: 1`

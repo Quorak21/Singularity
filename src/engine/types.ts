@@ -33,6 +33,12 @@ export interface PlayerState {
   dashTrail: Array<DashTrailPoint>;
 }
 
+export interface OrbitHitCooldown {
+  droneIndex: number;
+  enemyId: number;
+  remainingMs: number;
+}
+
 export interface WeaponRuntime {
   id: string;
   name: string;
@@ -53,6 +59,14 @@ export interface WeaponRuntime {
   bounceRange: number;
   chainCount: number;
   chainLifeMs: number;
+  droneCount: number;
+  orbitRadius: number;
+  rotationSpeed: number;
+  droneRadius: number;
+  hitCooldownMs: number;
+  knockback: number;
+  orbitAngle: number;
+  hitCooldowns: Array<OrbitHitCooldown>;
   color: number;
   level: number;
 }
