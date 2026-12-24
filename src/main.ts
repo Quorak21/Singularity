@@ -1,12 +1,15 @@
 import "./style.css";
 import {
+  addOverclockLevelsToWeapons,
   applyUpgrade,
   createGame,
   createGameLoop,
   createKeyboardController,
+  refreshLiveMasteryBonuses,
   spawnEnemyNearPlayer,
   stepGame,
   togglePause,
+  weaponsAtMasteryCap,
 } from "./engine";
 import type { GameState } from "./engine/types";
 import { createRenderer } from "./render/renderer";
@@ -80,6 +83,32 @@ async function boot(): Promise<void> {
     requireUi().hidePause();
   };
 
+  const applyDevMasteryCheat = (
+    mutate: (weapons: SaveData["weapons"]) => SaveData["weapons"],
+  ): void => {
+    if (game?.status === "gameover") {
+      return;
+    }
+    const source = game ? game.weaponMastery : save.weapons;
+    const next = mutate(source);
+    save = applyRunMastery(save, next);
+    try {
+      writeSave(save);
+    } catch {
+      // Quota, mode privé, ou stockage indisponible : le cheat reste local.
+    }
+    const ui = requireUi();
+    if (!game) {
+      ui.showTitle(save);
+      return;
+    }
+    refreshLiveMasteryBonuses(game, next);
+    ui.updateHud(game);
+    if (game.status === "paused") {
+      ui.showPause(game);
+    }
+  };
+
   uiBox.current = createUi(mountUi, {
     onStart: startRun,
     onReplay: startRun,
@@ -100,6 +129,12 @@ async function boot(): Promise<void> {
         return;
       }
       spawnEnemyNearPlayer(game, enemyId);
+    },
+    onDevWeaponsToCap: () => {
+      applyDevMasteryCheat(weaponsAtMasteryCap);
+    },
+    onDevAddOverclock: (levels: number) => {
+      applyDevMasteryCheat((weapons) => addOverclockLevelsToWeapons(weapons, levels));
     },
     onChooseUpgrade: (upgradeId: string) => {
       if (!game) {
@@ -211,6 +246,10 @@ async function boot(): Promise<void> {
           return;
         }
         const ui = requireUi();
+        if (game?.status === "gameover") {
+          ui.setDevPanelOpen(false);
+          return;
+        }
         ui.setDevPanelOpen(!ui.isDevPanelOpen());
       }
     });

@@ -3,8 +3,10 @@ export type { GameUi, UiHandlers } from "./overlay";
 export { formatTime } from "./format";
 export {
   formatMasteryLine,
+  formatOverclockLine,
   formatSharedBonuses,
   formatWeaponMasteryDamageBonus,
+  formatWeaponOverclockDamageBonus,
   gameOverMasteryLines,
   titleMasteryRows,
 } from "./masteryView";

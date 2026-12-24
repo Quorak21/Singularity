@@ -1,11 +1,13 @@
-import { ENEMIES, MAX_EQUIPPED_WEAPONS } from "../data";
+import { ENEMIES, MAX_EQUIPPED_WEAPONS, weaponOverclockLevel } from "../data";
 import type { GameState } from "../engine/types";
 import type { SaveData } from "../save/schema";
 import { clamp01, formatTime } from "./format";
 import {
   formatMasteryLine,
+  formatOverclockLine,
   formatSharedBonuses,
   formatWeaponMasteryDamageBonus,
+  formatWeaponOverclockDamageBonus,
   formatWeaponRunStats,
   gameOverMasteryLines,
   liveSharedBonuses,
@@ -21,6 +23,8 @@ export interface UiHandlers {
   onResume: () => void;
   onResetSave: () => void;
   onDevSpawnEnemy?: (enemyId: string) => void;
+  onDevWeaponsToCap?: () => void;
+  onDevAddOverclock?: (levels: number) => void;
 }
 
 export interface GameUi {
@@ -55,8 +59,8 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function masteryBar(ratio: number): HTMLElement {
-  const bar = el("div", "bar mastery");
+function masteryBar(ratio: number, overclock = false): HTMLElement {
+  const bar = el("div", overclock ? "bar mastery overclock" : "bar mastery");
   const fill = el("span");
   fill.style.width = `${clamp01(ratio) * 100}%`;
   bar.append(fill);
@@ -101,6 +105,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const devPanel = el("div", "dev-panel hidden");
   const devTitle = el("div", "dev-panel-title", "DEV · SPAWN");
   const devList = el("div", "dev-panel-list");
+  const masteryTitle = el("div", "dev-panel-title", "DEV · MAÎTRISE / OVERCLOCK");
+  const masteryList = el("div", "dev-panel-list");
   if (import.meta.env.DEV) {
     for (const def of Object.values(ENEMIES)) {
       const button = el("button", "dev-spawn interactive", def.name);
@@ -108,8 +114,18 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       button.addEventListener("click", () => handlers.onDevSpawnEnemy?.(def.id));
       devList.append(button);
     }
+    const capBtn = el("button", "dev-spawn interactive", "Armes → Nv 100");
+    capBtn.type = "button";
+    capBtn.addEventListener("click", () => handlers.onDevWeaponsToCap?.());
+    const oc1Btn = el("button", "dev-spawn interactive", "+1 Overclock");
+    oc1Btn.type = "button";
+    oc1Btn.addEventListener("click", () => handlers.onDevAddOverclock?.(1));
+    const oc10Btn = el("button", "dev-spawn interactive", "+10 Overclock");
+    oc10Btn.type = "button";
+    oc10Btn.addEventListener("click", () => handlers.onDevAddOverclock?.(10));
+    masteryList.append(capBtn, oc1Btn, oc10Btn);
   }
-  devPanel.append(devTitle, devList);
+  devPanel.append(devTitle, devList, masteryTitle, masteryList);
 
   const title = el("div", "overlay interactive");
   const titlePanel = el("div", "panel panel-wide");
@@ -216,8 +232,14 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
           el("div", "mastery-name", row.name),
           el("div", "mastery-line", row.line),
           el("div", "mastery-line", row.bonus),
-          masteryBar(row.ratio),
         );
+        if (row.overclockBonus) {
+          block.append(el("div", "mastery-line", row.overclockBonus));
+        }
+        if (row.overclockLine) {
+          block.append(el("div", "mastery-line", row.overclockLine));
+        }
+        block.append(masteryBar(row.ratio, row.overclock));
         titleMastery.append(block);
       }
       const bonusLines = formatSharedBonuses(liveSharedBonuses({ weaponMastery: save.weapons }));
@@ -328,7 +350,14 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         if (progress) {
           block.append(el("div", "mastery-line", formatMasteryLine(progress)));
           block.append(el("div", "mastery-line", formatWeaponMasteryDamageBonus(progress.level)));
-          block.append(masteryBar(masteryProgressRatio(progress)));
+          const overclockLine = formatOverclockLine(progress);
+          if (overclockLine) {
+            block.append(
+              el("div", "mastery-line", formatWeaponOverclockDamageBonus(weaponOverclockLevel(progress))),
+            );
+            block.append(el("div", "mastery-line", overclockLine));
+          }
+          block.append(masteryBar(masteryProgressRatio(progress), overclockLine !== null));
         }
         pauseBody.append(block);
       }

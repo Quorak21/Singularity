@@ -1,4 +1,5 @@
 import type { SharedAccountBonuses, WeaponMasteryProgress } from "../data/mastery";
+import type { OverclockVisualTier } from "../data/overclock";
 import type { LevelUpChoice, WeaponKind } from "../data/types";
 import type { Rng } from "./rng";
 
@@ -70,6 +71,7 @@ export interface WeaponRuntime {
   orbitAngle: number;
   hitCooldowns: Array<OrbitHitCooldown>;
   color: number;
+  overclockTier: OverclockVisualTier;
 }
 
 export interface EnemyState {
@@ -107,6 +109,7 @@ export interface ProjectileState {
   pierceRemaining: number;
   hitIds: Array<number>;
   owner: ProjectileOwner;
+  overclockTier?: OverclockVisualTier;
 }
 
 export interface GemState {
@@ -148,6 +151,7 @@ export interface ChainBolt {
   lifeMs: number;
   maxLifeMs: number;
   color: number;
+  overclockTier?: OverclockVisualTier;
 }
 
 export interface LaserBeam {
@@ -214,6 +218,7 @@ export interface GameState {
   weaponMastery: Record<string, WeaponMasteryProgress>;
   masteryAtRunStart: Record<string, WeaponMasteryProgress>;
   masteryXpGained: Record<string, number>;
+  overclockXpGained: Record<string, number>;
   sharedBonuses: SharedAccountBonuses;
   runXpFactor: number;
 }

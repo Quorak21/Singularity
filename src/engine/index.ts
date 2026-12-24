@@ -18,9 +18,12 @@ export {
   updateJammerZones,
 } from "./jammer";
 export {
+  addOverclockLevelsToWeapons,
   applyMasteryXp,
   cloneWeaponMasteryMap,
   grantKillMasteryXp,
+  refreshLiveMasteryBonuses,
+  weaponsAtMasteryCap,
 } from "./mastery";
 export { applyUpgrade, createGame, isRunFrozen, resolveDashDirection, spawnEnemy, stepGame, togglePause } from "./simulation";
 export { syncProjectileLifetime } from "./weaponRuntime";

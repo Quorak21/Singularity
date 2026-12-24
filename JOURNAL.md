@@ -2,6 +2,14 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #12 — Overclock infini
+
+- Overclock infini après le cap 100 : `floor(1000 * 1.15^k)`, `+1 %` dégâts par niveau
+- Surplus d’XP de maîtrise au niveau 100 versé dans l’Overclock, XP cumulative en save
+- Paliers visuels néon aux caps OC 10 / 25 / 50 pour Impulsion, Arc Tesla et Drones Orbitaux
+- Titre, pause `Tab` et Game Over : niveau OC, barre, bonus et paliers débloqués
+- Panneau dev `F2` : `Armes → Nv 100`, `+1 Overclock`, `+10 Overclock`
+
 ## PR #11 — XP persistante d’armes (cap 100)
 
 - XP de maîtrise par arme, formule `floor(80 * L^1.5)`, cap **100**

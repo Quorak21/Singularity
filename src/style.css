@@ -120,6 +120,10 @@ body,
   background: var(--amber);
 }
 
+.bar.mastery.overclock > span {
+  background: var(--cyan);
+}
+
 .bar.dash > span {
   background: var(--cyan);
 }
@@ -406,11 +410,15 @@ button.reset-save.armed {
   position: absolute;
   right: 16px;
   bottom: 16px;
-  width: 168px;
+  width: 196px;
   padding: 10px;
   background: rgba(8, 14, 20, 0.78);
   border: 1px solid rgba(62, 224, 255, 0.28);
   pointer-events: none;
+}
+
+.dev-panel .dev-panel-title + .dev-panel-list + .dev-panel-title {
+  margin-top: 12px;
 }
 
 .dev-panel-title {

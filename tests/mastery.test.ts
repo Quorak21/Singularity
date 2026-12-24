@@ -67,18 +67,20 @@ describe("XP de maîtrise d'armes", () => {
     expect(result.levelsGained).toBe(2);
   });
 
-  it("plafonne au niveau 100, remet l'XP à 0 et laisse overclockXp intact", () => {
+  it("atteint le niveau 100 et verse le surplus d'XP dans l'Overclock", () => {
     const almost = {
       xp: masteryXpRequiredForLevel(99) - 10,
       level: 99,
       overclockXp: 12,
     };
     const capped = applyMasteryXp(almost, 40);
-    expect(capped.progress).toEqual({ xp: 0, level: 100, overclockXp: 12 });
+    expect(capped.progress).toEqual({ xp: 0, level: 100, overclockXp: 42 });
+    expect(capped.overclockXpGained).toBe(30);
 
     const already = applyMasteryXp({ xp: 0, level: 100, overclockXp: 12 }, 500);
-    expect(already.progress).toEqual({ xp: 0, level: 100, overclockXp: 12 });
+    expect(already.progress).toEqual({ xp: 0, level: 100, overclockXp: 512 });
     expect(already.levelsGained).toBe(0);
+    expect(already.overclockXpGained).toBe(500);
   });
 
   it("attribue l'XP de kill à toutes les armes équipées", () => {

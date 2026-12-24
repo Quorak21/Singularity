@@ -113,6 +113,14 @@ describe("sauvegarde JSON versionnée", () => {
     expect(loaded.weapons.pulse).toEqual({ xp: 0, level: 100, overclockXp: 3 });
   });
 
+  it("conserve l'XP cumulative d'Overclock d'une save v1 existante", () => {
+    const loaded = migrateSave({
+      schemaVersion: 1,
+      weapons: { pulse: { xp: 0, level: 100, overclockXp: 2500 } },
+    });
+    expect(loaded.weapons.pulse).toEqual({ xp: 0, level: 100, overclockXp: 2500 });
+  });
+
   it("n'interrompt pas le reset si l'écriture locale échoue", () => {
     const storage: StorageLike = {
       getItem(): string | null {
