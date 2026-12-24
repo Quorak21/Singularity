@@ -1,5 +1,5 @@
 import { ARENA, ENEMIES, MAX_ENEMIES, SPAWN_DIRECTOR } from "../data";
-import type { FormationDef, SpawnDirectorDef, SpawnTypeDef } from "../data/types";
+import type { EnemyDef, FormationDef, SpawnDirectorDef, SpawnTypeDef } from "../data/types";
 import { clamp } from "./math";
 import type { EnemyState, GameState } from "./types";
 
@@ -9,6 +9,14 @@ function requireEnemy(defId: string) {
     throw new Error(`Unknown enemy: ${defId}`);
   }
   return def;
+}
+
+function initialFireCooldownMs(def: EnemyDef): number {
+  const cooldown = def.ranged?.fireCooldownMs ?? def.laser?.fireCooldownMs;
+  if (cooldown === undefined) {
+    return 0;
+  }
+  return Math.min(500, cooldown);
 }
 
 function nextId(state: GameState): number {
@@ -39,10 +47,15 @@ export function spawnEnemy(state: GameState, defId: string, x: number, y: number
     xp: def.xp,
     hitFlashMs: 0,
     telegraphMs: 0,
-    fireCooldownMs: def.ranged ? Math.min(500, def.ranged.fireCooldownMs) : 0,
+    fireCooldownMs: initialFireCooldownMs(def),
+    aimX: x,
+    aimY: y,
+    aimLocked: false,
   };
   state.enemies.push(enemy);
   clampEntityToArena(enemy);
+  enemy.aimX = enemy.x;
+  enemy.aimY = enemy.y;
   return enemy;
 }
 

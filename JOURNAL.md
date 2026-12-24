@@ -2,6 +2,13 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #6 — Tireur et directeur de spawn hybride
+
+- Tireur : losange orange, mi-distance, télégraphe court puis projectile lent
+- Directeur de spawn hybride : budget par seconde, coût Chasseur `1` / Tireur `3`, plafond `maxAlive`
+- Arrivée du Tireur vers `35 s` ; 1ʳᵉ formation ponctuelle (essaim / escouade) vers `65 s`
+- Projectiles ennemis en losange magenta, sans halo
+
 ## PR #5 — 3ᵉ arme Drones Orbitaux
 
 - Drones Orbitaux : 2 drones violets en orbite, dégâts au contact, cooldown court, léger recul radial

@@ -22,3 +22,34 @@ export function circlesSeparate(
 ): boolean {
   return !circlesOverlap(ax, ay, ar, bx, by, br);
 }
+
+export function distPointToSegment(
+  px: number,
+  py: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+): number {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq <= 1e-12) {
+    return Math.hypot(px - x1, py - y1);
+  }
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+  return Math.hypot(px - (x1 + dx * t), py - (y1 + dy * t));
+}
+
+export function circleHitsSegment(
+  cx: number,
+  cy: number,
+  radius: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  halfWidth: number,
+): boolean {
+  return distPointToSegment(cx, cy, x1, y1, x2, y2) <= radius + halfWidth;
+}

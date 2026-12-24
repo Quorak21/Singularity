@@ -1,4 +1,4 @@
-export { circlesOverlap, circlesSeparate } from "./collision";
+export { circleHitsSegment, circlesOverlap, circlesSeparate, distPointToSegment } from "./collision";
 export { createKeyboardController } from "./input";
 export type { KeyboardController, MoveInput } from "./input";
 export { createGameLoop, FIXED_DT, MAX_FRAME_DT } from "./loop";
@@ -17,6 +17,7 @@ export type {
   CreateGameOptions,
   DashTrailPoint,
   GameState,
+  LaserBeam,
   OrbitHitCooldown,
   PlayerState,
   ProjectileOwner,

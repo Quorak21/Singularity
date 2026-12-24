@@ -21,7 +21,7 @@ import {
   xpRequiredForLevel,
 } from "../data";
 import type { EnemyDef, WeaponDef } from "../data/types";
-import { circlesOverlap } from "./collision";
+import { circleHitsSegment, circlesOverlap } from "./collision";
 import type { MoveInput } from "./input";
 import { applyLevelUpChoice, rollLevelUpChoices } from "./levelup";
 import { clamp, distSq, normalize } from "./math";
@@ -144,6 +144,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     nanorepairs: [],
     fx: [],
     chains: [],
+    lasers: [],
     spawnBudget: SPAWN_DIRECTOR.startingBudget,
     pendingSpawnId: null,
     nextFormationMs: SPAWN_DIRECTOR.formationFirstMs,
@@ -256,6 +257,28 @@ function enemyDefOf(enemy: EnemyState): EnemyDef {
   return requireDef(ENEMIES, enemy.defId, "enemy");
 }
 
+function comfortBand(dist: number, preferredRange: number, rangeSlack: number): boolean {
+  return dist >= preferredRange - rangeSlack && dist <= preferredRange + rangeSlack;
+}
+
+function holdPreferredRange(
+  enemy: EnemyState,
+  towardX: number,
+  towardY: number,
+  dist: number,
+  preferredRange: number,
+  rangeSlack: number,
+  dt: number,
+): void {
+  if (dist > preferredRange + rangeSlack) {
+    enemy.x += towardX * enemy.moveSpeed * dt;
+    enemy.y += towardY * enemy.moveSpeed * dt;
+  } else if (dist < preferredRange - rangeSlack) {
+    enemy.x -= towardX * enemy.moveSpeed * dt;
+    enemy.y -= towardY * enemy.moveSpeed * dt;
+  }
+}
+
 function fireEnemyShot(state: GameState, enemy: EnemyState, def: EnemyDef): void {
   const ranged = def.ranged;
   if (!ranged) {
@@ -295,13 +318,15 @@ function updateKiteEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt:
   const toward = normalize(dx, dy);
 
   if (enemy.telegraphMs <= 0) {
-    if (dist > ranged.preferredRange + ranged.rangeSlack) {
-      enemy.x += toward.x * enemy.moveSpeed * dt;
-      enemy.y += toward.y * enemy.moveSpeed * dt;
-    } else if (dist < ranged.preferredRange - ranged.rangeSlack) {
-      enemy.x -= toward.x * enemy.moveSpeed * dt;
-      enemy.y -= toward.y * enemy.moveSpeed * dt;
-    }
+    holdPreferredRange(
+      enemy,
+      toward.x,
+      toward.y,
+      dist,
+      ranged.preferredRange,
+      ranged.rangeSlack,
+      dt,
+    );
   }
 
   const dtMs = dt * 1000;
@@ -315,11 +340,134 @@ function updateKiteEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt:
   }
 
   enemy.fireCooldownMs = Math.max(0, enemy.fireCooldownMs - dtMs);
-  const inComfortBand =
-    dist >= ranged.preferredRange - ranged.rangeSlack &&
-    dist <= ranged.preferredRange + ranged.rangeSlack;
-  if (enemy.fireCooldownMs <= 0 && inComfortBand && dist <= ranged.fireRange) {
+  if (
+    enemy.fireCooldownMs <= 0 &&
+    comfortBand(dist, ranged.preferredRange, ranged.rangeSlack) &&
+    dist <= ranged.fireRange
+  ) {
     enemy.telegraphMs = ranged.telegraphMs;
+  }
+}
+
+function applyLaserHit(state: GameState, damage: number): void {
+  if (state.player.dashing || state.player.invulnMs > 0) {
+    return;
+  }
+
+  state.player.hp = Math.max(0, state.player.hp - damage);
+  state.player.invulnMs = PLAYER_INVULN_MS;
+  state.player.hitFlashMs = HIT_FLASH_MS + 40;
+  addFx(state, state.player.x, state.player.y, "hit", 16, 160);
+  if (state.player.hp <= 0) {
+    state.status = "gameover";
+  }
+}
+
+function fireSniperLaser(state: GameState, enemy: EnemyState, def: EnemyDef): void {
+  const laser = def.laser;
+  if (!laser) {
+    return;
+  }
+
+  let dir = normalize(enemy.aimX - enemy.x, enemy.aimY - enemy.y);
+  if (dir.x === 0 && dir.y === 0) {
+    dir = normalize(state.player.x - enemy.x, state.player.y - enemy.y);
+  }
+  if (dir.x === 0 && dir.y === 0) {
+    dir = { x: 1, y: 0 };
+  }
+
+  const x1 = enemy.x;
+  const y1 = enemy.y;
+  const x2 = enemy.x + dir.x * laser.beamLength;
+  const y2 = enemy.y + dir.y * laser.beamLength;
+  const lifeMs = Math.max(120, Math.min(160, laser.beamLifeMs));
+
+  state.lasers.push({
+    id: nextId(state),
+    x1,
+    y1,
+    x2,
+    y2,
+    width: laser.beamWidth,
+    lifeMs,
+    maxLifeMs: lifeMs,
+    color: laser.beamColor,
+  });
+
+  if (
+    circleHitsSegment(
+      state.player.x,
+      state.player.y,
+      state.player.radius,
+      x1,
+      y1,
+      x2,
+      y2,
+      laser.beamWidth * 0.5,
+    )
+  ) {
+    applyLaserHit(state, laser.beamDamage);
+  }
+}
+
+function updateSnipeEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt: number): void {
+  const laser = def.laser;
+  if (!laser) {
+    const dir = normalize(state.player.x - enemy.x, state.player.y - enemy.y);
+    enemy.x += dir.x * enemy.moveSpeed * dt;
+    enemy.y += dir.y * enemy.moveSpeed * dt;
+    return;
+  }
+
+  const dx = state.player.x - enemy.x;
+  const dy = state.player.y - enemy.y;
+  const dist = Math.hypot(dx, dy);
+  const toward = normalize(dx, dy);
+
+  if (enemy.telegraphMs <= 0) {
+    holdPreferredRange(
+      enemy,
+      toward.x,
+      toward.y,
+      dist,
+      laser.preferredRange,
+      laser.rangeSlack,
+      dt,
+    );
+    enemy.aimLocked = false;
+    enemy.aimX = state.player.x;
+    enemy.aimY = state.player.y;
+  }
+
+  const dtMs = dt * 1000;
+  if (enemy.telegraphMs > 0) {
+    enemy.telegraphMs = Math.max(0, enemy.telegraphMs - dtMs);
+    if (enemy.telegraphMs > laser.lockMs) {
+      enemy.aimLocked = false;
+      enemy.aimX = state.player.x;
+      enemy.aimY = state.player.y;
+    } else {
+      enemy.aimLocked = true;
+    }
+    if (enemy.telegraphMs <= 0) {
+      fireSniperLaser(state, enemy, def);
+      enemy.fireCooldownMs = laser.fireCooldownMs;
+      enemy.aimLocked = false;
+    }
+    return;
+  }
+
+  enemy.fireCooldownMs = Math.max(0, enemy.fireCooldownMs - dtMs);
+  if (
+    enemy.fireCooldownMs <= 0 &&
+    comfortBand(dist, laser.preferredRange, laser.rangeSlack) &&
+    dist <= laser.fireRange
+  ) {
+    enemy.telegraphMs = laser.telegraphMs;
+    enemy.aimLocked = false;
+    enemy.aimX = state.player.x;
+    enemy.aimY = state.player.y;
   }
 }
 
@@ -328,6 +476,8 @@ function moveEnemies(state: GameState, dt: number): void {
     const def = enemyDefOf(enemy);
     if (def.behavior === "kite") {
       updateKiteEnemy(state, enemy, def, dt);
+    } else if (def.behavior === "snipe") {
+      updateSnipeEnemy(state, enemy, def, dt);
     } else {
       const dir = normalize(state.player.x - enemy.x, state.player.y - enemy.y);
       enemy.x += dir.x * enemy.moveSpeed * dt;
@@ -897,6 +1047,17 @@ function updateChains(state: GameState, dt: number): void {
   state.chains = remaining;
 }
 
+function updateLasers(state: GameState, dt: number): void {
+  const remaining: GameState["lasers"] = [];
+  for (const beam of state.lasers) {
+    beam.lifeMs -= dt * 1000;
+    if (beam.lifeMs > 0) {
+      remaining.push(beam);
+    }
+  }
+  state.lasers = remaining;
+}
+
 function openLevelUpIfNeeded(state: GameState): void {
   if (state.status !== "playing" || state.pendingLevelUps <= 0) {
     return;
@@ -951,6 +1112,7 @@ export function applyUpgrade(state: GameState, upgradeId: string): boolean {
 export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   updateFx(state, dt);
   updateChains(state, dt);
+  updateLasers(state, dt);
   updateDashTrail(state, dt);
 
   if (state.status !== "playing") {

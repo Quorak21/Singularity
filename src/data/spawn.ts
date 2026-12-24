@@ -26,6 +26,13 @@ export const SPAWN_DIRECTOR: SpawnDirectorDef = {
       spawnWeight: 2,
       maxAlive: 10,
     },
+    {
+      enemyId: "sniper",
+      budgetCost: 8,
+      unlockTimeMs: 58_000,
+      spawnWeight: 1,
+      maxAlive: 2,
+    },
   ],
   formations: [
     {

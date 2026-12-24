@@ -130,6 +130,138 @@ describe("directeur de spawn hybride", () => {
     }
   });
 
+  it("n'introduit le Sniper qu'après son temps d'entrée", () => {
+    const sniperType = SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "sniper");
+    expect(sniperType).toBeDefined();
+    if (!sniperType) {
+      return;
+    }
+    expect(sniperType.unlockTimeMs).toBeGreaterThanOrEqual(55_000);
+    expect(sniperType.unlockTimeMs).toBeLessThanOrEqual(60_000);
+
+    const before = createGame({ seed: 77, autoSpawn: true });
+    let sawSniperBefore = false;
+    runFor(before, sniperType.unlockTimeMs - 1500, () => {
+      if (before.enemies.some((enemy) => enemy.defId === "sniper")) {
+        sawSniperBefore = true;
+      }
+    });
+    expect(sawSniperBefore).toBe(false);
+
+    const after = createGame({ seed: 78, autoSpawn: false });
+    survive(after);
+    after.timeMs = sniperType.unlockTimeMs;
+    after.spawnBudget = SPAWN_DIRECTOR.maxBankedBudget;
+    after.nextFormationMs = 999_000;
+    const director = {
+      ...SPAWN_DIRECTOR,
+      startingBudget: SPAWN_DIRECTOR.maxBankedBudget,
+      maxBankedBudget: SPAWN_DIRECTOR.maxBankedBudget,
+      budgetPerSecondStart: 20,
+      budgetPerSecondEnd: 20,
+      formationFirstMs: 999_000,
+      types: SPAWN_DIRECTOR.types.map((entry) =>
+        entry.enemyId === "sniper" ? { ...entry, spawnWeight: 40 } : { ...entry, spawnWeight: 0 },
+      ),
+    };
+
+    let sawSniperAfter = false;
+    for (let i = 0; i < 40; i += 1) {
+      tickSpawnDirector(after, FIXED_DT, director);
+      if (after.enemies.some((enemy) => enemy.defId === "sniper")) {
+        sawSniperAfter = true;
+        break;
+      }
+    }
+    expect(sawSniperAfter).toBe(true);
+  });
+
+  it("respecte le coût budget lourd du Sniper", () => {
+    const sniperType = SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "sniper");
+    expect(sniperType).toBeDefined();
+    if (!sniperType) {
+      return;
+    }
+    expect(sniperType.budgetCost).toBeGreaterThanOrEqual(7);
+    expect(sniperType.budgetCost).toBeGreaterThan(
+      SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "shooter")?.budgetCost ?? 0,
+    );
+
+    const director: SpawnDirectorDef = {
+      ...SPAWN_DIRECTOR,
+      startingBudget: sniperType.budgetCost - 1,
+      maxBankedBudget: sniperType.budgetCost - 1,
+      budgetPerSecondStart: 0,
+      budgetPerSecondEnd: 0,
+      formationFirstMs: 999_000,
+      types: [
+        {
+          enemyId: "sniper",
+          budgetCost: sniperType.budgetCost,
+          unlockTimeMs: 0,
+          spawnWeight: 1,
+          maxAlive: 2,
+        },
+      ],
+    };
+
+    const poor = createGame({ seed: 79, autoSpawn: false });
+    survive(poor);
+    poor.spawnBudget = director.startingBudget;
+    poor.timeMs = 1000;
+    for (let i = 0; i < 12; i += 1) {
+      tickSpawnDirector(poor, FIXED_DT, director);
+    }
+    expect(countAlive(poor, "sniper")).toBe(0);
+
+    const funded: SpawnDirectorDef = {
+      ...director,
+      startingBudget: sniperType.budgetCost,
+      maxBankedBudget: sniperType.budgetCost,
+    };
+    const rich = createGame({ seed: 80, autoSpawn: false });
+    survive(rich);
+    rich.spawnBudget = funded.startingBudget;
+    rich.timeMs = 1000;
+    tickSpawnDirector(rich, FIXED_DT, funded);
+    expect(countAlive(rich, "sniper")).toBe(1);
+    expect(rich.spawnBudget).toBeCloseTo(0);
+  });
+
+  it("plafonne le Sniper à maxAlive: 2", () => {
+    const sniperType = SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "sniper");
+    expect(sniperType?.maxAlive).toBe(2);
+
+    const director: SpawnDirectorDef = {
+      ...SPAWN_DIRECTOR,
+      startingBudget: 40,
+      maxBankedBudget: 40,
+      budgetPerSecondStart: 24,
+      budgetPerSecondEnd: 24,
+      formationFirstMs: 999_000,
+      types: [
+        {
+          enemyId: "sniper",
+          budgetCost: 8,
+          unlockTimeMs: 0,
+          spawnWeight: 1,
+          maxAlive: 2,
+        },
+      ],
+    };
+
+    const game = createGame({ seed: 81, autoSpawn: false });
+    survive(game);
+    game.spawnBudget = director.startingBudget;
+    game.timeMs = 1000;
+
+    for (let i = 0; i < 40; i += 1) {
+      tickSpawnDirector(game, FIXED_DT, director);
+    }
+
+    expect(countAlive(game, "sniper")).toBe(2);
+  });
+
   it("fait apparaître une formation mixte une fois le Tireur débloqué", () => {
     const game = createGame({ seed: 76, autoSpawn: false });
     survive(game);

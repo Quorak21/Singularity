@@ -12,6 +12,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     color: 0xff_4d_6d,
     behavior: "chase",
     shape: "triangle",
+    canBeElite: true,
   },
   shooter: {
     id: "shooter",
@@ -24,6 +25,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     color: 0xff_8a_3d,
     behavior: "kite",
     shape: "diamond",
+    canBeElite: true,
     ranged: {
       preferredRange: 240,
       rangeSlack: 20,
@@ -37,7 +39,35 @@ export const ENEMIES: Record<string, EnemyDef> = {
       projectileColor: 0xff_4a_d2,
     },
   },
+  sniper: {
+    id: "sniper",
+    name: "Sniper",
+    maxHp: 64,
+    moveSpeed: 54,
+    contactDamage: 7,
+    radius: 14,
+    xp: 4,
+    color: 0x3d_e0_ff,
+    behavior: "snipe",
+    shape: "chevron",
+    canBeElite: false,
+    laser: {
+      preferredRange: 370,
+      rangeSlack: 22,
+      fireRange: 500,
+      telegraphMs: 1000,
+      lockMs: 330,
+      fireCooldownMs: 3800,
+      beamLifeMs: 140,
+      beamWidth: 7,
+      beamLength: 980,
+      beamDamage: 20,
+      beamColor: 0xff_f4_f6,
+      aimColor: 0xff_2a_4a,
+    },
+  },
 };
 
 export const DEFAULT_ENEMY_ID = "scrapDrone";
 export const SHOOTER_ENEMY_ID = "shooter";
+export const SNIPER_ENEMY_ID = "sniper";
