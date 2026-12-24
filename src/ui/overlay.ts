@@ -7,7 +7,7 @@ import {
 } from "../data";
 import type { GameState } from "../engine/types";
 import type { SaveData } from "../save/schema";
-import { clamp01, formatTime } from "./format";
+import { clamp01, formatRunXpHud, formatTime, formatUiNumber } from "./format";
 import {
   chassisMasteryProgressRatio,
   formatChassisHpBonus,
@@ -248,7 +248,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       );
       titleChassis.replaceChildren(el("div", "hud-label", "Exo-squelette"));
       const chassisGrid = el("div", "chassis-grid");
-      for (const row of titleChassisRows(save.chassis)) {
+      for (const row of titleChassisRows(save.chassis, save.weapons)) {
         const card = el("button", "chassis-card interactive");
         card.type = "button";
         if (row.id === selectedChassisId) {
@@ -304,7 +304,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     },
     updateHud(state: GameState): void {
       const hpText = `${Math.ceil(state.player.hp)} / ${Math.ceil(state.player.maxHp)}`;
-      const xpText = `Niv. ${state.level}  ${state.xp} / ${state.xpToNext}`;
+      const xpText = formatRunXpHud(state.level, state.xp, state.xpToNext);
       const timerText = formatTime(state.timeMs);
       const killsText = `Kills ${state.kills}`;
       const weaponNames = state.weapons
@@ -382,10 +382,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       chassis.append(el("div", "hud-label", chassisDef ? `Exo-squelette · ${chassisDef.name}` : "Exo-squelette"));
       chassis.append(
         el("div", "pause-stat", `PV ${Math.ceil(state.player.hp)} / ${Math.ceil(state.player.maxHp)}`),
-        el("div", "pause-stat", `Vitesse ${formatHudNumber(state.player.moveSpeed)}`),
-        el("div", "pause-stat", `Réduction ${formatHudNumber(state.player.damageReduction * 100)} %`),
-        el("div", "pause-stat", `Dash ${(state.player.dashCooldownMaxMs / 1000).toFixed(2)} s`),
-        el("div", "pause-stat", `Rayon de ramassage ${formatHudNumber(state.player.pickupRadius)} px`),
+        el("div", "pause-stat", `Vitesse ${formatUiNumber(state.player.moveSpeed)}`),
+        el("div", "pause-stat", `Réduction ${formatUiNumber(state.player.damageReduction * 100)} %`),
+        el("div", "pause-stat", `Dash ${formatUiNumber(state.player.dashCooldownMaxMs / 1000, 2)} s`),
+        el("div", "pause-stat", `Rayon de ramassage ${formatUiNumber(state.player.pickupRadius)} px`),
       );
       if (chassisProgress) {
         chassis.append(el("div", "mastery-line", formatChassisMasteryLine(chassisProgress)));
@@ -464,8 +464,4 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       return CHASSIS[selectedChassisId] ? selectedChassisId : DEFAULT_CHASSIS_ID;
     },
   };
-}
-
-function formatHudNumber(value: number): string {
-  return Number.isInteger(value) ? `${value}` : value.toFixed(1);
 }

@@ -1,7 +1,8 @@
-import { CHASSIS, CHASSIS_SELECT_ORDER, DEFAULT_CHASSIS_ID } from "../data/chassis";
+import { CHASSIS_SELECT_ORDER } from "../data/chassis";
 import {
   CHASSIS_MASTERY_MAX_LEVEL,
-  chassisMasteryHpBonus,
+  chassisEffectiveDashCooldownMs,
+  chassisEffectiveMaxHp,
   clampChassisMastery,
   createDefaultChassisMastery,
   createDefaultChassisMasteryMap,
@@ -193,25 +194,7 @@ export function applySharedBonusesToWeapon(
   syncProjectileLifetime(weapon);
 }
 
-export function chassisEffectiveMaxHp(
-  chassisId: string,
-  chassisLevel: number,
-  bonuses: SharedAccountBonuses,
-): number {
-  const def = CHASSIS[chassisId] ?? CHASSIS[DEFAULT_CHASSIS_ID];
-  const baseHp = def?.maxHp ?? 100;
-  return baseHp * (1 + chassisMasteryHpBonus(chassisLevel)) + bonuses.maxHp;
-}
-
-export function chassisEffectiveDashCooldownMs(
-  chassisId: string,
-  bonuses: SharedAccountBonuses,
-): number {
-  const def = CHASSIS[chassisId] ?? CHASSIS[DEFAULT_CHASSIS_ID];
-  const base = def?.dashCooldownMs ?? 3000;
-  const reduction = Math.min(0.9, Math.max(0, bonuses.dashCooldownReduction));
-  return base * (1 - reduction);
-}
+export { chassisEffectiveDashCooldownMs, chassisEffectiveMaxHp } from "../data/chassisMastery";
 
 export function applySharedBonusesToChassis(state: GameState, bonuses: SharedAccountBonuses): void {
   const chassisLevel = chassisProgressOf(state.chassisMastery, state.chassisId).level;

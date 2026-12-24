@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { chassisEffectiveRunStats, computeSharedBonuses } from "../src/data";
+import { createGame } from "../src/engine/simulation";
+import { applyRunXp } from "../src/engine/xp";
+import { formatRunXpHud, formatUiNumber } from "../src/ui/format";
+import {
+  formatPercent,
+  formatWeaponMasteryDamageBonus,
+  titleChassisRows,
+} from "../src/ui/masteryView";
+
+describe("formatage UI des nombres", () => {
+  it("affiche l'XP de run en entiers même avec le bonus +15 %", () => {
+    const gained = 3 * 1.15;
+    expect(gained).not.toBe(3.45);
+    const result = applyRunXp(1, 0, gained);
+    expect(result.xp).toBe(gained);
+    expect(formatRunXpHud(result.level, result.xp, result.xpToNext)).toBe("Niv. 1  3 / 10");
+    expect(formatRunXpHud(1, 3.4499999999999997, 10)).toBe("Niv. 1  3 / 10");
+  });
+
+  it("n'affiche jamais un flottant IEEE brut", () => {
+    expect(formatUiNumber(102.00000000000001)).toBe("102");
+    expect(formatUiNumber(3.4499999999999997)).toBe("3.4");
+    expect(formatUiNumber(0.15 * 100)).toBe("15");
+    expect(formatPercent(0.1 + 0.05)).toBe("15 %");
+    expect(formatWeaponMasteryDamageBonus(15)).toBe("+7 % dégâts arme");
+  });
+
+  it("affiche sur le titre les stats effectives identiques au début de run", () => {
+    const weapons = {
+      pulse: { xp: 0, level: 1, overclockXp: 0 },
+      teslaArc: { xp: 0, level: 20, overclockXp: 0 },
+      orbitalDrones: { xp: 0, level: 10, overclockXp: 0 },
+    };
+    const chassis = {
+      prototype: { xp: 0, level: 4 },
+      volt: { xp: 0, level: 20 },
+    };
+    const bonuses = computeSharedBonuses(weapons, chassis);
+    const rows = titleChassisRows(chassis, weapons);
+    const prototype = rows.find((row) => row.id === "prototype");
+    const volt = rows.find((row) => row.id === "volt");
+    expect(prototype).toBeDefined();
+    expect(volt).toBeDefined();
+
+    const prototypeRun = createGame({
+      seed: 401,
+      autoSpawn: false,
+      chassisId: "prototype",
+      weaponMastery: weapons,
+      chassisMastery: chassis,
+    });
+    const voltRun = createGame({
+      seed: 402,
+      autoSpawn: false,
+      chassisId: "volt",
+      weaponMastery: weapons,
+      chassisMastery: chassis,
+    });
+
+    const prototypeEffective = chassisEffectiveRunStats("prototype", 4, bonuses);
+    const voltEffective = chassisEffectiveRunStats("volt", 20, bonuses);
+    expect(prototypeEffective.maxHp).toBeCloseTo(101.5);
+    expect(prototypeRun.player.maxHp).toBeCloseTo(prototypeEffective.maxHp);
+    expect(prototypeRun.player.moveSpeed).toBeCloseTo(prototypeEffective.moveSpeed);
+    expect(prototypeRun.player.dashCooldownMaxMs).toBeCloseTo(prototypeEffective.dashCooldownMs);
+    expect(voltRun.player.maxHp).toBeCloseTo(voltEffective.maxHp);
+    expect(voltRun.player.moveSpeed).toBeCloseTo(voltEffective.moveSpeed);
+    expect(voltRun.player.dashCooldownMaxMs).toBeCloseTo(voltEffective.dashCooldownMs);
+
+    expect(prototype?.stats).toBe(
+      `PV ${formatUiNumber(prototypeRun.player.maxHp)} · Vitesse ${formatUiNumber(prototypeRun.player.moveSpeed)} · Dash ${formatUiNumber(prototypeRun.player.dashCooldownMaxMs / 1000)} s`,
+    );
+    expect(prototype?.stats).toContain("PV 101.5");
+    expect(prototype?.bonus).toBe("+1.5 % PV max");
+    expect(volt?.stats).toBe(
+      `PV ${formatUiNumber(voltRun.player.maxHp)} · Vitesse ${formatUiNumber(voltRun.player.moveSpeed)} · Dash ${formatUiNumber(voltRun.player.dashCooldownMaxMs / 1000)} s`,
+    );
+    expect(prototype?.stats).not.toMatch(/\d\.\d{5,}/);
+    expect(volt?.stats).not.toMatch(/\d\.\d{5,}/);
+  });
+});

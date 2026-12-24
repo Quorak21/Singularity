@@ -5,13 +5,22 @@ export {
   CHASSIS_MASTERY_HP_PER_LEVEL,
   CHASSIS_MASTERY_MAX_LEVEL,
   EMPTY_CHASSIS_SHARED_BONUSES,
+  chassisEffectiveDashCooldownMs,
+  chassisEffectiveMaxHp,
+  chassisEffectiveMoveSpeed,
+  chassisEffectiveRunStats,
   chassisMasteryHpBonus,
   clampChassisMastery,
   computeChassisSharedBonuses,
   createDefaultChassisMastery,
   createDefaultChassisMasteryMap,
 } from "./chassisMastery";
-export type { ChassisMasteryProgress, ChassisSharedBonuses } from "./chassisMastery";
+export type {
+  ChassisEffectiveStats,
+  ChassisMasteryProgress,
+  ChassisRunBonusInput,
+  ChassisSharedBonuses,
+} from "./chassisMastery";
 export { DASH } from "./dash";
 export {
   ENEMIES,

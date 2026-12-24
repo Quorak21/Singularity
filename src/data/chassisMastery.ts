@@ -1,4 +1,4 @@
-import { CHASSIS_SELECT_ORDER } from "./chassis";
+import { CHASSIS, CHASSIS_SELECT_ORDER, DEFAULT_CHASSIS_ID } from "./chassis";
 import { MASTERY_MILESTONE_STEP, WEAPON_MASTERY_MAX_LEVEL } from "./mastery";
 
 export const CHASSIS_MASTERY_MAX_LEVEL = WEAPON_MASTERY_MAX_LEVEL;
@@ -20,6 +20,18 @@ export interface ChassisSharedBonuses {
   dashCooldownReduction: number;
   damageReduction: number;
   moveSpeed: number;
+}
+
+export interface ChassisEffectiveStats {
+  maxHp: number;
+  moveSpeed: number;
+  dashCooldownMs: number;
+}
+
+export interface ChassisRunBonusInput {
+  maxHp: number;
+  moveSpeed: number;
+  dashCooldownReduction: number;
 }
 
 export const EMPTY_CHASSIS_SHARED_BONUSES: ChassisSharedBonuses = {
@@ -102,5 +114,49 @@ export function computeChassisSharedBonuses(
     dashCooldownReduction: milestoneParityCount(prototypeLevel, "even") * PROTOTYPE_DASH_PER_EVEN,
     damageReduction: milestoneParityCount(voltLevel, "odd") * VOLT_DR_PER_ODD,
     moveSpeed: milestoneParityCount(voltLevel, "even") * VOLT_MOVE_PER_EVEN,
+  };
+}
+
+function chassisDefOf(chassisId: string) {
+  return CHASSIS[chassisId] ?? CHASSIS[DEFAULT_CHASSIS_ID];
+}
+
+/** PV max effectifs au lancement : base × bonus propre + PV max partagés. */
+export function chassisEffectiveMaxHp(
+  chassisId: string,
+  chassisLevel: number,
+  bonuses: Pick<ChassisRunBonusInput, "maxHp">,
+): number {
+  const baseHp = chassisDefOf(chassisId)?.maxHp ?? 100;
+  return baseHp * (1 + chassisMasteryHpBonus(chassisLevel)) + bonuses.maxHp;
+}
+
+export function chassisEffectiveMoveSpeed(
+  chassisId: string,
+  bonuses: Pick<ChassisRunBonusInput, "moveSpeed">,
+): number {
+  const baseSpeed = chassisDefOf(chassisId)?.moveSpeed ?? 210;
+  return baseSpeed * (1 + bonuses.moveSpeed);
+}
+
+export function chassisEffectiveDashCooldownMs(
+  chassisId: string,
+  bonuses: Pick<ChassisRunBonusInput, "dashCooldownReduction">,
+): number {
+  const base = chassisDefOf(chassisId)?.dashCooldownMs ?? 3000;
+  const reduction = Math.min(0.9, Math.max(0, bonuses.dashCooldownReduction));
+  return base * (1 - reduction);
+}
+
+/** Stats effectives identiques à celles appliquées au début de run. */
+export function chassisEffectiveRunStats(
+  chassisId: string,
+  chassisLevel: number,
+  bonuses: ChassisRunBonusInput,
+): ChassisEffectiveStats {
+  return {
+    maxHp: chassisEffectiveMaxHp(chassisId, chassisLevel, bonuses),
+    moveSpeed: chassisEffectiveMoveSpeed(chassisId, bonuses),
+    dashCooldownMs: chassisEffectiveDashCooldownMs(chassisId, bonuses),
   };
 }
