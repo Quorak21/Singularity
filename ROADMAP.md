@@ -10,21 +10,16 @@ Vocabulaire : uniquement les termes de Singularity. Les défis passent par des *
 
 ## Slice 0 — Core loop
 
-### PR #5 — 3ᵉ famille d’arme
+### PR #6 — 2ᵉ type de mob + spawner hybride
 
-- 3ᵉ arme data-driven : **Drones Orbitaux**
-- Le premier châssis démarre toujours avec **Impulsion**
-- Toujours 2 armes max équipées en run ; la 2ᵉ se débloque au level-up
+- 2ᵉ type : **Tireur**, silhouette losange orange, mi-distance, télégraphe puis projectile lent
+- Directeur de spawn hybride : flux de fond par budget, arrivée rapide du Tireur, plafond `maxAlive`, 1ʳᵉ formation ponctuelle (essaim / escouade)
 
-### PR #6 — 2ᵉ type de mob lisible
+### PR #7 — 3 spécialistes rares
 
-- 2ᵉ type : silhouette et pattern distincts
-- Spawn mixte dans les vagues
-
-### PR #7 — 3ᵉ et 4ᵉ types de mob
-
-- 3ᵉ puis 4ᵉ type, densité toujours tenable à 60 FPS
-- Base pour **4 types de mobs par palier**
+- **Laser / Sniper**, **Relais / Support**, **Brouilleur / Zone**
+- Budget lourd + plafond simultané `maxAlive`, jamais en Élite
+- Densité toujours tenable à 60 FPS
 
 ### PR #8 — XP persistante d’armes (cap 100)
 
@@ -68,10 +63,11 @@ Vocabulaire : uniquement les termes de Singularity. Les défis passent par des *
 - Chrono jusqu’à 20:00, HUD du timer
 - Fin de run à 20:00 même sans boss (placeholder de clear)
 
-### PR #15 — Pacing des vagues (4 types / palier)
+### PR #15 — Enrichissement des formations (20 min)
 
-- Densité de spawn croissante avec le temps
-- À 0:00, 5:00, 10:00, 15:00 : un type plus fort apparaît et remplace progressivement le précédent
+- Montée du flux de fond sur 20 min
+- Formations enrichies : essaim, encerclement, escouade
+- Mix Masse + spécialistes toujours lisible à 60 FPS
 
 ### PR #16 — Scraps au sol
 
@@ -90,7 +86,7 @@ Vocabulaire : uniquement les termes de Singularity. Les défis passent par des *
 
 ### PR #19 — Élites périodiques
 
-- Élite = version plus grosse et plus forte du mob de la vague en cours
+- Élite = version plus grosse et plus forte d’un mob de **Masse** (Chasseur ou Tireur)
 - Apparition périodique en run
 
 ### PR #20 — Mini-boss à 10:00
@@ -218,7 +214,7 @@ Vocabulaire : uniquement les termes de Singularity. Les défis passent par des *
 ### PR #46 — 3ᵉ palier + scaling
 
 - 3ᵉ palier si la dégressive et les maîtrises tiennent
-- 4 types de mobs propres au palier, scaling jusqu’au Gros Boss
+- Roster de palier : Masse (Chasseur, Tireur) + spécialistes rares, scaling jusqu’au Gros Boss
 
 ## Slice 3 — Skills, uniques, compagnon
 

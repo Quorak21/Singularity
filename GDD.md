@@ -27,26 +27,43 @@ Une run dure **20 minutes maximum**. Tout ce qui est looté en run (**Crédits**
 
 | Temps | Contenu |
 | --- | --- |
-| **0:00 → 20:00** | Vagues de mobs, élites périodiques, événements aléatoires. |
+| **0:00 → 20:00** | Flux de fond, formations ponctuelles, élites périodiques, événements aléatoires. |
 | **10:00** | **Mini-boss du palier**. S’il n’est pas tué, il **reste sur la map**. |
 | **20:00** | **Gros Boss** de fin de run. Si le mini-boss vit encore : **Mini-boss + Gros Boss** en même temps. |
 
-### Pacing des vagues par palier
+### Spawn hybride
 
-- La **densité de spawn** augmente avec le temps.
-- Toutes les **5 min** (0:00, 5:00, 10:00, 15:00), un **nouveau type de mob plus fort** apparaît et **remplace progressivement** le précédent.
-- Pour l’instant : **4 types de mobs par palier**.
+Le directeur de spawn combine trois couches, configurables dans `src/data/` :
+
+- **Flux de fond par budget** : le budget s’accumule chaque seconde et augmente avec le temps de run. Chaque type débloqué a un **coût budget** (Chasseur `1`, Tireur `3`).
+- **Arrivée rapide des types** : le Tireur entre dès ~30–40 s pour que le mix Chasseur + Tireur soit lisible tout de suite.
+- **Formations ponctuelles** : essaim, encerclement, escouade, à intervalles réguliers, pour casser la monotonie du flux.
+
+Les spécialistes rares ont un **budget lourd** et un **plafond simultané** (`maxAlive`). Les Élites périodiques s’ajoutent à ce rythme. Mini-boss à **10:00**, Gros Boss à **20:00**.
+
+### Roster de base (5 archétypes)
+
+**Masse** (budget léger) — seuls types pouvant apparaître en **Élite** :
+
+- **Chasseur** — pression de masse, poursuite au contact.
+- **Tireur** — mi-distance, télégraphe court, projectile lent esquivable.
+
+**Spécialistes rares** (budget lourd + plafond simultané en vie, jamais en Élite) :
+
+- **Laser / Sniper** — trait de visée puis tir rapide en ligne.
+- **Relais / Support** — booste ou protège les robots proches ; cible prioritaire.
+- **Brouilleur / Zone** — zones d’énergie temporaires au sol qui coupent le kiting.
 
 ### Élites
 
-Versions **plus grosses et plus fortes** des mobs classiques de la vague en cours. Elles apparaissent **périodiquement** en run et dans les défis.
+Versions **plus grosses et plus fortes** des mobs de **Masse** (Chasseur, Tireur). Elles apparaissent **périodiquement** en run et dans les défis. Les spécialistes rares n’apparaissent jamais en Élite.
 
-Slice 0 actuelle : la run se termine encore à la mort du châssis. Le timer 10:00 / 20:00, les boss, les élites et le pacing à 4 types arrivent dans les jalons suivants.
+Slice 0 actuelle : la run se termine encore à la mort du châssis. Le timer 10:00 / 20:00, les boss, les élites, les spécialistes et l’enrichissement des formations arrivent dans les jalons suivants. Le Tireur et le socle du spawn hybride sont déjà jouables.
 
 ## Boucle de run (Slice 0 jouable)
 
 1. Entrer dans une arène. Le premier châssis démarre toujours avec **Impulsion** (**1 châssis = 1 arme de départ**). Le châssis se déplace ; les armes agissent toutes seules.
-2. Des vagues de machines spawnent et poursuivent le joueur.
+2. Le flux de fond fait apparaître des **Chasseurs**, puis des **Tireurs** ; une formation ponctuelle peut grouper un essaim ou une escouade.
 3. Les ennemis tués droppent des **gemmes d’XP** et, rarement, une **Nanoréparation** au sol.
 4. Au level-up, le jeu se met en pause et propose 3 choix liés aux armes équipées (ou une nouvelle arme si un slot est libre).
 5. La run se termine à la mort du châssis (Game Over). Rejouer relance avec Impulsion.
@@ -294,7 +311,7 @@ Boucle de run : XP de run → level-up → 3 choix d’armes (nouvelle arme ou u
 
 - Les paliers se débloquent dans l’ordre. Passer au palier supérieur demande du skill, de la chance, ou du farm de maîtrises.
 - Mini-boss de palier à 10:00, Gros Boss à 20:00 (voir rythme de run).
-- 4 types de mobs par palier, rotation toutes les 5 min.
+- Roster de palier : Masse (Chasseur, Tireur) + spécialistes rares, spawn hybride.
 
 ## Direction visuelle
 
@@ -320,7 +337,7 @@ Boucle de run : XP de run → level-up → 3 choix d’armes (nouvelle arme ou u
 - Multijoueur, coop, classements en ligne.
 - Éditeur de niveaux, campagnes narratives longues, cinématiques.
 - Craft complexe, inventaire à grilles.
-- Plus de 3 armes / 3 châssis avant que la meta persistante soit solide. Côté mobs : 4 types par palier.
+- Plus de 3 armes / 3 châssis avant que la meta persistante soit solide. Côté mobs : 5 archétypes de base par palier.
 - Audio final, localisation multi-langue, succès Steam, boutique.
 - Pathfinding avancé, physique ragdoll, 3D.
 - Compte cloud hors structure de save déjà versionnée pour Steam Cloud.

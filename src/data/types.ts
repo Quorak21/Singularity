@@ -36,6 +36,23 @@ export interface WeaponDef {
   knockback: number;
 }
 
+export type EnemyBehavior = "chase" | "kite";
+
+export type EnemyShape = "triangle" | "diamond";
+
+export interface EnemyRangedDef {
+  preferredRange: number;
+  rangeSlack: number;
+  fireRange: number;
+  telegraphMs: number;
+  fireCooldownMs: number;
+  projectileSpeed: number;
+  projectileRadius: number;
+  projectileLifetime: number;
+  projectileDamage: number;
+  projectileColor: number;
+}
+
 export interface EnemyDef {
   id: string;
   name: string;
@@ -45,6 +62,43 @@ export interface EnemyDef {
   radius: number;
   xp: number;
   color: number;
+  behavior: EnemyBehavior;
+  shape: EnemyShape;
+  ranged?: EnemyRangedDef;
+}
+
+export interface SpawnTypeDef {
+  enemyId: string;
+  budgetCost: number;
+  unlockTimeMs: number;
+  spawnWeight: number;
+  maxAlive?: number;
+}
+
+export interface FormationMemberDef {
+  enemyId: string;
+  count: number;
+}
+
+export interface FormationDef {
+  id: string;
+  members: Array<FormationMemberDef>;
+}
+
+export interface SpawnDirectorDef {
+  budgetPerSecondStart: number;
+  budgetPerSecondEnd: number;
+  budgetRampMs: number;
+  maxBankedBudget: number;
+  startingBudget: number;
+  spawnDistanceMin: number;
+  spawnDistanceMax: number;
+  formationFirstMs: number;
+  formationIntervalMs: number;
+  formationSpread: number;
+  maxPurchasesPerTick: number;
+  types: Array<SpawnTypeDef>;
+  formations: Array<FormationDef>;
 }
 
 export type BuildPieceKind = "weapon" | "module";

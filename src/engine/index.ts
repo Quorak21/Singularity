@@ -6,6 +6,12 @@ export { applyRunXp } from "./xp";
 export type { XpApplyResult } from "./xp";
 export { orbitDroneAngle, orbitDronePosition } from "./orbit";
 export { applyUpgrade, createGame, resolveDashDirection, spawnEnemy, stepGame } from "./simulation";
+export {
+  budgetPerSecond,
+  countAlive,
+  spawnFormation,
+  tickSpawnDirector,
+} from "./spawn";
 export type {
   ChainBolt,
   CreateGameOptions,
@@ -13,6 +19,8 @@ export type {
   GameState,
   OrbitHitCooldown,
   PlayerState,
+  ProjectileOwner,
+  ProjectileState,
   RunStatus,
   WeaponRuntime,
 } from "./types";

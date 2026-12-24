@@ -83,7 +83,11 @@ export interface EnemyState {
   radius: number;
   xp: number;
   hitFlashMs: number;
+  telegraphMs: number;
+  fireCooldownMs: number;
 }
+
+export type ProjectileOwner = "player" | "enemy";
 
 export interface ProjectileState {
   id: number;
@@ -97,6 +101,7 @@ export interface ProjectileState {
   color: number;
   pierceRemaining: number;
   hitIds: Array<number>;
+  owner: ProjectileOwner;
 }
 
 export interface GemState {
@@ -156,7 +161,10 @@ export interface GameState {
   nanorepairs: Array<NanorepairState>;
   fx: Array<FxBurst>;
   chains: Array<ChainBolt>;
-  spawnCooldownMs: number;
+  spawnBudget: number;
+  pendingSpawnId: string | null;
+  nextFormationMs: number;
+  formationCount: number;
   nanorepairDropCooldownMs: number;
   nextId: number;
   autoSpawn: boolean;
