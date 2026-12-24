@@ -22,8 +22,10 @@ Ouvrir l’URL affichée par Vite (par défaut `http://127.0.0.1:5173`).
 
 - Déplacement : **WASD**, **ZQSD** (AZERTY) ou **flèches**
 - Dash : **Shift-gauche** (direction du mouvement, courte invincibilité)
+- Pause et stats live : **Tab**
 - Level-up : clic sur une upgrade, ou touches **1 / 2 / 3**
 - Relancer : bouton **Rejouer** sur l’écran Game Over
+- Remise à zéro : bouton **Réinitialiser la sauvegarde** sur l’écran titre (double confirmation)
 
 ## Qualité
 

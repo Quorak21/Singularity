@@ -1,0 +1,118 @@
+import {
+  WEAPONS,
+  WEAPON_MASTERY_MAX_LEVEL,
+  WEAPON_SELECT_ORDER,
+  computeSharedBonuses,
+  masteryXpRequiredForLevel,
+  nextMasteryMilestone,
+  unlockedMasteryMilestones,
+} from "../data";
+import type { SharedAccountBonuses, WeaponMasteryProgress } from "../data";
+import type { GameState, WeaponRuntime } from "../engine/types";
+import { clamp01 } from "./format";
+
+export function formatPercent(value: number): string {
+  const pct = Math.round(value * 1000) / 10;
+  return `${pct} %`;
+}
+
+export function formatSharedBonuses(bonuses: SharedAccountBonuses): Array<string> {
+  const lines: Array<string> = [];
+  if (bonuses.weaponDamage > 0) {
+    lines.push(`Dégâts +${formatPercent(bonuses.weaponDamage)}`);
+  }
+  if (bonuses.weaponRange > 0) {
+    lines.push(`Portée +${formatPercent(bonuses.weaponRange)}`);
+  }
+  if (bonuses.attackSpeed > 0) {
+    lines.push(`Cadence +${formatPercent(bonuses.attackSpeed)}`);
+  }
+  if (bonuses.runXp > 0) {
+    lines.push(`XP de run +${formatPercent(bonuses.runXp)}`);
+  }
+  if (bonuses.maxHp > 0) {
+    lines.push(`PV max +${bonuses.maxHp}`);
+  }
+  if (bonuses.pickupRadius > 0) {
+    lines.push(`Ramassage +${bonuses.pickupRadius} px`);
+  }
+  return lines;
+}
+
+export function masteryProgressRatio(progress: WeaponMasteryProgress): number {
+  if (progress.level >= WEAPON_MASTERY_MAX_LEVEL) {
+    return 1;
+  }
+  const needed = masteryXpRequiredForLevel(progress.level);
+  return needed <= 0 ? 1 : clamp01(progress.xp / needed);
+}
+
+export function formatMasteryLine(progress: WeaponMasteryProgress): string {
+  if (progress.level >= WEAPON_MASTERY_MAX_LEVEL) {
+    return `Nv ${WEAPON_MASTERY_MAX_LEVEL} · cap atteint`;
+  }
+  const needed = masteryXpRequiredForLevel(progress.level);
+  const milestone = nextMasteryMilestone(progress.level);
+  const next = milestone === null ? "cap 100" : `prochain palier Nv ${milestone}`;
+  return `Nv ${progress.level} · ${progress.xp} / ${needed} XP · ${next}`;
+}
+
+export function formatWeaponRunStats(weapon: WeaponRuntime): string {
+  if (weapon.kind === "orbit") {
+    return `Dégâts ${formatStat(weapon.damage)} · Rotation ${formatStat(weapon.rotationSpeed)} · Orbite ${formatStat(weapon.orbitRadius)} px · Drones ${Math.floor(weapon.droneCount)}`;
+  }
+  if (weapon.kind === "chain") {
+    return `Dégâts ${formatStat(weapon.damage)} · Cadence ${formatStat(weapon.fireRate)} · Portée ${formatStat(weapon.range)} px · Chaînes ${Math.max(1, weapon.chainCount)} · Rebonds ${weapon.bounceCount}`;
+  }
+  return `Dégâts ${formatStat(weapon.damage)} · Cadence ${formatStat(weapon.fireRate)} · Portée ${formatStat(weapon.range)} px · Projectiles ${1 + weapon.extraProjectiles}`;
+}
+
+function formatStat(value: number): string {
+  return Number.isInteger(value) ? `${value}` : value.toFixed(1);
+}
+
+export function titleMasteryRows(
+  weapons: Record<string, WeaponMasteryProgress>,
+): Array<{ id: string; name: string; line: string; ratio: number }> {
+  return WEAPON_SELECT_ORDER.flatMap((weaponId) => {
+    const def = WEAPONS[weaponId];
+    const progress = weapons[weaponId];
+    if (!def || !progress) {
+      return [];
+    }
+    return [
+      {
+        id: weaponId,
+        name: def.name,
+        line: formatMasteryLine(progress),
+        ratio: masteryProgressRatio(progress),
+      },
+    ];
+  });
+}
+
+export function gameOverMasteryLines(state: GameState): Array<string> {
+  return state.weapons.flatMap((weapon) => {
+    const start = state.masteryAtRunStart[weapon.id];
+    const current = state.weaponMastery[weapon.id];
+    if (!start || !current) {
+      return [];
+    }
+    const gained = state.masteryXpGained[weapon.id] ?? 0;
+    const parts = [`${weapon.name} · +${gained} XP maîtrise`];
+    if (current.level > start.level) {
+      parts.push(`Nv ${start.level} → ${current.level}`);
+    }
+    const milestones = unlockedMasteryMilestones(start.level, current.level);
+    if (milestones.length > 0) {
+      parts.push(`paliers ${milestones.map((level) => `Nv ${level}`).join(", ")}`);
+    }
+    return [parts.join(" · ")];
+  });
+}
+
+export function liveSharedBonuses(
+  source: Pick<GameState, "weaponMastery"> | { weaponMastery: Record<string, WeaponMasteryProgress> },
+): SharedAccountBonuses {
+  return computeSharedBonuses(source.weaponMastery);
+}

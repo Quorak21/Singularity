@@ -1,3 +1,5 @@
+import { computeSharedBonuses, serializeSharedBonuses } from "../data/mastery";
+
 export const SAVE_SCHEMA_VERSION = 1 as const;
 export const SAVE_STORAGE_KEY = "singularity.save";
 
@@ -42,6 +44,11 @@ export function createDefaultChassisProgress(): ChassisProgress {
 }
 
 export function createDefaultSave(): SaveData {
+  const weapons = {
+    pulse: createDefaultWeaponProgress(),
+    teslaArc: createDefaultWeaponProgress(),
+    orbitalDrones: createDefaultWeaponProgress(),
+  };
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     stats: {
@@ -49,17 +56,13 @@ export function createDefaultSave(): SaveData {
       kills: 0,
       bestTimeMs: 0,
     },
-    weapons: {
-      pulse: createDefaultWeaponProgress(),
-      teslaArc: createDefaultWeaponProgress(),
-      orbitalDrones: createDefaultWeaponProgress(),
-    },
+    weapons,
     chassis: {
       prototype: createDefaultChassisProgress(),
     },
     account: {
       highestTierCleared: 0,
-      sharedBonuses: {},
+      sharedBonuses: serializeSharedBonuses(computeSharedBonuses(weapons)),
     },
   };
 }

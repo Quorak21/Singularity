@@ -1,4 +1,10 @@
 import {
+  clampWeaponMastery,
+  computeSharedBonuses,
+  serializeSharedBonuses,
+} from "../data/mastery";
+import type { WeaponMasteryProgress } from "../data/mastery";
+import {
   SAVE_SCHEMA_VERSION,
   SAVE_STORAGE_KEY,
   createDefaultChassisProgress,
@@ -36,11 +42,11 @@ function parseWeaponProgress(value: unknown): WeaponProgress {
   if (!isRecord(value)) {
     return fallback;
   }
-  return {
+  return clampWeaponMastery({
     xp: asNonNegativeInt(value.xp, fallback.xp),
     level: Math.max(1, asNonNegativeInt(value.level, fallback.level)),
     overclockXp: asNonNegativeInt(value.overclockXp, fallback.overclockXp),
-  };
+  });
 }
 
 function parseChassisProgress(value: unknown): ChassisProgress {
@@ -69,22 +75,12 @@ function parseProgressMap<T>(
   return result;
 }
 
-function parseSharedBonuses(value: unknown): Record<string, number> {
-  if (!isRecord(value)) {
-    return {};
-  }
-  const bonuses: Record<string, number> = {};
-  for (const [id, amount] of Object.entries(value)) {
-    bonuses[id] = asFiniteNumber(amount, 0);
-  }
-  return bonuses;
-}
-
 /** Normalise une sauvegarde v1 partielle ou migrée. */
 export function normalizeSaveV1(raw: JsonObject): SaveData {
   const defaults = createDefaultSave();
   const stats = isRecord(raw.stats) ? raw.stats : {};
   const account = isRecord(raw.account) ? raw.account : {};
+  const weapons = parseProgressMap(raw.weapons, parseWeaponProgress, defaults.weapons);
 
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
@@ -93,11 +89,11 @@ export function normalizeSaveV1(raw: JsonObject): SaveData {
       kills: asNonNegativeInt(stats.kills, defaults.stats.kills),
       bestTimeMs: asNonNegativeInt(stats.bestTimeMs, defaults.stats.bestTimeMs),
     },
-    weapons: parseProgressMap(raw.weapons, parseWeaponProgress, defaults.weapons),
+    weapons,
     chassis: parseProgressMap(raw.chassis, parseChassisProgress, defaults.chassis),
     account: {
       highestTierCleared: asNonNegativeInt(account.highestTierCleared, defaults.account.highestTierCleared),
-      sharedBonuses: parseSharedBonuses(account.sharedBonuses),
+      sharedBonuses: serializeSharedBonuses(computeSharedBonuses(weapons)),
     },
   };
 }
@@ -152,6 +148,40 @@ export function writeSave(save: SaveData, storage: StorageLike = localStorage): 
   } catch {
     // Quota, mode privé, ou stockage indisponible : la run reste jouable.
   }
+}
+
+export function resetSave(storage: StorageLike = localStorage): SaveData {
+  const save = createDefaultSave();
+  try {
+    storage.setItem(SAVE_STORAGE_KEY, serializeSave(save));
+  } catch {
+    // Quota, mode privé, ou stockage indisponible : le reset reste local.
+  }
+  return save;
+}
+
+export function withComputedSharedBonuses(save: SaveData): SaveData {
+  return {
+    ...save,
+    account: {
+      ...save.account,
+      sharedBonuses: serializeSharedBonuses(computeSharedBonuses(save.weapons)),
+    },
+  };
+}
+
+export function applyRunMastery(
+  save: SaveData,
+  mastery: Record<string, WeaponMasteryProgress>,
+): SaveData {
+  const weapons: Record<string, WeaponProgress> = { ...save.weapons };
+  for (const [weaponId, progress] of Object.entries(mastery)) {
+    weapons[weaponId] = clampWeaponMastery(progress);
+  }
+  return withComputedSharedBonuses({
+    ...save,
+    weapons,
+  });
 }
 
 export interface RunResult {

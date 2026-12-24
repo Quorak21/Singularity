@@ -2,12 +2,23 @@ import { ENEMIES, MAX_EQUIPPED_WEAPONS } from "../data";
 import type { GameState } from "../engine/types";
 import type { SaveData } from "../save/schema";
 import { clamp01, formatTime } from "./format";
+import {
+  formatMasteryLine,
+  formatSharedBonuses,
+  formatWeaponRunStats,
+  gameOverMasteryLines,
+  liveSharedBonuses,
+  masteryProgressRatio,
+  titleMasteryRows,
+} from "./masteryView";
 
 export interface UiHandlers {
   onStart: () => void;
   onReplay: () => void;
   onMenu: () => void;
   onChooseUpgrade: (upgradeId: string) => void;
+  onResume: () => void;
+  onResetSave: () => void;
   onDevSpawnEnemy?: (enemyId: string) => void;
 }
 
@@ -17,6 +28,8 @@ export interface GameUi {
   updateHud: (state: GameState) => void;
   showLevelUp: (state: GameState) => void;
   hideLevelUp: () => void;
+  showPause: (state: GameState) => void;
+  hidePause: () => void;
   showGameOver: (state: GameState, save: SaveData) => void;
   setDevPanelOpen: (open: boolean) => void;
   isDevPanelOpen: () => boolean;
@@ -39,6 +52,14 @@ function el<K extends keyof HTMLElementTagNameMap>(
     node.textContent = text;
   }
   return node;
+}
+
+function masteryBar(ratio: number): HTMLElement {
+  const bar = el("div", "bar mastery");
+  const fill = el("span");
+  fill.style.width = `${clamp01(ratio) * 100}%`;
+  bar.append(fill);
+  return bar;
 }
 
 export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
@@ -90,20 +111,41 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   devPanel.append(devTitle, devList);
 
   const title = el("div", "overlay interactive");
-  const titlePanel = el("div", "panel");
+  const titlePanel = el("div", "panel panel-wide");
   titlePanel.append(
     el("h1", "", "Singularity"),
     el(
       "p",
       "",
-      "Greybox Slice 0 — survivre dans l'usine morte. WASD / ZQSD / flèches. Shift-gauche : dash. Nanoréparation au sol.",
+      "Greybox Slice 0 — survivre dans l'usine morte. WASD / ZQSD / flèches. Shift-gauche : dash. Tab : pause et stats. Nanoréparation au sol.",
     ),
   );
   const titleStats = el("div", "stats-line");
+  const titleMastery = el("div", "mastery-list");
+  const titleBonuses = el("div", "bonus-line");
   const startBtn = el("button", "primary interactive", "Lancer la run");
   startBtn.type = "button";
   startBtn.addEventListener("click", handlers.onStart);
-  titlePanel.append(titleStats, startBtn);
+  const resetBtn = el("button", "reset-save interactive", "Réinitialiser la sauvegarde");
+  resetBtn.type = "button";
+  let resetArmed = false;
+  const disarmReset = (): void => {
+    resetArmed = false;
+    resetBtn.textContent = "Réinitialiser la sauvegarde";
+    resetBtn.classList.remove("armed");
+  };
+  resetBtn.addEventListener("click", () => {
+    if (!resetArmed) {
+      resetArmed = true;
+      resetBtn.textContent = "Confirmer la remise à zéro ?";
+      resetBtn.classList.add("armed");
+      return;
+    }
+    disarmReset();
+    handlers.onResetSave();
+  });
+  startBtn.addEventListener("click", disarmReset);
+  titlePanel.append(titleStats, titleMastery, titleBonuses, startBtn, resetBtn);
   title.append(titlePanel);
 
   const levelUp = el("div", "overlay interactive hidden");
@@ -113,10 +155,22 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   levelPanel.append(levelTitle, upgradeGrid);
   levelUp.append(levelPanel);
 
+  const pause = el("div", "overlay interactive hidden");
+  const pausePanel = el("div", "panel panel-wide");
+  const pauseTitle = el("h2", "", "Pause");
+  const pauseHint = el("p", "", "Tab ou Reprendre pour continuer. Stats live du châssis et des armes.");
+  const pauseBody = el("div", "pause-body");
+  const resumeBtn = el("button", "primary interactive", "Reprendre");
+  resumeBtn.type = "button";
+  resumeBtn.addEventListener("click", handlers.onResume);
+  pausePanel.append(pauseTitle, pauseHint, pauseBody, resumeBtn);
+  pause.append(pausePanel);
+
   const gameOver = el("div", "overlay interactive hidden");
-  const overPanel = el("div", "panel");
+  const overPanel = el("div", "panel panel-wide");
   overPanel.append(el("h2", "", "Châssis hors service"));
   const overStats = el("div", "stats-line");
+  const overMastery = el("div", "mastery-list");
   const overPersist = el("p", "", "");
   const replayBtn = el("button", "primary interactive", "Rejouer");
   replayBtn.type = "button";
@@ -125,22 +179,28 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   menuBtn.type = "button";
   menuBtn.style.marginLeft = "10px";
   menuBtn.addEventListener("click", handlers.onMenu);
-  overPanel.append(overStats, overPersist, replayBtn, menuBtn);
+  overPanel.append(overStats, overMastery, overPersist, replayBtn, menuBtn);
   gameOver.append(overPanel);
 
-  host.append(hud, title, levelUp, gameOver);
+  host.append(hud, title, levelUp, pause, gameOver);
   if (import.meta.env.DEV) {
     host.append(devPanel);
   }
 
   let lastHudKey = "";
 
+  const hideRunOverlays = (): void => {
+    setHidden(levelUp, true);
+    setHidden(pause, true);
+    setHidden(gameOver, true);
+  };
+
   return {
     showTitle(save: SaveData): void {
+      disarmReset();
       setHidden(title, false);
       setHidden(hud, true);
-      setHidden(levelUp, true);
-      setHidden(gameOver, true);
+      hideRunOverlays();
       setHidden(devPanel, true);
       setHidden(invincibleBadge, true);
       titleStats.replaceChildren(
@@ -148,13 +208,22 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         el("div", "", `Kills ${save.stats.kills}`),
         el("div", "", `Meilleur ${formatTime(save.stats.bestTimeMs)}`),
       );
+      titleMastery.replaceChildren();
+      for (const row of titleMasteryRows(save.weapons)) {
+        const block = el("div", "mastery-row");
+        block.append(el("div", "mastery-name", row.name), el("div", "mastery-line", row.line), masteryBar(row.ratio));
+        titleMastery.append(block);
+      }
+      const bonusLines = formatSharedBonuses(liveSharedBonuses({ weaponMastery: save.weapons }));
+      titleBonuses.textContent =
+        bonusLines.length > 0 ? `Bonus partagés · ${bonusLines.join(" · ")}` : "Bonus partagés · aucun palier actif";
     },
     showRun(): void {
+      disarmReset();
       lastHudKey = "";
       setHidden(title, true);
       setHidden(hud, false);
-      setHidden(levelUp, true);
-      setHidden(gameOver, true);
+      hideRunOverlays();
     },
     updateHud(state: GameState): void {
       const hpText = `${Math.ceil(state.player.hp)} / ${Math.ceil(state.player.maxHp)}`;
@@ -195,6 +264,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       setHidden(invincibleBadge, !import.meta.env.DEV || !state.invincible);
     },
     showLevelUp(state: GameState): void {
+      setHidden(pause, true);
       setHidden(levelUp, false);
       levelTitle.textContent = `Niveau ${state.level}`;
       upgradeGrid.replaceChildren();
@@ -222,8 +292,46 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     hideLevelUp(): void {
       setHidden(levelUp, true);
     },
+    showPause(state: GameState): void {
+      setHidden(levelUp, true);
+      setHidden(pause, false);
+      pauseBody.replaceChildren();
+
+      const chassis = el("div", "pause-section");
+      chassis.append(el("div", "hud-label", "Châssis"));
+      chassis.append(
+        el("div", "pause-stat", `PV ${Math.ceil(state.player.hp)} / ${Math.ceil(state.player.maxHp)}`),
+        el("div", "pause-stat", `Vitesse ${formatHudNumber(state.player.moveSpeed)}`),
+        el("div", "pause-stat", `Rayon de ramassage ${formatHudNumber(state.player.pickupRadius)} px`),
+      );
+      const bonusLines = formatSharedBonuses(liveSharedBonuses(state));
+      chassis.append(
+        el(
+          "div",
+          "pause-stat",
+          bonusLines.length > 0 ? `Bonus partagés · ${bonusLines.join(" · ")}` : "Bonus partagés · aucun palier actif",
+        ),
+      );
+      pauseBody.append(chassis);
+
+      for (const weapon of state.weapons) {
+        const progress = state.weaponMastery[weapon.id];
+        const block = el("div", "pause-section");
+        block.append(el("div", "hud-label", weapon.name));
+        block.append(el("div", "pause-stat", formatWeaponRunStats(weapon)));
+        if (progress) {
+          block.append(el("div", "mastery-line", formatMasteryLine(progress)));
+          block.append(masteryBar(masteryProgressRatio(progress)));
+        }
+        pauseBody.append(block);
+      }
+    },
+    hidePause(): void {
+      setHidden(pause, true);
+    },
     showGameOver(state: GameState, save: SaveData): void {
       setHidden(levelUp, true);
+      setHidden(pause, true);
       setHidden(devPanel, true);
       setHidden(gameOver, false);
       overStats.replaceChildren(
@@ -231,6 +339,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         el("div", "", `Kills ${state.kills}`),
         el("div", "", `Niveau ${state.level}`),
       );
+      overMastery.replaceChildren();
+      for (const line of gameOverMasteryLines(state)) {
+        overMastery.append(el("div", "mastery-line", line));
+      }
       overPersist.textContent = `Compte — Runs ${save.stats.runs} · Kills ${save.stats.kills} · Meilleur ${formatTime(save.stats.bestTimeMs)}`;
     },
     setDevPanelOpen(open: boolean): void {
@@ -244,4 +356,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       return import.meta.env.DEV && !devPanel.classList.contains("hidden");
     },
   };
+}
+
+function formatHudNumber(value: number): string {
+  return Number.isInteger(value) ? `${value}` : value.toFixed(1);
 }

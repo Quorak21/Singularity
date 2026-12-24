@@ -16,6 +16,7 @@ import type {
   UpgradeEffect,
 } from "../data/types";
 import type { GameState, WeaponRuntime } from "./types";
+import { syncProjectileLifetime } from "./weaponRuntime";
 
 function rollRarity(state: GameState): RarityDef {
   const total = RARITY_ORDER.reduce((sum, id) => sum + RARITIES[id].weight, 0);
@@ -258,14 +259,6 @@ export function rollLevelUpChoices(state: GameState): Array<LevelUpChoice> {
   }
 
   return shuffleChoices(state, choices);
-}
-
-function syncProjectileLifetime(weapon: WeaponRuntime): void {
-  if (weapon.kind !== "projectile" || weapon.projectileSpeed <= 0) {
-    return;
-  }
-  const needed = (weapon.range + 32) / weapon.projectileSpeed;
-  weapon.projectileLifetime = Math.max(weapon.projectileLifetime, needed);
 }
 
 function applyEffect(weapon: WeaponRuntime, effect: UpgradeEffect): void {

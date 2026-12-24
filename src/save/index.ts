@@ -5,11 +5,14 @@ export {
 } from "./schema";
 export type { SaveData, SaveDataV1 } from "./schema";
 export {
+  applyRunMastery,
   applyRunResult,
   loadSave,
   migrateSave,
   parseSaveJson,
+  resetSave,
   serializeSave,
+  withComputedSharedBonuses,
   writeSave,
 } from "./storage";
 export type { RunResult, StorageLike } from "./storage";

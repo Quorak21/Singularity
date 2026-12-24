@@ -45,6 +45,13 @@ import {
   refreshSupportAuras,
 } from "./support";
 import type { CreateGameOptions, EnemyState, GameState, WeaponRuntime } from "./types";
+import { computeSharedBonuses } from "../data/mastery";
+import {
+  applySharedBonusesToChassis,
+  applySharedBonusesToWeapon,
+  cloneWeaponMasteryMap,
+  grantKillMasteryXp,
+} from "./mastery";
 import { applyRunXp } from "./xp";
 
 const MAX_ENEMY_RADIUS = 16;
@@ -123,8 +130,10 @@ export function createGame(options: CreateGameOptions = {}): GameState {
   const chassis = requireDef(CHASSIS, options.chassisId ?? DEFAULT_CHASSIS_ID, "chassis");
   const weapon = requireDef(WEAPONS, options.weaponId ?? DEFAULT_WEAPON_ID, "weapon");
   const seed = options.seed ?? 1;
+  const weaponMastery = cloneWeaponMasteryMap(options.weaponMastery);
+  const startingWeapon = createWeaponRuntime(weapon);
 
-  return {
+  const state: GameState = {
     status: "playing",
     timeMs: 0,
     kills: 0,
@@ -157,7 +166,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
       dashCooldownMaxMs: DASH.cooldownMs,
       dashTrail: [],
     },
-    weapons: [createWeaponRuntime(weapon)],
+    weapons: [startingWeapon],
     enemies: [],
     projectiles: [],
     gems: [],
@@ -178,7 +187,33 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     autoSpawn: options.autoSpawn ?? true,
     invincible: false,
     rng: createRng(seed),
+    weaponMastery,
+    masteryAtRunStart: cloneWeaponMasteryMap(weaponMastery),
+    masteryXpGained: {},
+    sharedBonuses: computeSharedBonuses(weaponMastery),
+    runXpFactor: 1,
   };
+
+  const bonuses = computeSharedBonuses(state.weaponMastery);
+  applySharedBonusesToChassis(state, bonuses);
+  applySharedBonusesToWeapon(startingWeapon, bonuses);
+  return state;
+}
+
+export function isRunFrozen(status: GameState["status"]): boolean {
+  return status === "levelup" || status === "paused";
+}
+
+export function togglePause(state: GameState): boolean {
+  if (state.status === "playing") {
+    state.status = "paused";
+    return true;
+  }
+  if (state.status === "paused") {
+    state.status = "playing";
+    return true;
+  }
+  return false;
 }
 
 function clampEntityToArena(entity: { x: number; y: number; radius: number }): void {
@@ -924,6 +959,7 @@ function maybeDropNanorepair(state: GameState, x: number, y: number): void {
 
 function killEnemy(state: GameState, enemy: EnemyState): void {
   state.kills += 1;
+  grantKillMasteryXp(state, enemy.defId);
   state.gems.push({
     id: nextId(state),
     x: enemy.x,
@@ -1048,7 +1084,7 @@ function updateProjectiles(state: GameState, dt: number): void {
 }
 
 function grantXp(state: GameState, amount: number): void {
-  const result = applyRunXp(state.level, state.xp, amount);
+  const result = applyRunXp(state.level, state.xp, amount * state.runXpFactor);
   state.level = result.level;
   state.xp = result.xp;
   state.xpToNext = result.xpToNext;
@@ -1226,7 +1262,9 @@ function tryEquipWeapon(state: GameState, weaponId: string): boolean {
   if (!def) {
     return false;
   }
-  state.weapons.push(createWeaponRuntime(def));
+  const runtime = createWeaponRuntime(def);
+  applySharedBonusesToWeapon(runtime, computeSharedBonuses(state.weaponMastery));
+  state.weapons.push(runtime);
   return true;
 }
 
@@ -1255,7 +1293,7 @@ export function applyUpgrade(state: GameState, upgradeId: string): boolean {
 }
 
 export function stepGame(state: GameState, input: MoveInput, dt: number): void {
-  if (state.status !== "levelup") {
+  if (!isRunFrozen(state.status)) {
     updateFx(state, dt);
     updateChains(state, dt);
     updateLasers(state, dt);

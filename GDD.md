@@ -69,7 +69,7 @@ Slice 0 actuelle : la run se termine encore à la mort du châssis. Le timer 10:
 5. La run se termine à la mort du châssis (Game Over). Rejouer relance avec Impulsion.
 6. Les stats de run alimentent la sauvegarde persistante.
 
-Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement
+Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement. **Tab** : pause et stats live (niveau persistant des armes équipées).
 
 ## Structure de build en run
 
@@ -160,6 +160,10 @@ Maîtrise d’armes et de châssis, conservée entre les runs.
 
 - Chaque arme conserve son XP entre les runs.
 - Cap commun **100**. Les stats permanentes (tous les 10 niveaux) sont des **bonus partagés** de l’arme sur tout le compte.
+- Chaque kill donne de l’XP de maîtrise à **toutes les armes équipées** : Chasseur `35`, Tireur `60`, Sniper / Relais / Brouilleur `120`.
+- Bonus partagés d’**Impulsion** : paliers impairs `+3 %` dégâts globaux ; paliers pairs `+3 %` portée globale.
+- Bonus partagés d’**Arc Tesla** : paliers impairs `+2 %` cadence / rotation ; paliers pairs `+3 %` XP de run.
+- Bonus partagés des **Drones Orbitaux** : paliers impairs `+6` PV max ; paliers pairs `+4 px` de ramassage.
 - Au niveau 100 s’ouvre l’**Overclock** infini : **+1 % dégâts par niveau**, sans plafond.
 - **Paliers visuels néon** aux caps ronds (Overclock).
 

@@ -12,18 +12,6 @@ Vocabulaire : uniquement les termes de Singularity. Les défis passent par des *
 
 ## Slice 0 — Core loop
 
-### PR #10 — Review et stabilisation Slice 0
-
-- Review du code jouable après le roster de 5 archétypes
-- Correctifs de stabilité : pénétration et portée d’Impulsion, spawn mural, ciblage Relais, zones du Brouilleur, flux de masse, pause level-up, loot, sauvegarde
-- Run toujours lançable en 1 clic dans le navigateur
-
-### PR #11 — XP persistante d’armes (cap 100)
-
-- XP persistante par arme, formule `floor(80 * L^1.5)`, cap **100**
-- 1 stat permanente tous les 10 niveaux (10, 20, …, 100), bonus partagés
-- Save : progression d’armes écrite et relue
-
 ### PR #12 — Overclock infini
 
 - Barre Overclock après le cap 100 : `floor(1000 * 1.15^k)`, +1 % dégâts / niveau

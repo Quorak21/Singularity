@@ -6,10 +6,11 @@ import {
   createKeyboardController,
   spawnEnemyNearPlayer,
   stepGame,
+  togglePause,
 } from "./engine";
 import type { GameState } from "./engine/types";
 import { createRenderer } from "./render/renderer";
-import { applyRunResult, loadSave, writeSave } from "./save";
+import { applyRunMastery, applyRunResult, loadSave, resetSave, writeSave } from "./save";
 import type { SaveData } from "./save/schema";
 import { createUi } from "./ui";
 import type { GameUi } from "./ui";
@@ -30,6 +31,7 @@ async function boot(): Promise<void> {
   let recordedGameOver = false;
   let shownLevelUpKey = "";
   let shownGameOver = false;
+  let shownPause = false;
   const uiBox: { current: GameUi | undefined } = { current: undefined };
 
   const renderer = await createRenderer(mountGame);
@@ -49,6 +51,7 @@ async function boot(): Promise<void> {
     }
     recordedGameOver = true;
     save = applyRunResult(save, { kills: state.kills, timeMs: state.timeMs });
+    save = applyRunMastery(save, state.weaponMastery);
     writeSave(save);
   };
 
@@ -56,10 +59,25 @@ async function boot(): Promise<void> {
     recordedGameOver = false;
     shownGameOver = false;
     shownLevelUpKey = "";
-    game = createGame({ seed: Date.now() >>> 0, autoSpawn: true });
+    shownPause = false;
+    game = createGame({
+      seed: Date.now() >>> 0,
+      autoSpawn: true,
+      weaponMastery: save.weapons,
+    });
     const ui = requireUi();
     ui.showRun();
     ui.updateHud(game);
+  };
+
+  const resumeRun = (): void => {
+    if (!game || game.status !== "paused") {
+      return;
+    }
+    togglePause(game);
+    keyboard.resetPendingDash();
+    shownPause = false;
+    requireUi().hidePause();
   };
 
   uiBox.current = createUi(mountUi, {
@@ -69,6 +87,12 @@ async function boot(): Promise<void> {
       game = null;
       shownGameOver = false;
       shownLevelUpKey = "";
+      shownPause = false;
+      requireUi().showTitle(save);
+    },
+    onResume: resumeRun,
+    onResetSave: () => {
+      save = resetSave();
       requireUi().showTitle(save);
     },
     onDevSpawnEnemy: (enemyId: string) => {
@@ -100,12 +124,17 @@ async function boot(): Promise<void> {
   const loop = createGameLoop(
     (dt) => {
       const dashPressed = keyboard.consumeDash();
+      const pausePressed = keyboard.consumePause();
 
       if (!game) {
         return;
       }
 
       const ui = requireUi();
+
+      if (pausePressed && togglePause(game)) {
+        keyboard.resetPendingDash();
+      }
 
       if (game.status === "levelup") {
         const choice = keyboard.consumeChoice();
@@ -136,6 +165,14 @@ async function boot(): Promise<void> {
       } else {
         shownLevelUpKey = "";
         ui.hideLevelUp();
+      }
+
+      if (game.status === "paused") {
+        ui.showPause(game);
+        shownPause = true;
+      } else if (shownPause) {
+        ui.hidePause();
+        shownPause = false;
       }
 
       if (game.status === "gameover") {
