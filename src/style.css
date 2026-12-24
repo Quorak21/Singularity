@@ -106,6 +106,34 @@ body,
   background: var(--xp);
 }
 
+.hud-dash {
+  min-width: 168px;
+}
+
+.hud-dash.ready {
+  border-color: rgba(62, 224, 255, 0.7);
+}
+
+.hud-dash.active {
+  border-color: rgba(232, 251, 255, 0.85);
+}
+
+.bar.dash > span {
+  background: var(--cyan);
+}
+
+.dash-ready {
+  color: var(--cyan);
+}
+
+.dash-active {
+  color: var(--text);
+}
+
+.dash-cooldown {
+  color: var(--muted);
+}
+
 .hud-meta {
   display: flex;
   gap: 18px;

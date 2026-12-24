@@ -1,6 +1,7 @@
 export interface MoveInput {
   x: number;
   y: number;
+  dash?: boolean;
 }
 
 const UP_CODES = new Set(["KeyW", "KeyZ", "ArrowUp"]);
@@ -16,12 +17,14 @@ const RIGHT_KEYS = new Set(["d", "arrowright"]);
 export interface KeyboardController {
   getMove: () => MoveInput;
   consumeChoice: () => number | null;
+  consumeDash: () => boolean;
   dispose: () => void;
 }
 
 export function createKeyboardController(target: Window = window): KeyboardController {
   const pressed = new Set<string>();
   let pendingChoice: number | null = null;
+  let pendingDash = false;
 
   const onKeyDown = (event: KeyboardEvent): void => {
     pressed.add(event.code);
@@ -33,6 +36,11 @@ export function createKeyboardController(target: Window = window): KeyboardContr
       pendingChoice = 1;
     } else if (event.key === "3" || event.code === "Digit3" || event.code === "Numpad3") {
       pendingChoice = 2;
+    }
+
+    if (event.code === "ShiftLeft" && !event.repeat) {
+      pendingDash = true;
+      event.preventDefault();
     }
 
     if (
@@ -82,6 +90,11 @@ export function createKeyboardController(target: Window = window): KeyboardContr
       const choice = pendingChoice;
       pendingChoice = null;
       return choice;
+    },
+    consumeDash(): boolean {
+      const dash = pendingDash;
+      pendingDash = false;
+      return dash;
     },
     dispose(): void {
       target.removeEventListener("keydown", onKeyDown);

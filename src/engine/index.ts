@@ -4,5 +4,5 @@ export type { KeyboardController, MoveInput } from "./input";
 export { createGameLoop, FIXED_DT, MAX_FRAME_DT } from "./loop";
 export { applyRunXp } from "./xp";
 export type { XpApplyResult } from "./xp";
-export { applyUpgrade, createGame, spawnEnemy, stepGame } from "./simulation";
-export type { CreateGameOptions, GameState, RunStatus } from "./types";
+export { applyUpgrade, createGame, resolveDashDirection, spawnEnemy, stepGame } from "./simulation";
+export type { CreateGameOptions, DashTrailPoint, GameState, PlayerState, RunStatus } from "./types";

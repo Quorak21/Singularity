@@ -57,17 +57,29 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   xpBar.append(xpFill);
   xpBlock.append(xpLabel, xpValue, xpBar);
 
+  const dashBlock = el("div", "hud-block hud-dash");
+  const dashLabel = el("div", "hud-label", "DASH [SHIFT]");
+  const dashValue = el("div", "dash-ready", "PRÊT");
+  const dashBar = el("div", "bar dash");
+  const dashFill = el("span");
+  dashBar.append(dashFill);
+  dashBlock.append(dashLabel, dashValue, dashBar);
+
   const meta = el("div", "hud-meta");
   const timer = el("div", "", "00:00");
   const kills = el("div", "", "Kills 0");
   meta.append(timer, kills);
-  hud.append(hpBlock, xpBlock, meta);
+  hud.append(hpBlock, xpBlock, dashBlock, meta);
 
   const title = el("div", "overlay interactive");
   const titlePanel = el("div", "panel");
   titlePanel.append(
     el("h1", "", "Singularity"),
-    el("p", "", "Greybox Slice 0 — survivre dans l'usine morte. WASD / ZQSD / flèches. Nanoréparation au sol."),
+    el(
+      "p",
+      "",
+      "Greybox Slice 0 — survivre dans l'usine morte. WASD / ZQSD / flèches. Shift-gauche : dash. Nanoréparation au sol.",
+    ),
   );
   const titleStats = el("div", "stats-line");
   const startBtn = el("button", "primary interactive", "Lancer la run");
@@ -126,6 +138,23 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       xpFill.style.width = `${clamp01(state.xp / state.xpToNext) * 100}%`;
       timer.textContent = formatTime(state.timeMs);
       kills.textContent = `Kills ${state.kills}`;
+
+      const dashMax = Math.max(1, state.player.dashCooldownMaxMs);
+      const dashReady = !state.player.dashing && state.player.dashCooldownMs <= 0;
+      const dashCharge = dashReady ? 1 : 1 - clamp01(state.player.dashCooldownMs / dashMax);
+      dashFill.style.width = `${dashCharge * 100}%`;
+      dashBlock.classList.toggle("ready", dashReady);
+      dashBlock.classList.toggle("active", state.player.dashing);
+      if (state.player.dashing) {
+        dashValue.textContent = "DASH";
+        dashValue.className = "dash-active";
+      } else if (dashReady) {
+        dashValue.textContent = "PRÊT";
+        dashValue.className = "dash-ready";
+      } else {
+        dashValue.textContent = `${(state.player.dashCooldownMs / 1000).toFixed(1)} s`;
+        dashValue.className = "dash-cooldown";
+      }
     },
     showLevelUp(state: GameState): void {
       setHidden(levelUp, false);

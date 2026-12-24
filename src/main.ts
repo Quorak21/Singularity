@@ -92,6 +92,8 @@ async function boot(): Promise<void> {
 
   const loop = createGameLoop(
     (dt) => {
+      const dashPressed = keyboard.consumeDash();
+
       if (!game) {
         return;
       }
@@ -112,9 +114,10 @@ async function boot(): Promise<void> {
       }
 
       if (game.status === "playing") {
-        stepGame(game, keyboard.getMove(), dt);
+        const move = keyboard.getMove();
+        stepGame(game, { x: move.x, y: move.y, dash: dashPressed }, dt);
       } else {
-        stepGame(game, { x: 0, y: 0 }, dt);
+        stepGame(game, { x: 0, y: 0, dash: false }, dt);
       }
 
       if (game.status === "levelup") {
