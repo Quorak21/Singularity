@@ -45,7 +45,8 @@ import {
   refreshSupportAuras,
 } from "./support";
 import type { CreateGameOptions, EnemyState, GameState, WeaponRuntime } from "./types";
-import { computeSharedBonuses } from "../data/mastery";
+import { computeSharedBonuses, createDefaultWeaponMastery } from "../data/mastery";
+import { weaponOverclockLevel } from "../data/overclock";
 import {
   applySharedBonusesToChassis,
   applySharedBonusesToWeapon,
@@ -122,6 +123,7 @@ function createWeaponRuntime(def: WeaponDef): WeaponRuntime {
     orbitAngle: 0,
     hitCooldowns: [],
     color: def.color,
+    overclockTier: 0,
   };
 }
 
@@ -189,6 +191,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     weaponMastery,
     masteryAtRunStart: cloneWeaponMasteryMap(weaponMastery),
     masteryXpGained: {},
+    overclockXpGained: {},
     sharedBonuses: computeSharedBonuses(weaponMastery),
     runXpFactor: 1,
   };
@@ -199,6 +202,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     startingWeapon,
     bonuses,
     state.weaponMastery[startingWeapon.id]?.level ?? 1,
+    weaponOverclockLevel(state.weaponMastery[startingWeapon.id] ?? createDefaultWeaponMastery()),
   );
   return state;
 }
@@ -366,6 +370,7 @@ function fireEnemyShot(state: GameState, enemy: EnemyState, def: EnemyDef): void
     pierceRemaining: 0,
     hitIds: [],
     owner: "enemy",
+    overclockTier: 0,
   });
 }
 
@@ -719,6 +724,7 @@ function firePulseShot(state: GameState, weapon: WeaponRuntime): boolean {
     pierceRemaining: weapon.pierce,
     hitIds: [],
     owner: "player",
+    overclockTier: weapon.overclockTier,
   });
   return true;
 }
@@ -793,6 +799,7 @@ function fireOneChain(
     lifeMs,
     maxLifeMs: lifeMs,
     color: weapon.color,
+    overclockTier: weapon.overclockTier,
   });
   return true;
 }
@@ -1270,6 +1277,7 @@ function tryEquipWeapon(state: GameState, weaponId: string): boolean {
     runtime,
     computeSharedBonuses(state.weaponMastery),
     state.weaponMastery[runtime.id]?.level ?? 1,
+    weaponOverclockLevel(state.weaponMastery[runtime.id] ?? createDefaultWeaponMastery()),
   );
   state.weapons.push(runtime);
   return true;

@@ -105,12 +105,30 @@ describe("sauvegarde JSON versionnée", () => {
     expect(loadSave(storage).account.sharedBonuses.weaponDamage).toBeCloseTo(0.03);
   });
 
+  it("écrit le bonus de vitesse des Drones Orbitaux dans sharedBonuses", () => {
+    const next = applyRunMastery(createDefaultSave(), {
+      pulse: { xp: 0, level: 1, overclockXp: 0 },
+      teslaArc: { xp: 0, level: 1, overclockXp: 0 },
+      orbitalDrones: { xp: 0, level: 100, overclockXp: 0 },
+    });
+    expect(next.account.sharedBonuses.moveSpeed).toBeCloseTo(0.1);
+    expect(next.account.sharedBonuses.pickupRadius).toBe(20);
+  });
+
   it("plafonne une maîtrise au-delà de 100 à la lecture", () => {
     const loaded = migrateSave({
       schemaVersion: 1,
       weapons: { pulse: { xp: 40, level: 140, overclockXp: 3 } },
     });
     expect(loaded.weapons.pulse).toEqual({ xp: 0, level: 100, overclockXp: 3 });
+  });
+
+  it("conserve l'XP cumulative d'Overclock d'une save v1 existante", () => {
+    const loaded = migrateSave({
+      schemaVersion: 1,
+      weapons: { pulse: { xp: 0, level: 100, overclockXp: 2500 } },
+    });
+    expect(loaded.weapons.pulse).toEqual({ xp: 0, level: 100, overclockXp: 2500 });
   });
 
   it("n'interrompt pas le reset si l'écriture locale échoue", () => {

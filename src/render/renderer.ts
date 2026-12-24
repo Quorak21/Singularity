@@ -6,9 +6,11 @@ import {
   ENEMIES,
   NANOREPAIR_COLOR,
   NANOREPAIR_CORE_COLOR,
+  overclockNeonAccent,
+  overclockNeonStyle,
 } from "../data";
 import { orbitDronePosition } from "../engine/orbit";
-import type { ChainBolt, GameState, JammerZone, LaserBeam } from "../engine/types";
+import type { ChainBolt, GameState, JammerZone, LaserBeam, ProjectileState } from "../engine/types";
 
 export interface GameRenderer {
   draw: (state: GameState | null) => void;
@@ -172,6 +174,43 @@ function drawLaserBeam(
   gfx.stroke({ width: Math.max(2.2, beam.width * 0.42), color: beam.color, alpha: 0.92 + 0.08 * fade });
 }
 
+function neonPulse(timeMs: number, enabled: boolean): number {
+  return enabled ? 0.78 + 0.22 * Math.sin(timeMs / 90) : 1;
+}
+
+function drawPlayerPulseShot(
+  gfx: {
+    circle: (x: number, y: number, radius: number) => void;
+    fill: (style: { color: number; alpha: number }) => void;
+    stroke: (style: { width: number; color: number; alpha: number }) => void;
+  },
+  shot: ProjectileState,
+  timeMs: number,
+): void {
+  const tier = shot.overclockTier ?? 0;
+  gfx.circle(shot.x, shot.y, shot.radius);
+  gfx.fill({ color: shot.color, alpha: 1 });
+  if (tier <= 0) {
+    return;
+  }
+
+  const style = overclockNeonStyle(tier);
+  const pulse = neonPulse(timeMs, style.pulse);
+  const accent = overclockNeonAccent("pulse", shot.color);
+  gfx.circle(shot.x, shot.y, shot.radius + style.ringPad);
+  gfx.stroke({
+    width: style.ringWidth,
+    color: style.chromatic ? 0xf4_fd_ff : accent,
+    alpha: style.ringAlpha * pulse,
+  });
+  if (style.chromatic) {
+    gfx.circle(shot.x, shot.y, shot.radius + style.ringPad + 1.4);
+    gfx.stroke({ width: 1.15, color: accent, alpha: 0.72 * pulse });
+  }
+  gfx.circle(shot.x, shot.y, Math.max(1.4, shot.radius * style.coreScale));
+  gfx.fill({ color: 0xff_fb_f0, alpha: style.coreAlpha });
+}
+
 function drawChainBolt(
   gfx: {
     moveTo: (x: number, y: number) => void;
@@ -181,8 +220,18 @@ function drawChainBolt(
     fill: (style: { color: number; alpha: number }) => void;
   },
   bolt: ChainBolt,
+  timeMs: number,
 ): void {
   const fade = bolt.lifeMs / bolt.maxLifeMs;
+  const tier = bolt.overclockTier ?? 0;
+  const style = overclockNeonStyle(tier);
+  const pulse = neonPulse(timeMs, style.pulse);
+  const accent = overclockNeonAccent("teslaArc", bolt.color);
+  const outerWidth = tier <= 0 ? 5 : 5 + style.ringWidth;
+  const outerAlpha = tier <= 0 ? 0.28 + 0.35 * fade : Math.min(1, (0.42 + 0.4 * fade) * pulse);
+  const coreWidth = tier <= 0 ? 2 : 2.2 + tier * 0.25;
+  const coreColor = style.chromatic ? 0xff_ff_ff : 0xf4_fd_ff;
+
   for (let i = 0; i < bolt.points.length - 1; i += 1) {
     const from = bolt.points[i];
     const to = bolt.points[i + 1];
@@ -190,9 +239,13 @@ function drawChainBolt(
       continue;
     }
     drawJaggedSegment(gfx, from.x, from.y, to.x, to.y, bolt.id + i * 13);
-    gfx.stroke({ width: 5, color: bolt.color, alpha: 0.28 + 0.35 * fade });
+    gfx.stroke({ width: outerWidth, color: bolt.color, alpha: outerAlpha });
     drawJaggedSegment(gfx, from.x, from.y, to.x, to.y, bolt.id + i * 13);
-    gfx.stroke({ width: 2, color: 0xf4_fd_ff, alpha: 0.55 + 0.4 * fade });
+    gfx.stroke({ width: coreWidth, color: coreColor, alpha: (0.55 + 0.4 * fade) * (tier > 0 ? pulse : 1) });
+    if (style.chromatic) {
+      drawJaggedSegment(gfx, from.x, from.y, to.x, to.y, bolt.id + i * 13);
+      gfx.stroke({ width: 1.15, color: accent, alpha: 0.7 * fade * pulse });
+    }
   }
 
   for (let i = 1; i < bolt.points.length; i += 1) {
@@ -204,6 +257,14 @@ function drawChainBolt(
     gfx.stroke({ width: 2, color: 0xf4_fd_ff, alpha: 0.75 * fade });
     gfx.circle(point.x, point.y, 3.2);
     gfx.fill({ color: bolt.color, alpha: 0.9 * fade });
+    if (tier > 0) {
+      gfx.circle(point.x, point.y, 3.2 + style.ringPad);
+      gfx.stroke({
+        width: style.ringWidth,
+        color: style.chromatic ? accent : 0xf4_fd_ff,
+        alpha: style.ringAlpha * fade * pulse,
+      });
+    }
   }
 }
 
@@ -375,12 +436,11 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         projectilesGfx.fill({ color: shot.color, alpha: 1 });
         continue;
       }
-      projectilesGfx.circle(shot.x, shot.y, shot.radius);
-      projectilesGfx.fill({ color: shot.color, alpha: 1 });
+      drawPlayerPulseShot(projectilesGfx, shot, state.timeMs);
     }
 
     for (const bolt of state.chains) {
-      drawChainBolt(projectilesGfx, bolt);
+      drawChainBolt(projectilesGfx, bolt, state.timeMs);
     }
 
     for (const beam of state.lasers) {
@@ -576,8 +636,15 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         continue;
       }
       const droneCount = Math.max(1, Math.floor(weapon.droneCount));
+      const neon = overclockNeonStyle(weapon.overclockTier);
+      const neonPulseValue = neonPulse(state.timeMs, neon.pulse);
+      const droneAccent = overclockNeonAccent(weapon.id, weapon.color);
       playerGfx.circle(player.x, player.y, weapon.orbitRadius);
-      playerGfx.stroke({ width: 1.5, color: weapon.color, alpha: 0.22 });
+      playerGfx.stroke({
+        width: weapon.overclockTier > 0 ? 1.7 : 1.5,
+        color: weapon.overclockTier > 0 ? droneAccent : weapon.color,
+        alpha: weapon.overclockTier > 0 ? 0.34 * neonPulseValue : 0.22,
+      });
 
       for (let droneIndex = 0; droneIndex < droneCount; droneIndex += 1) {
         const drone = orbitDronePosition(
@@ -604,6 +671,24 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         playerGfx.fill({ color: weapon.color, alpha: 0.96 });
         playerGfx.circle(drone.x, drone.y, Math.max(2, radius * 0.32));
         playerGfx.fill({ color: 0xf6_e8_ff, alpha: 0.95 });
+        if (weapon.overclockTier > 0) {
+          playerGfx.circle(drone.x, drone.y, radius + neon.ringPad);
+          playerGfx.stroke({
+            width: neon.ringWidth,
+            color: neon.chromatic ? 0xf6_e8_ff : droneAccent,
+            alpha: neon.ringAlpha * neonPulseValue,
+          });
+          if (neon.chromatic) {
+            playerGfx.circle(drone.x, drone.y, radius + neon.ringPad + 1.6);
+            playerGfx.stroke({
+              width: 1.15,
+              color: droneAccent,
+              alpha: 0.7 * neonPulseValue,
+            });
+          }
+          playerGfx.circle(drone.x, drone.y, Math.max(2.2, radius * neon.coreScale));
+          playerGfx.fill({ color: 0xff_fb_ff, alpha: neon.coreAlpha });
+        }
       }
     }
 

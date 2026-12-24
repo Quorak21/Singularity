@@ -12,11 +12,6 @@ Vocabulaire : uniquement les termes de Singularity. Les défis passent par des *
 
 ## Slice 0 — Core loop
 
-### PR #12 — Overclock infini
-
-- Barre Overclock après le cap 100 : `floor(1000 * 1.15^k)`, +1 % dégâts / niveau
-- Premier palier visuel néon au premier cap rond
-
 ### PR #13 — 2ᵉ châssis + XP de châssis (cap 100)
 
 - 2ᵉ châssis, stats de base distinctes

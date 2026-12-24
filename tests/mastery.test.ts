@@ -67,18 +67,20 @@ describe("XP de maîtrise d'armes", () => {
     expect(result.levelsGained).toBe(2);
   });
 
-  it("plafonne au niveau 100, remet l'XP à 0 et laisse overclockXp intact", () => {
+  it("atteint le niveau 100 et verse le surplus d'XP dans l'Overclock", () => {
     const almost = {
       xp: masteryXpRequiredForLevel(99) - 10,
       level: 99,
       overclockXp: 12,
     };
     const capped = applyMasteryXp(almost, 40);
-    expect(capped.progress).toEqual({ xp: 0, level: 100, overclockXp: 12 });
+    expect(capped.progress).toEqual({ xp: 0, level: 100, overclockXp: 42 });
+    expect(capped.overclockXpGained).toBe(30);
 
     const already = applyMasteryXp({ xp: 0, level: 100, overclockXp: 12 }, 500);
-    expect(already.progress).toEqual({ xp: 0, level: 100, overclockXp: 12 });
+    expect(already.progress).toEqual({ xp: 0, level: 100, overclockXp: 512 });
     expect(already.levelsGained).toBe(0);
+    expect(already.overclockXpGained).toBe(500);
   });
 
   it("attribue l'XP de kill à toutes les armes équipées", () => {
@@ -108,7 +110,7 @@ describe("bonus partagés de compte", () => {
       weaponRange: 0,
       attackSpeed: 0,
       runXp: 0,
-      maxHp: 0,
+      moveSpeed: 0,
       pickupRadius: 0,
     });
     expect(computeSharedBonuses(masteryAt(9)).weaponDamage).toBe(0);
@@ -142,7 +144,7 @@ describe("bonus partagés de compte", () => {
       orbitalDrones: { xp: 0, level: 100, overclockXp: 0 },
     };
     expect(computeSharedBonuses(drones100)).toMatchObject({
-      maxHp: 30,
+      moveSpeed: 0.1,
       pickupRadius: 20,
     });
   });
@@ -164,7 +166,7 @@ describe("bonus partagés de compte", () => {
       },
     });
 
-    expect(game.player.maxHp).toBe(106);
+    expect(game.player.maxHp).toBe(100);
     expect(game.player.pickupRadius).toBe(29);
     expect(game.runXpFactor).toBe(1);
 
@@ -191,7 +193,7 @@ describe("bonus partagés de compte", () => {
     expect(tesla.fireRate).toBeCloseTo(teslaDef.fireRate * 1.02);
   });
 
-  it("augmente les PV max et le rayon d'orbite selon les paliers", () => {
+  it("augmente la vitesse de déplacement et le rayon d'orbite selon les paliers", () => {
     const game = createGame({
       seed: 13,
       autoSpawn: false,
@@ -209,8 +211,9 @@ describe("bonus partagés de compte", () => {
     if (!drones || !def) {
       return;
     }
-    expect(game.player.maxHp).toBe(106);
-    expect(game.player.hp).toBe(106);
+    expect(game.player.maxHp).toBe(100);
+    expect(game.player.hp).toBe(100);
+    expect(game.player.moveSpeed).toBeCloseTo(190 * 1.02);
     expect(game.runXpFactor).toBeCloseTo(1.03);
     expect(drones.damage).toBeCloseTo(def.damage * (1 + weaponMasteryDamageBonus(10)));
     expect(drones.orbitRadius).toBeCloseTo(def.orbitRadius);
@@ -220,11 +223,13 @@ describe("bonus partagés de compte", () => {
 });
 
 describe("bonus de dégâts de maîtrise d'arme", () => {
-  it("vaut +0 % au niveau 1, +7 % au niveau 15 et +49,5 % au niveau 100", () => {
+  it("vaut +0 % au niveau 1, +7 % au niveau 15, +49 % au niveau 99 et +50 % au niveau 100", () => {
     expect(weaponMasteryDamageBonus(1)).toBe(0);
     expect(weaponMasteryDamageBonus(15)).toBeCloseTo(0.07);
-    expect(weaponMasteryDamageBonus(100)).toBeCloseTo(0.495);
+    expect(weaponMasteryDamageBonus(99)).toBeCloseTo(0.49);
+    expect(weaponMasteryDamageBonus(100)).toBe(0.5);
     expect(formatWeaponMasteryDamageBonus(15)).toBe("+7 % dégâts arme");
+    expect(formatWeaponMasteryDamageBonus(100)).toBe("+50 % dégâts arme");
   });
 
   it("applique le bonus propre de chaque arme, combiné au bonus partagé", () => {

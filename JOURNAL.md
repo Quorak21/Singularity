@@ -2,11 +2,22 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #12 — Overclock infini
+
+- Overclock infini après le cap 100 : `floor(1000 * 1.15^k)`, `+1 %` dégâts par niveau
+- Surplus d’XP de maîtrise au niveau 100 versé dans l’Overclock, XP cumulative en save
+- Paliers visuels néon aux caps OC 10 / 25 / 50 pour Impulsion, Arc Tesla et Drones Orbitaux
+- Titre, pause `Tab` et Game Over : niveau OC, barre, bonus et paliers débloqués
+- `OC X` affiché à côté du nom d’arme dès que l’Overclock est actif
+- Panneau dev `F2` : `Armes → Nv 100`, `+1 Overclock`, `+10 Overclock`
+- Drones Orbitaux : paliers impairs `+2 %` vitesse de déplacement, paliers pairs `+4 px` de ramassage
+- Maîtrise d’arme : `+50 %` dégâts pile au niveau 100
+
 ## PR #11 — XP persistante d’armes (cap 100)
 
 - XP de maîtrise par arme, formule `floor(80 * L^1.5)`, cap **100**
 - Kill : Chasseur `8`, Tireur `15`, Sniper / Relais / Brouilleur `30`, toutes les armes équipées
-- Chaque arme : `+0,5 %` dégâts par niveau de maîtrise au-dessus de 1, en plus des bonus partagés
+- Chaque arme : `+0,5 %` dégâts par niveau de maîtrise de 2 à 99, puis `+1 %` au niveau 100 (`+50 %` pile), en plus des bonus partagés
 - 1 stat permanente tous les 10 niveaux, bonus partagés recalculés depuis les niveaux
 - Pause `Tab` : stats live du châssis et des armes ; reset de sauvegarde sur le titre
 - Plus de niveau d’arme en run : uniquement la maîtrise persistante ; les upgrades de level-up boostent les stats directement

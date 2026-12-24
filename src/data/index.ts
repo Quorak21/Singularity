@@ -36,6 +36,25 @@ export {
   weaponMasteryDamageBonus,
 } from "./mastery";
 export type { SharedAccountBonuses, WeaponMasteryProgress } from "./mastery";
+export {
+  OVERCLOCK_NEON_TIER_1_LEVEL,
+  OVERCLOCK_NEON_TIER_2_LEVEL,
+  OVERCLOCK_NEON_TIER_3_LEVEL,
+  OVERCLOCK_XP_BASE,
+  OVERCLOCK_XP_GROWTH,
+  WEAPON_OVERCLOCK_DAMAGE_PER_LEVEL,
+  addOverclockLevelsToProgress,
+  deriveOverclockProgress,
+  overclockNeonAccent,
+  overclockNeonLabel,
+  overclockNeonStyle,
+  overclockVisualTier,
+  overclockXpRequiredForLevel,
+  overclockXpToReachLevel,
+  weaponOverclockDamageBonus,
+  weaponOverclockLevel,
+} from "./overclock";
+export type { OverclockNeonStyle, OverclockProgress, OverclockVisualTier } from "./overclock";
 export { MODULE_RARITY_MULTIPLIERS, RARITIES, RARITY_ORDER } from "./rarities";
 export type {
   ArenaDef,
