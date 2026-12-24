@@ -1,6 +1,6 @@
 # AGENTS.md — Singularity
 
-Guide pour les agents et contributeurs. Lire aussi `GDD.md` et `ROADMAP.md`.
+Guide pour les agents et contributeurs. Lire aussi `GDD.md`.
 
 ## Stack
 

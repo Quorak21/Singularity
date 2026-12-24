@@ -44,14 +44,14 @@ Slice 0 actuelle : la run se termine encore à la mort du châssis. Le timer 10:
 5. La run se termine à la mort du châssis (Game Over).
 6. Les stats de run alimentent la sauvegarde persistante.
 
-Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3**.
+Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement
 
 ## Structure de build en run
 
 Trois familles, distinctes :
 
 - **Armes** — limitées à **2 max au départ**. Tir automatique.
-- **Modules** — **2 max**. Équivalent des tomes de *Megabonk* : bonus de build passifs, pas des armes.
+- **Modules** — **2 max au départ**. Bonus de build passifs, pas des armes.
 - **Objets** — issus des **coffres** et des **défis**. Bonus particuliers et effets loufoques.
 
 ### Raretés d’objets
@@ -143,7 +143,7 @@ M(\Delta) = \frac{1}{1 + 2.5 \cdot \Delta^2}
 
 ### Nanoréparation (Slice 0)
 
-Loot **aléatoire au sol** à la mort d’un ennemi. Ce n’est **pas** un upgrade de level-up.
+Loot **aléatoire au sol** à la mort d’un ennemi.
 
 - Faible probabilité, configurable dans `src/data/`.
 - Visuel distinct des gemmes d’XP : croix / losange vert néon pulsant.
@@ -158,13 +158,13 @@ Loot **aléatoire au sol** à la mort d’un ennemi. Ce n’est **pas** un upgra
 - Bouclier
 - **Joker** (rare) — **non aspiré** par l’aimant à XP. Effets possibles :
   - les perks précédents **doublés**, ou
-  - **Apocalypse** : spawn décuplé + gros gain, ou
-  - **Le Démon** : boss invincible façon Boucher de Diablo, ou
+  - **Apocalypse** : spawn décuplé, ou
+  - **Le Démon** : boss invincible, ou
   - **Médoc mystère** : effet psychédélique + contrôles modifiés + tremblements pendant 1 min.
 
 ## Événements temporaires dynamiques en run
 
-Pendant la phase 0:00 → 10:00 (et éventuellement après) :
+Pendant la run, aléatoirement :
 
 - **Tempête d’éclairs** — dégâts aux ennemis **et** au joueur.
 - **Panne des lasers**
@@ -173,10 +173,10 @@ Pendant la phase 0:00 → 10:00 (et éventuellement après) :
 ## Map vivante, tours et coffres de défi
 
 - Map post-apo avec **obstacles** utilisables pour kiter / se sauver. Ils **gênent aussi** le joueur.
-- **Tours spéciales** : rester vivant **proche de la tour** pendant sa charge pour gagner un objet de sa pool.
-- **Coffres de défi** (récompense = objet) :
+- **Tours radio** : rester vivant **proche de la tour** pendant sa charge pour gagner un objet aléatoire de la pool.
+- **terminaux de défi** (récompense = objet) :
   - horde marquée à éliminer ;
-  - 0 dégât pendant 30–60 s ;
+  - 0 dégât reçu pendant 30–60 s ;
   - ne pas dasher pendant 30–60 s ;
   - atteindre un coffre éphémère avant disparition ;
   - tuer un mob doré fuyard.
@@ -238,6 +238,6 @@ Boucle survivors-like : XP de run → level-up → choix parmi 3 upgrades tempor
 - Audio final, localisation multi-langue, succès Steam, boutique.
 - Pathfinding avancé, physique ragdoll, 3D.
 - Compte cloud hors structure de save déjà versionnée pour Steam Cloud.
-- **Housing** (hangar / atelier cyber comme gold sink) : idée **post-v1**, mise de côté pour se concentrer sur la core loop.
+- Housing (hangar / atelier cyber comme gold sink)
 
 La v1 vise : une run survivors-like solide jusqu’à 20 min, 3 armes avec XP persistante + Overclock, 3 châssis avec bonus partagés, plusieurs paliers avec XP dégressive, économie Scraps / Crédits, build Armes / Modules / Objets, save locale migrable.
