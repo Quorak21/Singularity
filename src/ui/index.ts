@@ -4,7 +4,9 @@ export { formatRunXpHud, formatTime, formatUiNumber } from "./format";
 export {
   formatChassisHpBonus,
   formatChassisMasteryLine,
+  formatHpRegen,
   formatMasteryLine,
+  formatNanorepairHeal,
   formatOverclockLine,
   formatSharedBonuses,
   formatWeaponDisplayName,
@@ -12,6 +14,8 @@ export {
   formatWeaponOverclockDamageBonus,
   gameOverChassisLines,
   gameOverMasteryLines,
+  metaChassisRows,
+  metaWeaponRows,
   titleChassisRows,
   titleMasteryRows,
 } from "./masteryView";

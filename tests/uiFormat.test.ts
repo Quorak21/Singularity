@@ -4,7 +4,10 @@ import { createGame } from "../src/engine/simulation";
 import { applyRunXp } from "../src/engine/xp";
 import { formatRunXpHud, formatUiNumber } from "../src/ui/format";
 import {
+  formatHpRegen,
+  formatNanorepairHeal,
   formatPercent,
+  formatSharedBonuses,
   formatWeaponMasteryDamageBonus,
   titleChassisRows,
 } from "../src/ui/masteryView";
@@ -36,6 +39,7 @@ describe("formatage UI des nombres", () => {
     const chassis = {
       prototype: { xp: 0, level: 4 },
       volt: { xp: 0, level: 20 },
+      bastion: { xp: 0, level: 10 },
     };
     const bonuses = computeSharedBonuses(weapons, chassis);
     const rows = titleChassisRows(chassis, weapons);
@@ -79,5 +83,26 @@ describe("formatage UI des nombres", () => {
     );
     expect(prototype?.stats).not.toMatch(/\d\.\d{5,}/);
     expect(volt?.stats).not.toMatch(/\d\.\d{5,}/);
+  });
+
+  it("formate la régénération et la Nanoréparation sans flottant IEEE brut", () => {
+    const bonuses = computeSharedBonuses(
+      {
+        pulse: { xp: 0, level: 1, overclockXp: 0 },
+        teslaArc: { xp: 0, level: 1, overclockXp: 0 },
+        orbitalDrones: { xp: 0, level: 1, overclockXp: 0 },
+      },
+      {
+        prototype: { xp: 0, level: 1 },
+        volt: { xp: 0, level: 1 },
+        bastion: { xp: 0, level: 100 },
+      },
+    );
+    expect(formatHpRegen(bonuses.hpRegenPerSec)).toBe("+1 PV/s");
+    expect(formatNanorepairHeal(bonuses.nanorepairHeal)).toBe("+30 PV");
+    expect(formatSharedBonuses(bonuses).join(" · ")).toContain("Régénération +1 PV/s");
+    expect(formatSharedBonuses(bonuses).join(" · ")).toContain("Nanoréparation +30 PV");
+    expect(formatHpRegen(0.2)).toBe("+0.2 PV/s");
+    expect(formatHpRegen(0.1 + 0.2)).not.toMatch(/\d\.\d{5,}/);
   });
 });

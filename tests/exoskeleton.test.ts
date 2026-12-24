@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   CHASSIS,
   ENEMIES,
+  NANOREPAIR_HEAL,
+  NANOREPAIR_RADIUS,
   chassisMasteryHpBonus,
   computeSharedBonuses,
   masteryXpForEnemy,
@@ -17,10 +19,11 @@ function idle() {
   return { x: 0, y: 0, dash: false };
 }
 
-function chassisAt(prototypeLevel: number, voltLevel: number) {
+function chassisAt(prototypeLevel: number, voltLevel: number, bastionLevel = 1) {
   return {
     prototype: { xp: 0, level: prototypeLevel },
     volt: { xp: 0, level: voltLevel },
+    bastion: { xp: 0, level: bastionLevel },
   };
 }
 
@@ -101,6 +104,35 @@ describe("Volt et stats de départ", () => {
     expect(game.player.maxHp).toBe(100);
     expect(game.player.moveSpeed).toBe(210);
     expect(game.player.dashCooldownMaxMs).toBe(3000);
+  });
+});
+
+describe("Bastion et stats de départ", () => {
+  it("équipe Drones Orbitaux et applique 135 PV, vitesse 190 et dash 3400 ms", () => {
+    const bastion = CHASSIS.bastion;
+    expect(bastion).toBeDefined();
+    expect(bastion?.maxHp).toBe(135);
+    expect(bastion?.moveSpeed).toBe(190);
+    expect(bastion?.dashCooldownMs).toBe(3400);
+    expect(bastion?.startingWeaponId).toBe("orbitalDrones");
+
+    const game = createGame({ seed: 311, autoSpawn: false, chassisId: "bastion" });
+    expect(game.chassisId).toBe("bastion");
+    expect(game.weapons[0]?.id).toBe("orbitalDrones");
+    expect(game.player.maxHp).toBe(135);
+    expect(game.player.hp).toBe(135);
+    expect(game.player.moveSpeed).toBe(190);
+    expect(game.player.dashCooldownMaxMs).toBe(3400);
+  });
+
+  it("attribue l'XP de kill à Bastion sans toucher les autres exo-squelettes", () => {
+    const game = createGame({ seed: 312, autoSpawn: false, chassisId: "bastion" });
+    const enemy = spawnEnemy(game, "scrapDrone", 220, 0);
+    enemy.hp = 0;
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.chassisMastery.bastion?.xp).toBe(masteryXpForEnemy("scrapDrone"));
+    expect(game.chassisMastery.prototype?.xp).toBe(0);
+    expect(game.chassisMastery.volt?.xp).toBe(0);
   });
 });
 
@@ -224,5 +256,108 @@ describe("bonus partagés d'exo-squelette", () => {
     const zoneBefore = zone.player.hp;
     expect(applyJammerZoneDamage(zone, FIXED_DT)).toBe(true);
     expect(zoneBefore - zone.player.hp).toBeCloseTo(zoneDef.tickDamage * 0.85);
+  });
+});
+
+describe("bonus partagés de Bastion", () => {
+  it("calcule la régénération et le soin de Nanoréparation aux paliers 10 à 100", () => {
+    expect(computeSharedBonuses(defaultWeapons(), chassisAt(1, 1, 9))).toMatchObject({
+      hpRegenPerSec: 0,
+      nanorepairHeal: 0,
+    });
+    expect(computeSharedBonuses(defaultWeapons(), chassisAt(1, 1, 10))).toMatchObject({
+      hpRegenPerSec: 0.2,
+      nanorepairHeal: 0,
+    });
+    expect(computeSharedBonuses(defaultWeapons(), chassisAt(1, 1, 20))).toMatchObject({
+      hpRegenPerSec: 0.2,
+      nanorepairHeal: 3,
+    });
+    expect(computeSharedBonuses(defaultWeapons(), chassisAt(1, 1, 30))).toMatchObject({
+      hpRegenPerSec: 0.4,
+      nanorepairHeal: 3,
+    });
+    expect(computeSharedBonuses(defaultWeapons(), chassisAt(1, 1, 100))).toMatchObject({
+      hpRegenPerSec: 1,
+      nanorepairHeal: 15,
+    });
+  });
+
+  it("régénère les PV pendant playing, plafonne à maxHp et ignore un joueur mort", () => {
+    const game = createGame({
+      seed: 313,
+      autoSpawn: false,
+      chassisId: "bastion",
+      chassisMastery: chassisAt(1, 1, 10),
+    });
+    game.weapons = [];
+    game.player.hp = 50;
+    for (let i = 0; i < 60; i += 1) {
+      stepGame(game, idle(), FIXED_DT);
+    }
+    expect(game.player.hp).toBeCloseTo(50.2);
+
+    game.player.hp = game.player.maxHp - 0.001;
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.player.hp).toBe(game.player.maxHp);
+
+    game.player.hp = 0;
+    game.status = "playing";
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.player.hp).toBe(0);
+  });
+
+  it("gèle la régénération pendant paused, levelup et gameover", () => {
+    const game = createGame({
+      seed: 314,
+      autoSpawn: false,
+      chassisId: "bastion",
+      chassisMastery: chassisAt(1, 1, 100),
+    });
+    game.weapons = [];
+    game.player.hp = 40;
+
+    game.status = "paused";
+    stepGame(game, idle(), 1);
+    expect(game.player.hp).toBe(40);
+
+    game.status = "levelup";
+    stepGame(game, idle(), 1);
+    expect(game.player.hp).toBe(40);
+
+    game.status = "gameover";
+    stepGame(game, idle(), 1);
+    expect(game.player.hp).toBe(40);
+  });
+
+  it("applique le bonus de Nanoréparation et plafonne à maxHp", () => {
+    const game = createGame({
+      seed: 315,
+      autoSpawn: false,
+      chassisId: "prototype",
+      chassisMastery: chassisAt(1, 1, 100),
+    });
+    game.weapons = [];
+    game.player.hp = 40;
+    game.nanorepairs.push({
+      id: 80,
+      x: 0,
+      y: 0,
+      heal: NANOREPAIR_HEAL,
+      radius: NANOREPAIR_RADIUS,
+    });
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.player.hp).toBeCloseTo(40 + NANOREPAIR_HEAL + 15 + FIXED_DT);
+
+    game.player.hp = game.player.maxHp - 4;
+    game.nanorepairs.push({
+      id: 81,
+      x: 0,
+      y: 0,
+      heal: NANOREPAIR_HEAL,
+      radius: NANOREPAIR_RADIUS,
+    });
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.player.hp).toBe(game.player.maxHp);
   });
 });

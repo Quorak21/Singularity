@@ -106,7 +106,7 @@ async function boot(): Promise<void> {
     }
     const ui = requireUi();
     if (!game) {
-      ui.showTitle(save);
+      ui.refreshMenu(save);
       return;
     }
     refreshLiveMasteryBonuses(game, next, game.chassisMastery);
@@ -130,7 +130,7 @@ async function boot(): Promise<void> {
     }
     const ui = requireUi();
     if (!game) {
-      ui.showTitle(save);
+      ui.refreshMenu(save);
       return;
     }
     refreshLiveMasteryBonuses(game, game.weaponMastery, next);
@@ -153,7 +153,7 @@ async function boot(): Promise<void> {
     onResume: resumeRun,
     onResetSave: () => {
       save = resetSave();
-      requireUi().showTitle(save);
+      requireUi().refreshMenu(save);
     },
     onDevSpawnEnemy: (enemyId: string) => {
       if (!game || game.status !== "playing") {
@@ -193,11 +193,15 @@ async function boot(): Promise<void> {
       const dashPressed = keyboard.consumeDash();
       const pausePressed = keyboard.consumePause();
 
+      const ui = requireUi();
+      const escapePressed = keyboard.consumeEscape();
+
       if (!game) {
+        if (escapePressed && ui.isMetaOpen()) {
+          ui.showTitle(save);
+        }
         return;
       }
-
-      const ui = requireUi();
 
       if (pausePressed && togglePause(game)) {
         keyboard.resetPendingDash();

@@ -62,14 +62,14 @@ Slice 0 actuelle : la run se termine encore à la mort de l'exo-squelette. Le ti
 
 ## Boucle de run (Slice 0 jouable)
 
-1. Entrer dans une arène. **Prototype** démarre avec **Impulsion**, **Volt** avec **Arc Tesla** (**1 exo-squelette = 1 arme de départ**). L'exo-squelette se déplace ; les armes agissent toutes seules.
+1. Entrer dans une arène. **Prototype** démarre avec **Impulsion**, **Volt** avec **Arc Tesla**, **Bastion** avec **Drones Orbitaux** (**1 exo-squelette = 1 arme de départ**). L'exo-squelette se déplace ; les armes agissent toutes seules.
 2. Le flux de fond fait apparaître des **Chasseurs**, puis des **Tireurs**, puis des **Snipers**, puis des **Relais**, puis des **Brouilleurs** ; une formation ponctuelle peut grouper un essaim ou une escouade.
 3. Les ennemis tués droppent des **gemmes d’XP** et, rarement, une **Nanoréparation** au sol. Un loot non ramassé disparaît après **20 s**.
 4. Au level-up, le jeu se met en pause et propose 3 choix liés aux armes équipées (ou une nouvelle arme si un slot est libre).
 5. La run se termine à la mort de l'exo-squelette (Game Over). Rejouer relance avec l'exo-squelette sélectionné.
 6. Les stats de run alimentent la sauvegarde persistante.
 
-Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement. **Tab** : pause et stats live (niveau persistant des armes équipées).
+Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement. **Tab** : pause et stats live (niveau persistant des armes équipées). L'écran titre ouvre le **Hangar** (armes, exo-squelettes, bonus partagés) ; **Échap** ou **Retour** ramène au titre.
 
 ## Structure de build en run
 
@@ -178,6 +178,7 @@ Maîtrise d’armes et d'exo-squelettes, conservée entre les runs.
 - **1 stat permanente tous les 10 niveaux** : bonus partagés défensifs / neutres sur le compte.
 - **Prototype** : 100 PV, vitesse 210, dash 3 s, Impulsion. Paliers impairs `+5` PV max ; paliers pairs `-2 %` cooldown de dash.
 - **Volt** : 85 PV, vitesse 235, dash 2,5 s, Arc Tesla. Paliers impairs `+3 %` réduction de dégâts (contact, projectile, laser, zone) ; paliers pairs `+2 %` vitesse, cumulable avec les Drones Orbitaux.
+- **Bastion** : 135 PV, vitesse 190, dash 3,4 s, Drones Orbitaux. Paliers impairs `+0,2` PV/s de régénération passive ; paliers pairs `+3` PV de Nanoréparation.
 - Au **niveau 100**, son **skill signature** devient utilisable par **tous les autres exo-squelettes**.
 
 **Dégressivité par palier**
@@ -259,7 +260,8 @@ Loot **aléatoire au sol** à la mort d’un ennemi.
 - Faible probabilité (~**0,7 %** au kill), configurable dans `src/data/`.
 - Délai minimum d’environ **12 s** entre deux drops.
 - Visuel distinct des gemmes d’XP : croix / losange vert néon pulsant.
-- Au ramassage : soigne **15 PV**, sans dépasser `maxHp`.
+- Au ramassage : soigne **15 PV**, plus le bonus partagé de Bastion, sans dépasser `maxHp`.
+- La régénération passive de Bastion s'applique à chaque tick tant que la run est en cours et que les PV sont > 0, sans dépasser `maxHp`. Pause, level-up et Game Over gèlent cette régénération.
 - Collecte au contact (même rayon de ramassage que les gemmes).
 - Disparaît après **20 s** si elle n’est pas ramassée.
 
@@ -343,7 +345,7 @@ Boucle de run : XP de run → level-up → 3 choix d’armes (nouvelle arme ou u
 - Néons cyan / ambre / magenta sur fond d’usine morte.
 - Lasers, arcs électriques, impacts lisibles même en swarm.
 - Paliers visuels néon d’Overclock aux caps ronds.
-- UI d’atelier / hangar pour la meta (armes, exo-squelettes, paliers, tâches).
+- UI d’atelier / hangar pour la meta (armes, exo-squelettes, paliers, tâches). Le Hangar Slice 0 affiche déjà armes, exo-squelettes et bonus partagés.
 - Biomes cibles : village de campagne, désert, usine, base du boss ultime.
 
 ## Hors-scope v1

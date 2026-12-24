@@ -38,6 +38,7 @@ export {
   NANOREPAIR_HEAL,
   NANOREPAIR_LIFE_MS,
   NANOREPAIR_RADIUS,
+  nanorepairHealAmount,
 } from "./loot";
 export {
   EMPTY_SHARED_BONUSES,

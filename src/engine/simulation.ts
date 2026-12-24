@@ -17,6 +17,7 @@ import {
   NANOREPAIR_HEAL,
   NANOREPAIR_LIFE_MS,
   NANOREPAIR_RADIUS,
+  nanorepairHealAmount,
   PLAYER_INVULN_MS,
   SPAWN_DIRECTOR,
   WEAPONS,
@@ -1177,7 +1178,9 @@ function updateNanorepairs(state: GameState, dt: number): void {
         pack.radius + 4,
       )
     ) {
-      state.player.hp = Math.min(state.player.maxHp, state.player.hp + pack.heal);
+      const bonuses = computeSharedBonuses(state.weaponMastery, state.chassisMastery);
+      const heal = nanorepairHealAmount(bonuses.nanorepairHeal);
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + heal);
       addFx(state, pack.x, pack.y, "pickup", 12, 180);
       continue;
     }
@@ -1186,6 +1189,17 @@ function updateNanorepairs(state: GameState, dt: number): void {
   }
 
   state.nanorepairs = remaining;
+}
+
+function applyPassiveRegen(state: GameState, dt: number): void {
+  if (state.status !== "playing" || state.player.hp <= 0) {
+    return;
+  }
+  const regen = computeSharedBonuses(state.weaponMastery, state.chassisMastery).hpRegenPerSec;
+  if (regen <= 0) {
+    return;
+  }
+  state.player.hp = Math.min(state.player.maxHp, state.player.hp + regen * dt);
 }
 
 function applyContactDamage(state: GameState, dt: number): void {
@@ -1347,6 +1361,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   if (state.status === "playing" && applyJammerZoneDamage(state, dt)) {
     addFx(state, state.player.x, state.player.y, "hit", 16, 160);
   }
+  applyPassiveRegen(state, dt);
   refreshSupportAuras(state);
 
   if (state.autoSpawn && state.status === "playing") {
