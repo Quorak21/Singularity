@@ -5,6 +5,7 @@ import {
   createDefaultWeaponMasteryMap,
   masteryXpForEnemy,
   masteryXpRequiredForLevel,
+  weaponMasteryDamageBonus,
 } from "../data/mastery";
 import type { SharedAccountBonuses, WeaponMasteryProgress } from "../data/mastery";
 import type { GameState, WeaponRuntime } from "./types";
@@ -70,8 +71,10 @@ export function applyMasteryXp(
 export function applySharedBonusesToWeapon(
   weapon: WeaponRuntime,
   bonuses: SharedAccountBonuses,
+  masteryLevel: number,
 ): void {
   weapon.damage *= 1 + bonuses.weaponDamage;
+  weapon.damage *= 1 + weaponMasteryDamageBonus(masteryLevel);
   weapon.range *= 1 + bonuses.weaponRange;
   if (weapon.kind === "chain") {
     weapon.bounceRange *= 1 + bonuses.weaponRange;

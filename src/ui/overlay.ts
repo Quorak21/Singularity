@@ -5,6 +5,7 @@ import { clamp01, formatTime } from "./format";
 import {
   formatMasteryLine,
   formatSharedBonuses,
+  formatWeaponMasteryDamageBonus,
   formatWeaponRunStats,
   gameOverMasteryLines,
   liveSharedBonuses,
@@ -211,7 +212,12 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       titleMastery.replaceChildren();
       for (const row of titleMasteryRows(save.weapons)) {
         const block = el("div", "mastery-row");
-        block.append(el("div", "mastery-name", row.name), el("div", "mastery-line", row.line), masteryBar(row.ratio));
+        block.append(
+          el("div", "mastery-name", row.name),
+          el("div", "mastery-line", row.line),
+          el("div", "mastery-line", row.bonus),
+          masteryBar(row.ratio),
+        );
         titleMastery.append(block);
       }
       const bonusLines = formatSharedBonuses(liveSharedBonuses({ weaponMastery: save.weapons }));
@@ -321,6 +327,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         block.append(el("div", "pause-stat", formatWeaponRunStats(weapon)));
         if (progress) {
           block.append(el("div", "mastery-line", formatMasteryLine(progress)));
+          block.append(el("div", "mastery-line", formatWeaponMasteryDamageBonus(progress.level)));
           block.append(masteryBar(masteryProgressRatio(progress)));
         }
         pauseBody.append(block);

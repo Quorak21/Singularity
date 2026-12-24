@@ -4,6 +4,7 @@ export { formatTime } from "./format";
 export {
   formatMasteryLine,
   formatSharedBonuses,
+  formatWeaponMasteryDamageBonus,
   gameOverMasteryLines,
   titleMasteryRows,
 } from "./masteryView";

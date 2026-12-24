@@ -6,6 +6,7 @@ import {
   masteryXpRequiredForLevel,
   nextMasteryMilestone,
   unlockedMasteryMilestones,
+  weaponMasteryDamageBonus,
 } from "../data";
 import type { SharedAccountBonuses, WeaponMasteryProgress } from "../data";
 import type { GameState, WeaponRuntime } from "../engine/types";
@@ -47,6 +48,10 @@ export function masteryProgressRatio(progress: WeaponMasteryProgress): number {
   return needed <= 0 ? 1 : clamp01(progress.xp / needed);
 }
 
+export function formatWeaponMasteryDamageBonus(level: number): string {
+  return `+${formatPercent(weaponMasteryDamageBonus(level))} dégâts arme`;
+}
+
 export function formatMasteryLine(progress: WeaponMasteryProgress): string {
   if (progress.level >= WEAPON_MASTERY_MAX_LEVEL) {
     return `Nv ${WEAPON_MASTERY_MAX_LEVEL} · cap atteint`;
@@ -73,7 +78,7 @@ function formatStat(value: number): string {
 
 export function titleMasteryRows(
   weapons: Record<string, WeaponMasteryProgress>,
-): Array<{ id: string; name: string; line: string; ratio: number }> {
+): Array<{ id: string; name: string; line: string; bonus: string; ratio: number }> {
   return WEAPON_SELECT_ORDER.flatMap((weaponId) => {
     const def = WEAPONS[weaponId];
     const progress = weapons[weaponId];
@@ -85,6 +90,7 @@ export function titleMasteryRows(
         id: weaponId,
         name: def.name,
         line: formatMasteryLine(progress),
+        bonus: formatWeaponMasteryDamageBonus(progress.level),
         ratio: masteryProgressRatio(progress),
       },
     ];

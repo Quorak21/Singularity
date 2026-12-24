@@ -160,7 +160,8 @@ Maîtrise d’armes et de châssis, conservée entre les runs.
 
 - Chaque arme conserve son XP entre les runs.
 - Cap commun **100**. Les stats permanentes (tous les 10 niveaux) sont des **bonus partagés** de l’arme sur tout le compte.
-- Chaque kill donne de l’XP de maîtrise à **toutes les armes équipées** : Chasseur `35`, Tireur `60`, Sniper / Relais / Brouilleur `120`.
+- Chaque kill donne de l’XP de maîtrise à **toutes les armes équipées** : Chasseur `8`, Tireur `15`, Sniper / Relais / Brouilleur `30`.
+- Chaque arme gagne **+0,5 % dégâts** par niveau de maîtrise au-dessus de 1 (`+7 %` au niveau 15, `+49,5 %` au niveau 100), en plus des bonus partagés.
 - Bonus partagés d’**Impulsion** : paliers impairs `+3 %` dégâts globaux ; paliers pairs `+3 %` portée globale.
 - Bonus partagés d’**Arc Tesla** : paliers impairs `+2 %` cadence / rotation ; paliers pairs `+3 %` XP de run.
 - Bonus partagés des **Drones Orbitaux** : paliers impairs `+6` PV max ; paliers pairs `+4 px` de ramassage.

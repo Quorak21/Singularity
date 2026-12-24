@@ -4,7 +4,9 @@ import {
   computeSharedBonuses,
   masteryXpForEnemy,
   masteryXpRequiredForLevel,
+  weaponMasteryDamageBonus,
 } from "../src/data";
+import { formatWeaponMasteryDamageBonus } from "../src/ui/masteryView";
 import { applyMasteryXp } from "../src/engine/mastery";
 import { FIXED_DT } from "../src/engine/loop";
 import { applyUpgrade, createGame, spawnEnemy, stepGame } from "../src/engine/simulation";
@@ -94,8 +96,8 @@ describe("XP de maîtrise d'armes", () => {
     expect(game.weaponMastery.pulse?.xp).toBe(masteryXpForEnemy("scrapDrone"));
     expect(game.weaponMastery.teslaArc?.xp).toBe(masteryXpForEnemy("scrapDrone"));
     expect(game.weaponMastery.orbitalDrones?.xp).toBe(0);
-    expect(game.masteryXpGained.pulse).toBe(35);
-    expect(game.masteryXpGained.teslaArc).toBe(35);
+    expect(game.masteryXpGained.pulse).toBe(8);
+    expect(game.masteryXpGained.teslaArc).toBe(8);
   });
 });
 
@@ -167,7 +169,7 @@ describe("bonus partagés de compte", () => {
     expect(game.runXpFactor).toBe(1);
 
     const pulse = pulseOf(game);
-    expect(pulse.damage).toBeCloseTo(pulseDef.damage * 1.03);
+    expect(pulse.damage).toBeCloseTo(pulseDef.damage * 1.03 * (1 + weaponMasteryDamageBonus(20)));
     expect(pulse.range).toBeCloseTo(pulseDef.range * 1.03);
     expect(pulse.fireRate).toBeCloseTo(pulseDef.fireRate * 1.02);
     expect(pulse.projectileLifetime).toBeGreaterThanOrEqual((pulse.range + 32) / pulse.projectileSpeed);
@@ -183,7 +185,7 @@ describe("bonus partagés de compte", () => {
     if (!tesla || !teslaDef) {
       return;
     }
-    expect(tesla.damage).toBeCloseTo(teslaDef.damage * 1.03);
+    expect(tesla.damage).toBeCloseTo(teslaDef.damage * 1.03 * (1 + weaponMasteryDamageBonus(10)));
     expect(tesla.range).toBeCloseTo(teslaDef.range * 1.03);
     expect(tesla.bounceRange).toBeCloseTo(teslaDef.bounceRange * 1.03);
     expect(tesla.fireRate).toBeCloseTo(teslaDef.fireRate * 1.02);
@@ -210,8 +212,50 @@ describe("bonus partagés de compte", () => {
     expect(game.player.maxHp).toBe(106);
     expect(game.player.hp).toBe(106);
     expect(game.runXpFactor).toBeCloseTo(1.03);
+    expect(drones.damage).toBeCloseTo(def.damage * (1 + weaponMasteryDamageBonus(10)));
     expect(drones.orbitRadius).toBeCloseTo(def.orbitRadius);
     expect(drones.range).toBeCloseTo(drones.orbitRadius);
     expect(drones.rotationSpeed).toBeCloseTo(def.rotationSpeed * 1.02);
+  });
+});
+
+describe("bonus de dégâts de maîtrise d'arme", () => {
+  it("vaut +0 % au niveau 1, +7 % au niveau 15 et +49,5 % au niveau 100", () => {
+    expect(weaponMasteryDamageBonus(1)).toBe(0);
+    expect(weaponMasteryDamageBonus(15)).toBeCloseTo(0.07);
+    expect(weaponMasteryDamageBonus(100)).toBeCloseTo(0.495);
+    expect(formatWeaponMasteryDamageBonus(15)).toBe("+7 % dégâts arme");
+  });
+
+  it("applique le bonus propre de chaque arme, combiné au bonus partagé", () => {
+    const pulseDef = WEAPONS.pulse;
+    const teslaDef = WEAPONS.teslaArc;
+    expect(pulseDef).toBeDefined();
+    expect(teslaDef).toBeDefined();
+    if (!pulseDef || !teslaDef) {
+      return;
+    }
+
+    const game = createGame({
+      seed: 14,
+      autoSpawn: false,
+      weaponMastery: {
+        pulse: { xp: 0, level: 15, overclockXp: 0 },
+        teslaArc: { xp: 0, level: 15, overclockXp: 0 },
+        orbitalDrones: { xp: 0, level: 1, overclockXp: 0 },
+      },
+    });
+    expect(pulseOf(game).damage).toBeCloseTo(pulseDef.damage * 1.03 * 1.07);
+
+    game.status = "levelup";
+    game.pendingLevelUps = 1;
+    game.pendingUpgrades = [teslaOffer()];
+    expect(applyUpgrade(game, "equip-teslaArc")).toBe(true);
+    const tesla = game.weapons.find((weapon) => weapon.id === "teslaArc");
+    expect(tesla).toBeDefined();
+    if (!tesla) {
+      return;
+    }
+    expect(tesla.damage).toBeCloseTo(teslaDef.damage * 1.03 * 1.07);
   });
 });

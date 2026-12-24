@@ -2,6 +2,7 @@ import { WEAPON_SELECT_ORDER } from "./weapons";
 
 export const WEAPON_MASTERY_MAX_LEVEL = 100;
 export const MASTERY_MILESTONE_STEP = 10;
+export const WEAPON_MASTERY_DAMAGE_PER_LEVEL = 0.005;
 
 export interface WeaponMasteryProgress {
   xp: number;
@@ -29,11 +30,11 @@ export const EMPTY_SHARED_BONUSES: SharedAccountBonuses = {
 
 /** XP de maîtrise par kill, selon l'archétype. */
 export const ENEMY_MASTERY_XP: Record<string, number> = {
-  scrapDrone: 35,
-  shooter: 60,
-  sniper: 120,
-  relay: 120,
-  jammer: 120,
+  scrapDrone: 8,
+  shooter: 15,
+  sniper: 30,
+  relay: 30,
+  jammer: 30,
 };
 
 const PULSE_DAMAGE_PER_ODD = 0.03;
@@ -71,6 +72,15 @@ export function clampWeaponMastery(progress: WeaponMasteryProgress): WeaponMaste
 
 export function masteryXpForEnemy(enemyId: string): number {
   return ENEMY_MASTERY_XP[enemyId] ?? 0;
+}
+
+/** Bonus de dégâts propre à l'arme : +0,5 % par niveau de maîtrise au-dessus de 1. */
+export function weaponMasteryDamageBonus(level: number): number {
+  const safeLevel = Math.min(
+    WEAPON_MASTERY_MAX_LEVEL,
+    Math.max(1, Math.floor(level)),
+  );
+  return WEAPON_MASTERY_DAMAGE_PER_LEVEL * (safeLevel - 1);
 }
 
 export function nextMasteryMilestone(level: number): number | null {

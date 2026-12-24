@@ -196,7 +196,11 @@ export function createGame(options: CreateGameOptions = {}): GameState {
 
   const bonuses = computeSharedBonuses(state.weaponMastery);
   applySharedBonusesToChassis(state, bonuses);
-  applySharedBonusesToWeapon(startingWeapon, bonuses);
+  applySharedBonusesToWeapon(
+    startingWeapon,
+    bonuses,
+    state.weaponMastery[startingWeapon.id]?.level ?? 1,
+  );
   return state;
 }
 
@@ -1263,7 +1267,11 @@ function tryEquipWeapon(state: GameState, weaponId: string): boolean {
     return false;
   }
   const runtime = createWeaponRuntime(def);
-  applySharedBonusesToWeapon(runtime, computeSharedBonuses(state.weaponMastery));
+  applySharedBonusesToWeapon(
+    runtime,
+    computeSharedBonuses(state.weaponMastery),
+    state.weaponMastery[runtime.id]?.level ?? 1,
+  );
   state.weapons.push(runtime);
   return true;
 }

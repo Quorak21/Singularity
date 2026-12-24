@@ -5,7 +5,8 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 ## PR #11 — XP persistante d’armes (cap 100)
 
 - XP de maîtrise par arme, formule `floor(80 * L^1.5)`, cap **100**
-- Kill : Chasseur `35`, Tireur `60`, Sniper / Relais / Brouilleur `120`, toutes les armes équipées
+- Kill : Chasseur `8`, Tireur `15`, Sniper / Relais / Brouilleur `30`, toutes les armes équipées
+- Chaque arme : `+0,5 %` dégâts par niveau de maîtrise au-dessus de 1, en plus des bonus partagés
 - 1 stat permanente tous les 10 niveaux, bonus partagés recalculés depuis les niveaux
 - Pause `Tab` : stats live du châssis et des armes ; reset de sauvegarde sur le titre
 
