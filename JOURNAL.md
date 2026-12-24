@@ -9,6 +9,7 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 - Chaque arme : `+0,5 %` dégâts par niveau de maîtrise au-dessus de 1, en plus des bonus partagés
 - 1 stat permanente tous les 10 niveaux, bonus partagés recalculés depuis les niveaux
 - Pause `Tab` : stats live du châssis et des armes ; reset de sauvegarde sur le titre
+- Plus de niveau d’arme en run : uniquement la maîtrise persistante ; les upgrades de level-up boostent les stats directement
 
 ## PR #10 — Review et stabilisation Slice 0
 

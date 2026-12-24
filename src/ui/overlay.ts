@@ -236,7 +236,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       const xpText = `Niv. ${state.level}  ${state.xp} / ${state.xpToNext}`;
       const timerText = formatTime(state.timeMs);
       const killsText = `Kills ${state.kills}`;
-      const weaponNames = state.weapons.map((weapon) => `${weapon.name} Niv.${weapon.level}`).join(" · ");
+      const weaponNames = state.weapons.map((weapon) => weapon.name).join(" · ");
       const weaponsText = `${state.weapons.length}/${MAX_EQUIPPED_WEAPONS} · ${weaponNames}`;
       const dashMax = Math.max(1, state.player.dashCooldownMaxMs);
       const dashReady = !state.player.dashing && state.player.dashCooldownMs <= 0;
@@ -287,7 +287,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
           );
         } else {
           card.append(
-            el("strong", "", `${upgrade.name} · Niv.${upgrade.fromLevel}→${upgrade.toLevel}`),
+            el("strong", "", upgrade.name),
             el("span", "", upgrade.description),
           );
         }

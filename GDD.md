@@ -75,9 +75,9 @@ Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3
 
 Trois familles, distinctes :
 
-- **Armes** — limitées à **2 max au départ**. Tir automatique.
-- **Modules** — **2 max au départ**. Bonus de build passifs, pas des armes.
-- **Objets** — issus des **coffres** et des **défis**. Bonus particuliers et effets loufoques.
+- **Armes** — limitées à **2 max au départ**. Tir automatique. Pas de niveau en run : uniquement le niveau de maîtrise persistante.
+- **Modules** — **2 max au départ**. Bonus de build passifs, pas des armes. Conservent un niveau en run.
+- **Objets** — issus des **coffres** et des **défis**. Bonus particuliers et effets loufoques. Conservent un niveau en run.
 
 ### Raretés
 
@@ -104,7 +104,7 @@ Environ **10 Objets Uniques** late-game : conditions absurdes, effets déjantés
 
 ### Level-up en run
 
-Les 3 choix portent uniquement sur le build équipé : **au moins 1 nouvelle arme** tant qu’un slot est libre et qu’il reste une arme non équipée, puis chaque autre carte tire soit une autre nouvelle arme encore disponible (sans doublon), soit un upgrade d’une arme déjà possédée. L’ordre des 3 cartes est mélangé. Chaque arme a ses propres stats et son niveau de run. Les modules suivront le même modèle.
+Les 3 choix portent uniquement sur le build équipé : **au moins 1 nouvelle arme** tant qu’un slot est libre et qu’il reste une arme non équipée, puis chaque autre carte tire soit une autre nouvelle arme encore disponible (sans doublon), soit un upgrade d’une arme déjà possédée. L’ordre des 3 cartes est mélangé. Chaque arme a ses propres stats de run. Les armes et les châssis n’ont **pas de niveau en run** : uniquement leur niveau de maîtrise persistante. Les modules et les objets conservent un niveau en run.
 
 Une carte d’arme tire une rareté, puis `N` stats distinctes dans le pool de cette rareté. Un même tirage peut contenir au plus **2 cartes identiques** (même arme et même combinaison d’effets) ; jamais 3.
 
@@ -159,6 +159,7 @@ Maîtrise d’armes et de châssis, conservée entre les runs.
 **Armes**
 
 - Chaque arme conserve son XP entre les runs.
+- Les armes et les châssis n’ont **pas de niveau en run**. Leur seul niveau est la maîtrise persistante (cap **100**). Les modules et les objets gardent un niveau en run.
 - Cap commun **100**. Les stats permanentes (tous les 10 niveaux) sont des **bonus partagés** de l’arme sur tout le compte.
 - Chaque kill donne de l’XP de maîtrise à **toutes les armes équipées** : Chasseur `8`, Tireur `15`, Sniper / Relais / Brouilleur `30`.
 - Chaque arme gagne **+0,5 % dégâts** par niveau de maîtrise au-dessus de 1 (`+7 %` au niveau 15, `+49,5 %` au niveau 100), en plus des bonus partagés.
@@ -171,6 +172,7 @@ Maîtrise d’armes et de châssis, conservée entre les runs.
 **Châssis**
 
 - Chaque châssis gagne de l’XP persistante jusqu’au cap **100**.
+- Pas de niveau de châssis en run : uniquement la maîtrise persistante.
 - **1 stat permanente tous les 10 niveaux** : stats de base + bonus partagés sur le compte.
 - Au **niveau 100**, son **skill signature** devient utilisable par **tous les autres châssis**.
 

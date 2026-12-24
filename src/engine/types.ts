@@ -70,7 +70,6 @@ export interface WeaponRuntime {
   orbitAngle: number;
   hitCooldowns: Array<OrbitHitCooldown>;
   color: number;
-  level: number;
 }
 
 export interface EnemyState {

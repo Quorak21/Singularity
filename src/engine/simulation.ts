@@ -122,7 +122,6 @@ function createWeaponRuntime(def: WeaponDef): WeaponRuntime {
     orbitAngle: 0,
     hitCooldowns: [],
     color: def.color,
-    level: 1,
   };
 }
 

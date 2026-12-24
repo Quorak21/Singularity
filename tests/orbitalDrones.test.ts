@@ -267,7 +267,6 @@ describe("Drones Orbitaux", () => {
 
     expect(dronesOf(game).droneCount).toBe(dronesBefore.droneCount + 1);
     expect(dronesOf(game).droneRadius).toBe(dronesBefore.droneRadius + 3);
-    expect(dronesOf(game).level).toBe(2);
     expect(pulse?.damage).toBe(pulseDamage);
   });
 });

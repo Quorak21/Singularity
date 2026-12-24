@@ -95,8 +95,8 @@ function buildWeaponUpgrade(
     pieceKind: "weapon",
     pieceId: weapon.id,
     rarity: rarity.id,
-    fromLevel: weapon.level,
-    toLevel: weapon.level + 1,
+    fromLevel: 0,
+    toLevel: 0,
     effects,
   };
 }
@@ -323,6 +323,5 @@ export function applyLevelUpChoice(state: GameState, choice: LevelUpChoice): boo
   for (const effect of choice.effects) {
     applyEffect(weapon, effect);
   }
-  weapon.level = choice.toLevel;
   return true;
 }
