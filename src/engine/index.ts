@@ -5,6 +5,12 @@ export { createGameLoop, FIXED_DT, MAX_FRAME_DT } from "./loop";
 export { applyRunXp } from "./xp";
 export type { XpApplyResult } from "./xp";
 export { orbitDroneAngle, orbitDronePosition } from "./orbit";
+export {
+  enemyDamageTaken,
+  enemyMoveSpeed,
+  isSupportBuffed,
+  refreshSupportAuras,
+} from "./support";
 export { applyUpgrade, createGame, resolveDashDirection, spawnEnemy, stepGame } from "./simulation";
 export {
   budgetPerSecond,

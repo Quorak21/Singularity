@@ -88,6 +88,7 @@ export interface EnemyState {
   aimX: number;
   aimY: number;
   aimLocked: boolean;
+  supportBuffed: boolean;
 }
 
 export type ProjectileOwner = "player" | "enemy";

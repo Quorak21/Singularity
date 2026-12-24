@@ -51,6 +51,7 @@ export function spawnEnemy(state: GameState, defId: string, x: number, y: number
     aimX: x,
     aimY: y,
     aimLocked: false,
+    supportBuffed: false,
   };
   state.enemies.push(enemy);
   clampEntityToArena(enemy);

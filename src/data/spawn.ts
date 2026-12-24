@@ -40,6 +40,14 @@ export const SPAWN_DIRECTOR: SpawnDirectorDef = {
       spawnClass: "specialist",
       maxAlive: 2,
     },
+    {
+      enemyId: "relay",
+      budgetCost: 8,
+      unlockTimeMs: 75_000,
+      spawnWeight: 1,
+      spawnClass: "specialist",
+      maxAlive: 2,
+    },
   ],
   formations: [
     {

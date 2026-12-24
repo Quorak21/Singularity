@@ -28,6 +28,7 @@ import { clamp, distSq, normalize } from "./math";
 import { orbitDronePosition } from "./orbit";
 import { createRng } from "./rng";
 import { tickSpawnDirector } from "./spawn";
+import { enemyDamageTaken, enemyMoveSpeed, refreshSupportAuras } from "./support";
 import type { CreateGameOptions, EnemyState, GameState, WeaponRuntime } from "./types";
 import { applyRunXp } from "./xp";
 
@@ -263,6 +264,7 @@ function comfortBand(dist: number, preferredRange: number, rangeSlack: number): 
 }
 
 function holdPreferredRange(
+  state: GameState,
   enemy: EnemyState,
   towardX: number,
   towardY: number,
@@ -271,12 +273,13 @@ function holdPreferredRange(
   rangeSlack: number,
   dt: number,
 ): void {
+  const speed = enemyMoveSpeed(state, enemy);
   if (dist > preferredRange + rangeSlack) {
-    enemy.x += towardX * enemy.moveSpeed * dt;
-    enemy.y += towardY * enemy.moveSpeed * dt;
+    enemy.x += towardX * speed * dt;
+    enemy.y += towardY * speed * dt;
   } else if (dist < preferredRange - rangeSlack) {
-    enemy.x -= towardX * enemy.moveSpeed * dt;
-    enemy.y -= towardY * enemy.moveSpeed * dt;
+    enemy.x -= towardX * speed * dt;
+    enemy.y -= towardY * speed * dt;
   }
 }
 
@@ -320,6 +323,7 @@ function updateKiteEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt:
 
   if (enemy.telegraphMs <= 0) {
     holdPreferredRange(
+      state,
       enemy,
       toward.x,
       toward.y,
@@ -428,6 +432,7 @@ function updateSnipeEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt
 
   if (enemy.telegraphMs <= 0) {
     holdPreferredRange(
+      state,
       enemy,
       toward.x,
       toward.y,
@@ -472,17 +477,47 @@ function updateSnipeEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt
   }
 }
 
+function updateSupportEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt: number): void {
+  const support = def.support;
+  const dx = state.player.x - enemy.x;
+  const dy = state.player.y - enemy.y;
+  const dist = Math.hypot(dx, dy);
+  const toward = normalize(dx, dy);
+
+  if (!support) {
+    const speed = enemyMoveSpeed(state, enemy);
+    enemy.x += toward.x * speed * dt;
+    enemy.y += toward.y * speed * dt;
+    return;
+  }
+
+  holdPreferredRange(
+    state,
+    enemy,
+    toward.x,
+    toward.y,
+    dist,
+    support.preferredRange,
+    support.rangeSlack,
+    dt,
+  );
+}
+
 function moveEnemies(state: GameState, dt: number): void {
+  refreshSupportAuras(state);
   for (const enemy of state.enemies) {
     const def = enemyDefOf(enemy);
     if (def.behavior === "kite") {
       updateKiteEnemy(state, enemy, def, dt);
     } else if (def.behavior === "snipe") {
       updateSnipeEnemy(state, enemy, def, dt);
+    } else if (def.behavior === "support") {
+      updateSupportEnemy(state, enemy, def, dt);
     } else {
       const dir = normalize(state.player.x - enemy.x, state.player.y - enemy.y);
-      enemy.x += dir.x * enemy.moveSpeed * dt;
-      enemy.y += dir.y * enemy.moveSpeed * dt;
+      const speed = enemyMoveSpeed(state, enemy);
+      enemy.x += dir.x * speed * dt;
+      enemy.y += dir.y * speed * dt;
     }
     clampEntityToArena(enemy);
     enemy.hitFlashMs = Math.max(0, enemy.hitFlashMs - dt * 1000);
@@ -624,7 +659,7 @@ function fireOneChain(
 
   const points = [{ x: state.player.x, y: state.player.y }];
   for (const enemy of hits) {
-    enemy.hp -= weapon.damage;
+    enemy.hp -= enemyDamageTaken(state, enemy, weapon.damage);
     enemy.hitFlashMs = HIT_FLASH_MS;
     addFx(state, enemy.x, enemy.y, "hit", 10, 140);
     points.push({ x: enemy.x, y: enemy.y });
@@ -770,7 +805,7 @@ function updateOrbitWeapons(state: GameState, dt: number): void {
           continue;
         }
 
-        enemy.hp -= weapon.damage;
+        enemy.hp -= enemyDamageTaken(state, enemy, weapon.damage);
         enemy.hitFlashMs = HIT_FLASH_MS;
         applyOrbitKnockback(state, enemy, hitX, hitY, weapon.knockback);
         addFx(state, hitX, hitY, "hit", 8, 120);
@@ -826,6 +861,7 @@ function resolveDeadEnemies(state: GameState): void {
     }
   }
   state.enemies = survivors;
+  refreshSupportAuras(state);
 }
 
 function projectileOutOfArena(projectile: GameState["projectiles"][number]): boolean {
@@ -898,7 +934,7 @@ function updateProjectiles(state: GameState, dt: number): void {
           enemy.radius,
         )
       ) {
-        enemy.hp -= projectile.damage;
+        enemy.hp -= enemyDamageTaken(state, enemy, projectile.damage);
         enemy.hitFlashMs = HIT_FLASH_MS;
         addFx(state, projectile.x, projectile.y, "hit", 8, 120);
         projectile.hitIds.push(enemy.id);
@@ -1126,15 +1162,18 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   tryStartDash(state, input);
   movePlayer(state, input, dt);
   moveEnemies(state, dt);
+  refreshSupportAuras(state);
   fireWeapons(state, dt);
   updateOrbitWeapons(state, dt);
   updateProjectiles(state, dt);
   updateGems(state, dt);
   updateNanorepairs(state, dt);
   applyContactDamage(state, dt);
+  refreshSupportAuras(state);
 
   if (state.autoSpawn && state.status === "playing") {
     tickSpawnDirector(state, dt);
+    refreshSupportAuras(state);
   }
 
   if (state.status === "playing") {

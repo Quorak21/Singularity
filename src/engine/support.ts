@@ -1,0 +1,78 @@
+import { ENEMIES, RELAY_ENEMY_ID } from "../data";
+import type { EnemySupportDef } from "../data/types";
+import { distSq } from "./math";
+import type { EnemyState, GameState } from "./types";
+
+export function relaySupportDef(): EnemySupportDef | undefined {
+  return ENEMIES[RELAY_ENEMY_ID]?.support;
+}
+
+export function isRelayEnemy(enemy: EnemyState): boolean {
+  return enemy.defId === RELAY_ENEMY_ID;
+}
+
+function buffedByRelays(
+  enemy: EnemyState,
+  relays: ReadonlyArray<EnemyState>,
+  auraRadius: number,
+): boolean {
+  if (enemy.hp <= 0 || isRelayEnemy(enemy) || relays.length === 0) {
+    return false;
+  }
+
+  const radiusSq = auraRadius * auraRadius;
+  for (const relay of relays) {
+    if (relay.hp > 0 && distSq(enemy.x, enemy.y, relay.x, relay.y) <= radiusSq) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function isSupportBuffed(state: GameState, enemy: EnemyState): boolean {
+  const support = relaySupportDef();
+  if (!support || enemy.hp <= 0 || isRelayEnemy(enemy)) {
+    return false;
+  }
+
+  const radiusSq = support.auraRadius * support.auraRadius;
+  for (const other of state.enemies) {
+    if (other.hp > 0 && isRelayEnemy(other) && distSq(enemy.x, enemy.y, other.x, other.y) <= radiusSq) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function refreshSupportAuras(state: GameState): void {
+  const support = relaySupportDef();
+  const relays: Array<EnemyState> = [];
+  if (support) {
+    for (const enemy of state.enemies) {
+      if (enemy.hp > 0 && isRelayEnemy(enemy)) {
+        relays.push(enemy);
+      }
+    }
+  }
+
+  const auraRadius = support?.auraRadius ?? 0;
+  for (const enemy of state.enemies) {
+    enemy.supportBuffed = support ? buffedByRelays(enemy, relays, auraRadius) : false;
+  }
+}
+
+export function enemyDamageTaken(state: GameState, enemy: EnemyState, rawDamage: number): number {
+  const support = relaySupportDef();
+  if (!support || !isSupportBuffed(state, enemy)) {
+    return rawDamage;
+  }
+  return rawDamage * support.damageTakenFactor;
+}
+
+export function enemyMoveSpeed(state: GameState, enemy: EnemyState): number {
+  const support = relaySupportDef();
+  if (!support || !isSupportBuffed(state, enemy)) {
+    return enemy.moveSpeed;
+  }
+  return enemy.moveSpeed * support.moveSpeedFactor;
+}

@@ -35,8 +35,8 @@ Une run dure **20 minutes maximum**. Tout ce qui est looté en run (**Crédits**
 
 Le directeur de spawn combine trois couches, configurables dans `src/data/` :
 
-- **Flux de fond par budget** : le budget de **masse** s’accumule chaque seconde et augmente avec le temps de run. Chaque type de masse a un **coût budget** (Chasseur `1`, Tireur `3`). Les spécialistes rares ont un budget séparé et un coût lourd (Sniper `8`), pour ne jamais bloquer le flux de masse.
-- **Arrivée rapide des types** : le Tireur entre dès ~30–40 s pour que le mix Chasseur + Tireur soit lisible tout de suite. Le Sniper entre vers ~1 min.
+- **Flux de fond par budget** : le budget de **masse** s’accumule chaque seconde et augmente avec le temps de run. Chaque type de masse a un **coût budget** (Chasseur `1`, Tireur `3`). Les spécialistes rares ont un budget séparé et un coût lourd (Sniper `8`, Relais `8`), pour ne jamais bloquer le flux de masse.
+- **Arrivée rapide des types** : le Tireur entre dès ~30–40 s pour que le mix Chasseur + Tireur soit lisible tout de suite. Le Sniper entre vers ~1 min. Le Relais entre vers ~1 min 15.
 - **Formations ponctuelles** : essaim, encerclement, escouade, à intervalles réguliers, pour casser la monotonie du flux.
 
 Les spécialistes rares ont un **budget lourd** et un **plafond simultané** (`maxAlive`). Les Élites périodiques s’ajoutent à ce rythme. Mini-boss à **10:00**, Gros Boss à **20:00**.
@@ -51,19 +51,19 @@ Les spécialistes rares ont un **budget lourd** et un **plafond simultané** (`m
 **Spécialistes rares** (budget lourd + plafond simultané en vie, jamais en Élite) :
 
 - **Laser / Sniper** — trait de visée puis tir rapide en ligne.
-- **Relais / Support** — booste ou protège les robots proches ; cible prioritaire.
+- **Relais / Support** — reste en retrait, aura de soutien non cumulable (`-25 %` dégâts subis, `+15 %` vitesse) ; cible prioritaire. Un Relais ne se buffe pas lui-même ni un autre Relais.
 - **Brouilleur / Zone** — zones d’énergie temporaires au sol qui coupent le kiting.
 
 ### Élites
 
 Versions **plus grosses et plus fortes** des mobs de **Masse** (Chasseur, Tireur). Elles apparaissent **périodiquement** en run et dans les défis. Les spécialistes rares n’apparaissent jamais en Élite.
 
-Slice 0 actuelle : la run se termine encore à la mort du châssis. Le timer 10:00 / 20:00, les boss, les élites, le Relais / Support, le Brouilleur / Zone et l’enrichissement des formations arrivent dans les jalons suivants. Le Tireur, le Sniper et le socle du spawn hybride sont déjà jouables.
+Slice 0 actuelle : la run se termine encore à la mort du châssis. Le timer 10:00 / 20:00, les boss, les élites, le Brouilleur / Zone et l’enrichissement des formations arrivent dans les jalons suivants. Le Tireur, le Sniper, le Relais / Support et le socle du spawn hybride sont déjà jouables.
 
 ## Boucle de run (Slice 0 jouable)
 
 1. Entrer dans une arène. Le premier châssis démarre toujours avec **Impulsion** (**1 châssis = 1 arme de départ**). Le châssis se déplace ; les armes agissent toutes seules.
-2. Le flux de fond fait apparaître des **Chasseurs**, puis des **Tireurs**, puis des **Snipers** ; une formation ponctuelle peut grouper un essaim ou une escouade.
+2. Le flux de fond fait apparaître des **Chasseurs**, puis des **Tireurs**, puis des **Snipers**, puis des **Relais** ; une formation ponctuelle peut grouper un essaim ou une escouade.
 3. Les ennemis tués droppent des **gemmes d’XP** et, rarement, une **Nanoréparation** au sol.
 4. Au level-up, le jeu se met en pause et propose 3 choix liés aux armes équipées (ou une nouvelle arme si un slot est libre).
 5. La run se termine à la mort du châssis (Game Over). Rejouer relance avec Impulsion.

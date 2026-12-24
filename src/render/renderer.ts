@@ -66,6 +66,15 @@ function rotatePoint(
   };
 }
 
+function hexagonPoints(x: number, y: number, radius: number): Array<number> {
+  const points: Array<number> = [];
+  for (let i = 0; i < 6; i += 1) {
+    const angle = -Math.PI / 2 + (i * Math.PI) / 3;
+    points.push(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+  }
+  return points;
+}
+
 function chevronPoints(
   x: number,
   y: number,
@@ -295,6 +304,19 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     }
 
     for (const enemy of state.enemies) {
+      const support = ENEMIES[enemy.defId]?.support;
+      if (!support || enemy.hp <= 0) {
+        continue;
+      }
+      enemiesGfx.circle(enemy.x, enemy.y, support.auraRadius);
+      enemiesGfx.stroke({
+        width: 1.15,
+        color: ENEMIES[enemy.defId]?.color ?? 0xf0_c1_4a,
+        alpha: 0.28,
+      });
+    }
+
+    for (const enemy of state.enemies) {
       const def = ENEMIES[enemy.defId];
       const flash = enemy.hitFlashMs > 0;
       const color = flash ? 0xff_ff_ff : (def?.color ?? 0xff_4d_6d);
@@ -340,7 +362,14 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         enemiesGfx.fill({ color: 0xff_fb_d6, alpha: 0.55 + 0.4 * telegraphT });
       }
 
-      if (def?.shape === "diamond") {
+      if (def?.shape === "hexagon") {
+        enemiesGfx.poly(hexagonPoints(enemy.x, enemy.y, enemy.radius));
+        enemiesGfx.fill({ color, alpha: 0.96 });
+        enemiesGfx.poly(hexagonPoints(enemy.x, enemy.y, enemy.radius * 0.46));
+        enemiesGfx.fill({ color: 0x3a_2a_08, alpha: 0.94 });
+        enemiesGfx.circle(enemy.x, enemy.y, enemy.radius * 0.18);
+        enemiesGfx.fill({ color: 0xff_f1_c2, alpha: 0.95 });
+      } else if (def?.shape === "diamond") {
         enemiesGfx.poly([
           enemy.x,
           enemy.y - enemy.radius,
@@ -402,6 +431,11 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         enemiesGfx.fill({ color, alpha: 0.95 });
         enemiesGfx.circle(enemy.x, enemy.y + 1, 3);
         enemiesGfx.fill({ color: 0x1a_0b_10, alpha: 0.9 });
+      }
+
+      if (enemy.supportBuffed) {
+        enemiesGfx.circle(enemy.x, enemy.y - enemy.radius - 3.2, 2.15);
+        enemiesGfx.fill({ color: 0xff_e7_8a, alpha: 0.92 });
       }
     }
 
