@@ -217,6 +217,10 @@ button.primary:hover,
 }
 
 .upgrade-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
   min-height: 140px;
   padding: 16px;
   text-align: left;
