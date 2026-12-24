@@ -5,6 +5,9 @@ export {
   CHASSIS_MASTERY_HP_PER_LEVEL,
   CHASSIS_MASTERY_MAX_LEVEL,
   EMPTY_CHASSIS_SHARED_BONUSES,
+  EXOSKELETON_BASE_SLOT_CAP,
+  EXOSKELETON_SLOT_LEVEL_STEP,
+  getExoskeletonSlotCap,
   chassisEffectiveDashCooldownMs,
   chassisEffectiveMaxHp,
   chassisEffectiveMoveSpeed,
@@ -117,7 +120,6 @@ export {
 } from "./weaponUpgrades";
 export {
   DEFAULT_WEAPON_ID,
-  MAX_EQUIPPED_WEAPONS,
   WEAPON_SELECT_ORDER,
   WEAPONS,
 } from "./weapons";

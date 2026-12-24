@@ -4,6 +4,17 @@ import { MASTERY_MILESTONE_STEP, WEAPON_MASTERY_MAX_LEVEL } from "./mastery";
 export const CHASSIS_MASTERY_MAX_LEVEL = WEAPON_MASTERY_MAX_LEVEL;
 export const CHASSIS_MASTERY_HP_PER_LEVEL = 0.005;
 export const CHASSIS_MASTERY_HP_AT_CAP = 0.5;
+export const EXOSKELETON_BASE_SLOT_CAP = 2;
+export const EXOSKELETON_SLOT_LEVEL_STEP = 25;
+
+/** Plafond de slots armes / modules selon le niveau persistant de l'exo-squelette actif. */
+export function getExoskeletonSlotCap(level: number): number {
+  const clamped = Math.min(
+    CHASSIS_MASTERY_MAX_LEVEL,
+    Math.max(1, Math.floor(level)),
+  );
+  return EXOSKELETON_BASE_SLOT_CAP + Math.floor(clamped / EXOSKELETON_SLOT_LEVEL_STEP);
+}
 
 export interface ChassisMasteryProgress {
   xp: number;

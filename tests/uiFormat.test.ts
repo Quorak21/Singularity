@@ -79,6 +79,8 @@ describe("formatage UI des nombres", () => {
     );
     expect(prototype?.stats).toContain("PV 101.5");
     expect(prototype?.bonus).toBe("+1.5 % PV max");
+    expect(prototype?.slots).toBe("Slots 2");
+    expect(volt?.slots).toBe("Slots 2");
     expect(volt?.stats).toBe(
       `PV ${formatUiNumber(voltRun.player.maxHp)} · Vitesse ${formatUiNumber(voltRun.player.moveSpeed)} · Dash ${formatUiNumber(voltRun.player.dashCooldownMaxMs / 1000)} s`,
     );

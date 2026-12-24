@@ -1,5 +1,4 @@
 import {
-  MAX_EQUIPPED_WEAPONS,
   RARITIES,
   RARITY_ORDER,
   UPGRADE_CHOICE_COUNT,
@@ -185,7 +184,7 @@ function rollDistinctWeaponUpgrade(
 }
 
 function availableNewWeaponOffers(state: GameState): Array<LevelUpChoice> {
-  if (state.weapons.length >= MAX_EQUIPPED_WEAPONS) {
+  if (state.weapons.length >= state.maxEquippedWeapons) {
     return [];
   }
   const equipped = new Set(state.weapons.map((weapon) => weapon.id));

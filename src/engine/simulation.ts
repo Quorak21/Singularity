@@ -11,7 +11,6 @@ import {
   GEM_MAGNET_SPEED,
   GEM_RADIUS,
   HIT_FLASH_MS,
-  MAX_EQUIPPED_WEAPONS,
   NANOREPAIR_DROP_CHANCE,
   NANOREPAIR_DROP_COOLDOWN_MS,
   NANOREPAIR_HEAL,
@@ -21,6 +20,7 @@ import {
   PLAYER_INVULN_MS,
   SPAWN_DIRECTOR,
   WEAPONS,
+  getExoskeletonSlotCap,
   xpRequiredForLevel,
 } from "../data";
 import type { EnemyDef, WeaponDef } from "../data/types";
@@ -153,6 +153,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     pendingUpgrades: [],
     upgradeSeq: 0,
     chassisId: chassis.id,
+    maxEquippedWeapons: getExoskeletonSlotCap(chassisMastery[chassis.id]?.level ?? 1),
     player: {
       x: 0,
       y: 0,
@@ -1287,7 +1288,7 @@ function openLevelUpIfNeeded(state: GameState): void {
 }
 
 function tryEquipWeapon(state: GameState, weaponId: string): boolean {
-  if (state.weapons.length >= MAX_EQUIPPED_WEAPONS) {
+  if (state.weapons.length >= state.maxEquippedWeapons) {
     return false;
   }
   if (state.weapons.some((weapon) => weapon.id === weaponId)) {

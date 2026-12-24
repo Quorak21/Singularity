@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  MAX_EQUIPPED_WEAPONS,
   RARITIES,
   RARITY_ORDER,
   WEAPON_SELECT_ORDER,
@@ -275,7 +274,7 @@ describe("pool de 3 armes et arme de départ", () => {
   it("expose 3 armes et conserve le plafond de 2 en run", () => {
     expect(Object.keys(WEAPONS)).toEqual(["pulse", "teslaArc", "orbitalDrones"]);
     expect(WEAPON_SELECT_ORDER).toEqual(["pulse", "teslaArc", "orbitalDrones"]);
-    expect(MAX_EQUIPPED_WEAPONS).toBe(2);
+    expect(createGame({ seed: 45, autoSpawn: false }).maxEquippedWeapons).toBe(2);
   });
 
   it("démarre avec l'arme choisie", () => {

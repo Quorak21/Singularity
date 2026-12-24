@@ -196,6 +196,7 @@ export interface GameState {
   pendingUpgrades: Array<LevelUpChoice>;
   upgradeSeq: number;
   chassisId: string;
+  maxEquippedWeapons: number;
   player: PlayerState;
   weapons: Array<WeaponRuntime>;
   enemies: Array<EnemyState>;

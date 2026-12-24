@@ -2,7 +2,6 @@ import {
   CHASSIS,
   DEFAULT_CHASSIS_ID,
   ENEMIES,
-  MAX_EQUIPPED_WEAPONS,
   weaponOverclockLevel,
 } from "../data";
 import type { GameState } from "../engine/types";
@@ -305,6 +304,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         head,
         el("span", "", row.weapon),
         el("span", "", row.stats),
+        el("span", "", row.slots),
       );
       card.addEventListener("click", () => {
         selectedChassisId = row.id;
@@ -374,6 +374,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
           el("div", "mastery-name", row.name),
           el("div", "mastery-line", `Arme de départ · ${row.weapon}`),
           el("div", "mastery-line", row.stats),
+          el("div", "mastery-line", row.slots),
           el("div", "mastery-line", row.line),
           el("div", "mastery-line", row.bonus),
         );
@@ -450,7 +451,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       const weaponNames = state.weapons
         .map((weapon) => formatWeaponDisplayName(weapon.name, state.weaponMastery[weapon.id]))
         .join(" · ");
-      const weaponsText = `${state.weapons.length}/${MAX_EQUIPPED_WEAPONS} · ${weaponNames}`;
+      const weaponsText = `${state.weapons.length}/${state.maxEquippedWeapons} · ${weaponNames}`;
       const dashMax = Math.max(1, state.player.dashCooldownMaxMs);
       const dashReady = !state.player.dashing && state.player.dashCooldownMs <= 0;
       const dashCharge = dashReady ? 1 : 1 - clamp01(state.player.dashCooldownMs / dashMax);
@@ -526,6 +527,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         el("div", "pause-stat", `Réduction ${formatUiNumber(state.player.damageReduction * 100)} %`),
         el("div", "pause-stat", `Dash ${formatUiNumber(state.player.dashCooldownMaxMs / 1000, 2)} s`),
         el("div", "pause-stat", `Rayon de ramassage ${formatUiNumber(state.player.pickupRadius)} px`),
+        el("div", "pause-stat", `Slots ${state.maxEquippedWeapons}`),
         el("div", "pause-stat", `Régénération ${formatHpRegen(liveSharedBonuses(state).hpRegenPerSec)}`),
         el("div", "pause-stat", `Nanoréparation ${formatNanorepairHeal(liveSharedBonuses(state).nanorepairHeal)}`),
       );

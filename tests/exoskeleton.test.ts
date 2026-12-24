@@ -6,13 +6,15 @@ import {
   NANOREPAIR_RADIUS,
   chassisMasteryHpBonus,
   computeSharedBonuses,
+  getExoskeletonSlotCap,
   masteryXpForEnemy,
   masteryXpRequiredForLevel,
 } from "../src/data";
+import type { LevelUpChoice } from "../src/data/types";
 import { applyChassisMasteryXp } from "../src/engine/mastery";
 import { FIXED_DT } from "../src/engine/loop";
 import { applyJammerZoneDamage, dropJammerZone } from "../src/engine/jammer";
-import { createGame, spawnEnemy, stepGame } from "../src/engine/simulation";
+import { applyUpgrade, createGame, spawnEnemy, stepGame } from "../src/engine/simulation";
 import type { GameState } from "../src/engine/types";
 
 function idle() {
@@ -359,5 +361,85 @@ describe("bonus partagés de Bastion", () => {
     });
     stepGame(game, idle(), FIXED_DT);
     expect(game.player.hp).toBe(game.player.maxHp);
+  });
+});
+
+function weaponOffer(weaponId: string): LevelUpChoice {
+  return {
+    id: `equip-${weaponId}`,
+    kind: "weapon",
+    name: weaponId,
+    description: "",
+    pieceKind: "weapon",
+    pieceId: weaponId,
+    rarity: "none",
+    fromLevel: 0,
+    toLevel: 1,
+    effects: [],
+  };
+}
+
+function offerAndApply(game: ReturnType<typeof createGame>, choice: LevelUpChoice): boolean {
+  game.status = "levelup";
+  game.pendingLevelUps = Math.max(1, game.pendingLevelUps);
+  game.pendingUpgrades = [choice];
+  return applyUpgrade(game, choice.id);
+}
+
+describe("plafond de slots d'exo-squelette", () => {
+  it("suit 2 + floor(niveau / 25) de 1 à 100", () => {
+    expect(getExoskeletonSlotCap(1)).toBe(2);
+    expect(getExoskeletonSlotCap(24)).toBe(2);
+    expect(getExoskeletonSlotCap(25)).toBe(3);
+    expect(getExoskeletonSlotCap(49)).toBe(3);
+    expect(getExoskeletonSlotCap(50)).toBe(4);
+    expect(getExoskeletonSlotCap(74)).toBe(4);
+    expect(getExoskeletonSlotCap(75)).toBe(5);
+    expect(getExoskeletonSlotCap(99)).toBe(5);
+    expect(getExoskeletonSlotCap(100)).toBe(6);
+  });
+
+  it("fige le plafond au niveau persistant de l'exo-squelette au début de run", () => {
+    const low = createGame({
+      seed: 321,
+      autoSpawn: false,
+      chassisMastery: chassisAt(24, 1, 1),
+    });
+    const high = createGame({
+      seed: 322,
+      autoSpawn: false,
+      chassisId: "volt",
+      chassisMastery: chassisAt(1, 25, 1),
+    });
+    expect(low.maxEquippedWeapons).toBe(2);
+    expect(high.maxEquippedWeapons).toBe(3);
+  });
+
+  it("permet d'équiper les 3 armes avec un exo-squelette de niveau 25 ou plus", () => {
+    const game = createGame({
+      seed: 323,
+      autoSpawn: false,
+      chassisMastery: chassisAt(25, 1, 1),
+    });
+    expect(game.maxEquippedWeapons).toBe(3);
+    expect(offerAndApply(game, weaponOffer("teslaArc"))).toBe(true);
+    expect(offerAndApply(game, weaponOffer("orbitalDrones"))).toBe(true);
+    expect(game.weapons.map((weapon) => weapon.id)).toEqual(["pulse", "teslaArc", "orbitalDrones"]);
+    expect(offerAndApply(game, weaponOffer("teslaArc"))).toBe(false);
+    expect(game.weapons).toHaveLength(3);
+  });
+
+  it("ne propose plus de nouvelle arme une fois les 3 armes équipées", () => {
+    const game = createGame({
+      seed: 324,
+      autoSpawn: false,
+      chassisMastery: chassisAt(25, 1, 1),
+    });
+    expect(offerAndApply(game, weaponOffer("teslaArc"))).toBe(true);
+    expect(offerAndApply(game, weaponOffer("orbitalDrones"))).toBe(true);
+    game.gems.push({ id: 99, x: 0, y: 0, value: 10, radius: 6 });
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.status).toBe("levelup");
+    expect(game.pendingUpgrades.every((choice) => choice.kind === "weapon-upgrade")).toBe(true);
   });
 });

@@ -9,6 +9,7 @@ import {
   chassisEffectiveRunStats,
   chassisMasteryHpBonus,
   computeSharedBonuses,
+  getExoskeletonSlotCap,
   createDefaultChassisMastery,
   deriveOverclockProgress,
   masteryXpRequiredForLevel,
@@ -74,6 +75,10 @@ export function formatSharedBonusSummary(bonuses: SharedAccountBonuses): Array<s
 
 export function formatHpRegen(hpRegenPerSec: number): string {
   return `+${formatUiNumber(hpRegenPerSec)} PV/s`;
+}
+
+export function formatSlotCap(level: number): string {
+  return `Slots ${getExoskeletonSlotCap(level)}`;
 }
 
 export function formatNanorepairHeal(sharedBonus: number): string {
@@ -260,6 +265,7 @@ export function titleChassisRows(
   stats: string;
   line: string;
   bonus: string;
+  slots: string;
   levelBadge: string;
   ratio: number;
 }> {
@@ -280,6 +286,7 @@ export function titleChassisRows(
         stats: `PV ${formatUiNumber(effective.maxHp)} · Vitesse ${formatUiNumber(effective.moveSpeed)} · Dash ${formatUiNumber(effective.dashCooldownMs / 1000)} s`,
         line: formatChassisMasteryLine(progress),
         bonus: formatChassisHpBonus(progress.level),
+        slots: formatSlotCap(progress.level),
         levelBadge: `Nv ${progress.level}`,
         ratio: chassisMasteryProgressRatio(progress),
       },
@@ -324,6 +331,7 @@ export function metaChassisRows(
   stats: string;
   line: string;
   bonus: string;
+  slots: string;
   levelBadge: string;
   ratio: number;
   milestones: Array<MilestoneBreakdownRow>;

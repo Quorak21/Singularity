@@ -7,6 +7,7 @@ export {
   formatHpRegen,
   formatMasteryLine,
   formatNanorepairHeal,
+  formatSlotCap,
   formatOverclockLine,
   formatSharedBonusSummary,
   formatSharedBonuses,

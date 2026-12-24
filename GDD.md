@@ -75,8 +75,8 @@ Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3
 
 Trois familles, distinctes :
 
-- **Armes** — limitées à **2 max au départ**. Tir automatique. Pas de niveau en run : uniquement le niveau de maîtrise persistante.
-- **Modules** — **2 max au départ**. Bonus de build passifs, pas des armes. Conservent un niveau en run.
+- **Armes** — plafond de slots lié au niveau persistant de l'exo-squelette actif : `2 + floor(niveau / 25)` (2 aux niveaux 1–24, 3 dès 25, 4 dès 50, 5 dès 75, 6 au niveau 100). Tir automatique. Pas de niveau en run : uniquement le niveau de maîtrise persistante.
+- **Modules** — même plafond de slots que les armes, dès leur arrivée. Bonus de build passifs, pas des armes. Conservent un niveau en run.
 - **Objets** — issus des **coffres** et des **défis**. Bonus particuliers et effets loufoques. Conservent un niveau en run.
 
 ### Raretés
@@ -104,7 +104,7 @@ Environ **10 Objets Uniques** late-game : conditions absurdes, effets déjantés
 
 ### Level-up en run
 
-Les 3 choix portent uniquement sur le build équipé : **au moins 1 nouvelle arme** tant qu’un slot est libre et qu’il reste une arme non équipée, puis chaque autre carte tire soit une autre nouvelle arme encore disponible (sans doublon), soit un upgrade d’une arme déjà possédée. L’ordre des 3 cartes est mélangé. Chaque arme a ses propres stats de run. Les armes et les exo-squelettes n’ont **pas de niveau en run** : uniquement leur niveau de maîtrise persistante. Les modules et les objets conservent un niveau en run.
+Les 3 choix portent uniquement sur le build équipé : **au moins 1 nouvelle arme** tant qu’un slot est libre et qu’il reste une arme non équipée, puis chaque autre carte tire soit une autre nouvelle arme encore disponible (sans doublon), soit un upgrade d’une arme déjà possédée. Une fois toutes les armes du pool équipées, seuls des upgrades sont proposés. L’ordre des 3 cartes est mélangé. Chaque arme a ses propres stats de run. Les armes et les exo-squelettes n’ont **pas de niveau en run** : uniquement leur niveau de maîtrise persistante. Les modules et les objets conservent un niveau en run.
 
 Une carte d’arme tire une rareté, puis `N` stats distinctes dans le pool de cette rareté. Un même tirage peut contenir au plus **2 cartes identiques** (même arme et même combinaison d’effets) ; jamais 3.
 
@@ -175,6 +175,7 @@ Maîtrise d’armes et d'exo-squelettes, conservée entre les runs.
 - Pas de niveau d'exo-squelette en run : uniquement la maîtrise persistante.
 - Chaque kill donne la même XP de maîtrise à l'exo-squelette actif : Chasseur `8`, Tireur `15`, Sniper / Relais / Brouilleur `30`.
 - Bonus propre : **+0,5 % PV max** par niveau de 2 à 99, puis **+1 %** au niveau 100 (`+50 %` pile).
+- Plafond de slots armes et modules : `2 + floor(niveau / 25)`, figé au début de run selon le niveau persistant de l'exo-squelette joué.
 - **1 stat permanente tous les 10 niveaux** : bonus partagés défensifs / neutres sur le compte.
 - **Prototype** : 100 PV, vitesse 210, dash 3 s, Impulsion. Paliers impairs `+5` PV max ; paliers pairs `-2 %` cooldown de dash.
 - **Volt** : 85 PV, vitesse 235, dash 2,5 s, Arc Tesla. Paliers impairs `+3 %` réduction de dégâts (contact, projectile, laser, zone) ; paliers pairs `+2 %` vitesse, cumulable avec les Drones Orbitaux.

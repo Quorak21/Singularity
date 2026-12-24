@@ -12,6 +12,7 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 - Hangar : onglets Armes, Exo-squelettes et Bonus partagés, paliers 10→100, **Retour** et Échap
 - Pause `Tab` : régénération et soin effectif de Nanoréparation
 - Save : `chassis.bastion` initialisé si une ancienne sauvegarde ne le contient pas
+- Plafond de slots armes / modules lié au niveau persistant de l'exo-squelette : `2 + floor(niveau / 25)` (2 → 6), affiché `Slots X`
 
 ## PR #13 — 2ᵉ exo-squelette (`Volt`) + XP persistante d'exo-squelette (cap 100)
 
