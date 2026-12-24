@@ -2,6 +2,13 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #8 — 2ᵉ spécialiste rare Relais / Support
+
+- Relais : pylône hexagonal doré fixe, aura `170 px` non cumulable
+- Alliés dans l'aura : `-25 %` dégâts subis, `+15 %` vitesse ; le Relais ne se buffe pas
+- Budget lourd `8`, sans plafond `maxAlive`, jamais en Élite, entrée vers `75 s`
+- Outils dev `F1` invincible et `F2` spawn manuel depuis `ENEMIES`
+
 ## PR #7 — 1er spécialiste rare Laser / Sniper
 
 - Sniper : chevron cyan, longue distance, trait de visée puis tir laser en ligne

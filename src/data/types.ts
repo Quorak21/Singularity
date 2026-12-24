@@ -36,9 +36,9 @@ export interface WeaponDef {
   knockback: number;
 }
 
-export type EnemyBehavior = "chase" | "kite" | "snipe" | "support";
+export type EnemyBehavior = "chase" | "kite" | "snipe" | "support" | "jam";
 
-export type EnemyShape = "triangle" | "diamond" | "chevron" | "hexagon";
+export type EnemyShape = "triangle" | "diamond" | "chevron" | "hexagon" | "octagon";
 
 export interface EnemyRangedDef {
   preferredRange: number;
@@ -77,6 +77,20 @@ export interface EnemySupportDef {
   minRelaySeparation: number;
 }
 
+export interface EnemyZoneDef {
+  preferredRange: number;
+  rangeSlack: number;
+  dropRange: number;
+  dropCooldownMs: number;
+  telegraphMs: number;
+  durationMs: number;
+  radius: number;
+  tickDamage: number;
+  tickIntervalMs: number;
+  slowFactor: number;
+  color: number;
+}
+
 export interface EnemyDef {
   id: string;
   name: string;
@@ -92,6 +106,7 @@ export interface EnemyDef {
   ranged?: EnemyRangedDef;
   laser?: EnemyLaserDef;
   support?: EnemySupportDef;
+  zone?: EnemyZoneDef;
 }
 
 export type SpawnClass = "mass" | "specialist";

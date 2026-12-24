@@ -8,7 +8,7 @@ import {
   NANOREPAIR_CORE_COLOR,
 } from "../data";
 import { orbitDronePosition } from "../engine/orbit";
-import type { ChainBolt, GameState, LaserBeam } from "../engine/types";
+import type { ChainBolt, GameState, JammerZone, LaserBeam } from "../engine/types";
 
 export interface GameRenderer {
   draw: (state: GameState | null) => void;
@@ -73,6 +73,64 @@ function hexagonPoints(x: number, y: number, radius: number): Array<number> {
     points.push(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
   }
   return points;
+}
+
+function octagonPoints(x: number, y: number, radius: number): Array<number> {
+  const points: Array<number> = [];
+  for (let i = 0; i < 8; i += 1) {
+    const angle = -Math.PI / 8 + (i * Math.PI) / 4;
+    points.push(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+  }
+  return points;
+}
+
+function drawDashedCircle(
+  gfx: {
+    moveTo: (x: number, y: number) => void;
+    lineTo: (x: number, y: number) => void;
+    stroke: (style: { width: number; color: number; alpha: number }) => void;
+  },
+  x: number,
+  y: number,
+  radius: number,
+  color: number,
+  alpha: number,
+  width: number,
+): void {
+  const dashes = 22;
+  const sweep = (Math.PI * 2) / dashes;
+  const dash = sweep * 0.58;
+  for (let i = 0; i < dashes; i += 1) {
+    const start = i * sweep;
+    const end = start + dash;
+    gfx.moveTo(x + Math.cos(start) * radius, y + Math.sin(start) * radius);
+    gfx.lineTo(x + Math.cos(end) * radius, y + Math.sin(end) * radius);
+    gfx.stroke({ width, color, alpha });
+  }
+}
+
+function drawJammerZone(
+  gfx: {
+    circle: (x: number, y: number, radius: number) => void;
+    fill: (style: { color: number; alpha: number }) => void;
+    stroke: (style: { width: number; color: number; alpha: number }) => void;
+    moveTo: (x: number, y: number) => void;
+    lineTo: (x: number, y: number) => void;
+  },
+  zone: JammerZone,
+): void {
+  if (zone.phase === "telegraph") {
+    const t = 1 - zone.remainingMs / Math.max(1, zone.telegraphMaxMs);
+    gfx.circle(zone.x, zone.y, zone.radius);
+    gfx.fill({ color: zone.color, alpha: 0.04 + 0.08 * t });
+    drawDashedCircle(gfx, zone.x, zone.y, zone.radius, zone.color, 0.42 + 0.4 * t, 1.25);
+    return;
+  }
+
+  gfx.circle(zone.x, zone.y, zone.radius);
+  gfx.fill({ color: zone.color, alpha: 0.1 });
+  gfx.circle(zone.x, zone.y, zone.radius);
+  gfx.stroke({ width: 1.7, color: zone.color, alpha: 0.92 });
 }
 
 function chevronPoints(
@@ -162,13 +220,14 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
 
   const world = new Container();
   const grid = new Graphics();
+  const zonesGfx = new Graphics();
   const gemsGfx = new Graphics();
   const nanorepairsGfx = new Graphics();
   const projectilesGfx = new Graphics();
   const enemiesGfx = new Graphics();
   const playerGfx = new Graphics();
   const fxGfx = new Graphics();
-  world.addChild(grid, gemsGfx, nanorepairsGfx, projectilesGfx, enemiesGfx, playerGfx, fxGfx);
+  world.addChild(grid, zonesGfx, gemsGfx, nanorepairsGfx, projectilesGfx, enemiesGfx, playerGfx, fxGfx);
   app.stage.addChild(world);
 
   const chassis = requireChassis();
@@ -215,6 +274,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     grid.rect(-ARENA.halfWidth, -ARENA.halfHeight, ARENA.halfWidth * 2, ARENA.halfHeight * 2);
     grid.stroke({ width: 3, color: ARENA.gridMajor, alpha: 0.85 });
 
+    zonesGfx.clear();
     gemsGfx.clear();
     nanorepairsGfx.clear();
     projectilesGfx.clear();
@@ -226,6 +286,10 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       playerGfx.circle(0, 0, chassis.radius + 6);
       playerGfx.stroke({ width: 2, color: chassis.color, alpha: 0.35 });
       return;
+    }
+
+    for (const zone of state.jammerZones) {
+      drawJammerZone(zonesGfx, zone);
     }
 
     for (const gem of state.gems) {
@@ -362,7 +426,14 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         enemiesGfx.fill({ color: 0xff_fb_d6, alpha: 0.55 + 0.4 * telegraphT });
       }
 
-      if (def?.shape === "hexagon") {
+      if (def?.shape === "octagon") {
+        enemiesGfx.poly(octagonPoints(enemy.x, enemy.y, enemy.radius));
+        enemiesGfx.fill({ color, alpha: 0.96 });
+        enemiesGfx.poly(octagonPoints(enemy.x, enemy.y, enemy.radius * 0.48));
+        enemiesGfx.fill({ color: 0x14_2a_08, alpha: 0.94 });
+        enemiesGfx.circle(enemy.x, enemy.y, enemy.radius * 0.18);
+        enemiesGfx.fill({ color: 0xe8_ff_b0, alpha: 0.95 });
+      } else if (def?.shape === "hexagon") {
         enemiesGfx.poly(hexagonPoints(enemy.x, enemy.y, enemy.radius));
         enemiesGfx.fill({ color, alpha: 0.96 });
         enemiesGfx.poly(hexagonPoints(enemy.x, enemy.y, enemy.radius * 0.46));

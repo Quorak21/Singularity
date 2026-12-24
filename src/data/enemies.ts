@@ -87,9 +87,36 @@ export const ENEMIES: Record<string, EnemyDef> = {
       minRelaySeparation: 96,
     },
   },
+  jammer: {
+    id: "jammer",
+    name: "Brouilleur",
+    maxHp: 58,
+    moveSpeed: 58,
+    contactDamage: 8,
+    radius: 14,
+    xp: 5,
+    color: 0xb6_ff_3d,
+    behavior: "jam",
+    shape: "octagon",
+    canBeElite: false,
+    zone: {
+      preferredRange: 220,
+      rangeSlack: 20,
+      dropRange: 280,
+      dropCooldownMs: 4500,
+      telegraphMs: 600,
+      durationMs: 5000,
+      radius: 65,
+      tickDamage: 8,
+      tickIntervalMs: 500,
+      slowFactor: 0.75,
+      color: 0xb6_ff_3d,
+    },
+  },
 };
 
 export const DEFAULT_ENEMY_ID = "scrapDrone";
 export const SHOOTER_ENEMY_ID = "shooter";
 export const SNIPER_ENEMY_ID = "sniper";
 export const RELAY_ENEMY_ID = "relay";
+export const JAMMER_ENEMY_ID = "jammer";
