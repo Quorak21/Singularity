@@ -13,7 +13,8 @@ function requireEnemy(defId: string) {
 }
 
 function initialFireCooldownMs(def: EnemyDef): number {
-  const cooldown = def.ranged?.fireCooldownMs ?? def.laser?.fireCooldownMs;
+  const cooldown =
+    def.ranged?.fireCooldownMs ?? def.laser?.fireCooldownMs ?? def.zone?.dropCooldownMs;
   if (cooldown === undefined) {
     return 0;
   }

@@ -11,6 +11,13 @@ export {
   isSupportBuffed,
   refreshSupportAuras,
 } from "./support";
+export {
+  applyJammerZoneDamage,
+  dropJammerZone,
+  playerInActiveJammerZone,
+  playerJammerSlowFactor,
+  updateJammerZones,
+} from "./jammer";
 export { applyUpgrade, createGame, resolveDashDirection, spawnEnemy, stepGame } from "./simulation";
 export {
   budgetPerSecond,
@@ -25,6 +32,8 @@ export type {
   CreateGameOptions,
   DashTrailPoint,
   GameState,
+  JammerZone,
+  JammerZonePhase,
   LaserBeam,
   OrbitHitCooldown,
   PlayerState,

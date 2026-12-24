@@ -47,6 +47,14 @@ export const SPAWN_DIRECTOR: SpawnDirectorDef = {
       spawnWeight: 1,
       spawnClass: "specialist",
     },
+    {
+      enemyId: "jammer",
+      budgetCost: 8,
+      unlockTimeMs: 90_000,
+      spawnWeight: 1,
+      spawnClass: "specialist",
+      maxAlive: 15,
+    },
   ],
   formations: [
     {

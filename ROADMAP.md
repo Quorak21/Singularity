@@ -10,16 +10,11 @@ Vocabulaire : uniquement les termes de Singularity. Les défis passent par des *
 
 ## Slice 0 — Core loop
 
-### PR #8 — 2ᵉ spécialiste rare : Relais / Support
-
-- **Relais / Support** : pylône hexagonal doré fixe, aura `170 px` non cumulable
-- Alliés dans l'aura : `-25 %` dégâts subis, `+15 %` vitesse ; le Relais ne se buffe pas
-- Budget lourd `8`, sans plafond `maxAlive`, jamais en Élite, entrée vers `75 s`
-
 ### PR #9 — 3ᵉ spécialiste rare : Brouilleur / Zone
 
-- **Brouilleur / Zone** : zones d’énergie temporaires au sol qui coupent le kiting
-- Budget lourd + plafond simultané `maxAlive`, jamais en Élite
+- **Brouilleur / Zone** : octogone vert lime, mi-distance, zones d’énergie temporaires au sol
+- Dégâts périodiques `8` PV / `500 ms` et ralentissement `-25 %` non cumulable
+- Budget lourd `8`, plafond `maxAlive: 15`, jamais en Élite, entrée vers `90 s`
 
 ### PR #10 — XP persistante d’armes (cap 100)
 

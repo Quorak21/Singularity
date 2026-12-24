@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SPAWN_DIRECTOR } from "../src/data";
+import { ENEMIES, SPAWN_DIRECTOR } from "../src/data";
 import type { SpawnDirectorDef } from "../src/data/types";
 import { FIXED_DT } from "../src/engine/loop";
 import { applyUpgrade, createGame, stepGame } from "../src/engine/simulation";
@@ -448,6 +448,156 @@ describe("directeur de spawn hybride", () => {
     expect(massAlive).toBeGreaterThanOrEqual(5);
     expect(massAlive).toBeGreaterThan(countAlive(game, "relay"));
     expect(game.pendingSpawnId === null || game.pendingSpawnId !== "relay").toBe(true);
+  });
+
+  it("n'introduit le Brouilleur qu'après son temps d'entrée", () => {
+    const jammerType = SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "jammer");
+    expect(jammerType).toBeDefined();
+    if (!jammerType) {
+      return;
+    }
+    expect(jammerType.unlockTimeMs).toBe(90_000);
+    expect(jammerType.spawnClass).toBe("specialist");
+    expect(jammerType.maxAlive).toBe(15);
+    expect(jammerType.budgetCost).toBe(8);
+    expect(ENEMIES.jammer?.canBeElite).toBe(false);
+
+    const before = createGame({ seed: 97, autoSpawn: true });
+    let sawJammerBefore = false;
+    runFor(before, jammerType.unlockTimeMs - 1500, () => {
+      if (before.enemies.some((enemy) => enemy.defId === "jammer")) {
+        sawJammerBefore = true;
+      }
+    });
+    expect(sawJammerBefore).toBe(false);
+
+    const after = createGame({ seed: 98, autoSpawn: false });
+    survive(after);
+    after.timeMs = jammerType.unlockTimeMs;
+    after.spawnBudget = SPAWN_DIRECTOR.maxBankedBudget;
+    after.specialistBudget = SPAWN_DIRECTOR.maxBankedSpecialistBudget;
+    after.nextFormationMs = 999_000;
+    const director = {
+      ...SPAWN_DIRECTOR,
+      startingBudget: SPAWN_DIRECTOR.maxBankedBudget,
+      maxBankedBudget: SPAWN_DIRECTOR.maxBankedBudget,
+      budgetPerSecondStart: 20,
+      budgetPerSecondEnd: 20,
+      formationFirstMs: 999_000,
+      types: SPAWN_DIRECTOR.types.map((entry) =>
+        entry.enemyId === "jammer" ? { ...entry, spawnWeight: 40 } : { ...entry, spawnWeight: 0 },
+      ),
+    };
+
+    let sawJammerAfter = false;
+    for (let i = 0; i < 40; i += 1) {
+      tickSpawnDirector(after, FIXED_DT, director);
+      if (after.enemies.some((enemy) => enemy.defId === "jammer")) {
+        sawJammerAfter = true;
+        break;
+      }
+    }
+    expect(sawJammerAfter).toBe(true);
+  });
+
+  it("respecte le coût budget du Brouilleur et le plafond maxAlive: 15", () => {
+    const jammerType = SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "jammer");
+    expect(jammerType).toBeDefined();
+    if (!jammerType) {
+      return;
+    }
+    expect(jammerType.budgetCost).toBe(8);
+    expect(jammerType.maxAlive).toBe(15);
+    expect(jammerType.unlockTimeMs).toBe(90_000);
+    expect(ENEMIES.jammer?.canBeElite).toBe(false);
+
+    const poorDirector: SpawnDirectorDef = {
+      ...SPAWN_DIRECTOR,
+      formationFirstMs: 999_000,
+      specialistBudgetPerSecondStart: 0,
+      specialistBudgetPerSecondEnd: 0,
+      types: [
+        {
+          enemyId: "jammer",
+          budgetCost: 8,
+          unlockTimeMs: 0,
+          spawnWeight: 1,
+          spawnClass: "specialist",
+          maxAlive: 15,
+        },
+      ],
+    };
+
+    const poor = createGame({ seed: 99, autoSpawn: false });
+    survive(poor);
+    poor.specialistBudget = 7;
+    poor.timeMs = 1000;
+    for (let i = 0; i < 12; i += 1) {
+      tickSpawnDirector(poor, FIXED_DT, poorDirector);
+    }
+    expect(countAlive(poor, "jammer")).toBe(0);
+
+    const funded: SpawnDirectorDef = {
+      ...poorDirector,
+      startingSpecialistBudget: 8,
+      maxBankedSpecialistBudget: 8,
+    };
+    const rich = createGame({ seed: 100, autoSpawn: false });
+    survive(rich);
+    rich.specialistBudget = funded.startingSpecialistBudget;
+    rich.timeMs = 1000;
+    tickSpawnDirector(rich, FIXED_DT, funded);
+    expect(countAlive(rich, "jammer")).toBe(1);
+    expect(rich.specialistBudget).toBeCloseTo(0);
+
+    const capDirector: SpawnDirectorDef = {
+      ...SPAWN_DIRECTOR,
+      startingSpecialistBudget: 200,
+      maxBankedSpecialistBudget: 200,
+      specialistBudgetPerSecondStart: 80,
+      specialistBudgetPerSecondEnd: 80,
+      formationFirstMs: 999_000,
+      types: [
+        {
+          enemyId: "jammer",
+          budgetCost: 8,
+          unlockTimeMs: 0,
+          spawnWeight: 1,
+          spawnClass: "specialist",
+          maxAlive: 15,
+        },
+      ],
+    };
+    const capped = createGame({ seed: 141, autoSpawn: false });
+    survive(capped);
+    capped.specialistBudget = capDirector.startingSpecialistBudget;
+    capped.timeMs = 1000;
+    for (let i = 0; i < 80; i += 1) {
+      tickSpawnDirector(capped, FIXED_DT, capDirector);
+    }
+    expect(countAlive(capped, "jammer")).toBe(15);
+  });
+
+  it("ne laisse pas le Brouilleur bloquer le flux de masse", () => {
+    const game = createGame({ seed: 142, autoSpawn: false });
+    survive(game);
+    game.weapons = [];
+    game.timeMs = 105_000;
+    game.spawnBudget = 2;
+    game.specialistBudget = 2;
+    game.pendingSpawnId = "jammer";
+    game.nextFormationMs = 999_000;
+
+    const steps = Math.ceil(3000 / (FIXED_DT * 1000));
+    for (let i = 0; i < steps; i += 1) {
+      tickSpawnDirector(game, FIXED_DT);
+    }
+
+    const massAlive = countAlive(game, "scrapDrone") + countAlive(game, "shooter");
+    expect(massAlive).toBeGreaterThanOrEqual(5);
+    expect(massAlive).toBeGreaterThan(countAlive(game, "jammer"));
+    expect(countAlive(game, "jammer")).toBeLessThanOrEqual(15);
+    expect(game.pendingSpawnId === null || game.pendingSpawnId !== "jammer").toBe(true);
   });
 
   it("fait apparaître une formation mixte une fois le Tireur débloqué", () => {

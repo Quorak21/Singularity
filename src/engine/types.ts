@@ -159,6 +159,23 @@ export interface LaserBeam {
   color: number;
 }
 
+export type JammerZonePhase = "telegraph" | "active";
+
+export interface JammerZone {
+  id: number;
+  x: number;
+  y: number;
+  radius: number;
+  phase: JammerZonePhase;
+  remainingMs: number;
+  telegraphMaxMs: number;
+  durationMs: number;
+  tickDamage: number;
+  tickIntervalMs: number;
+  slowFactor: number;
+  color: number;
+}
+
 export interface GameState {
   status: RunStatus;
   timeMs: number;
@@ -178,6 +195,8 @@ export interface GameState {
   fx: Array<FxBurst>;
   chains: Array<ChainBolt>;
   lasers: Array<LaserBeam>;
+  jammerZones: Array<JammerZone>;
+  jammerTickMs: number;
   spawnBudget: number;
   specialistBudget: number;
   pendingSpawnId: string | null;

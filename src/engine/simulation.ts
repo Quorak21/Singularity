@@ -27,6 +27,12 @@ import { applyLevelUpChoice, rollLevelUpChoices } from "./levelup";
 import { clamp, distSq, normalize } from "./math";
 import { orbitDronePosition } from "./orbit";
 import { createRng } from "./rng";
+import {
+  applyJammerZoneDamage,
+  dropJammerZone,
+  playerJammerSlowFactor,
+  updateJammerZones,
+} from "./jammer";
 import { tickSpawnDirector } from "./spawn";
 import { enemyDamageTaken, enemyMoveSpeed, isStationaryEnemy, refreshSupportAuras } from "./support";
 import type { CreateGameOptions, EnemyState, GameState, WeaponRuntime } from "./types";
@@ -146,6 +152,8 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     fx: [],
     chains: [],
     lasers: [],
+    jammerZones: [],
+    jammerTickMs: 0,
     spawnBudget: SPAWN_DIRECTOR.startingBudget,
     specialistBudget: SPAWN_DIRECTOR.startingSpecialistBudget,
     pendingSpawnId: null,
@@ -249,8 +257,9 @@ function movePlayer(state: GameState, input: MoveInput, dt: number): void {
       player.dashing = false;
     }
   } else {
-    player.x += dir.x * player.moveSpeed * dt;
-    player.y += dir.y * player.moveSpeed * dt;
+    const speed = player.moveSpeed * playerJammerSlowFactor(state);
+    player.x += dir.x * speed * dt;
+    player.y += dir.y * speed * dt;
   }
 
   clampEntityToArena(player);
@@ -482,6 +491,43 @@ function updateSnipeEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt
   }
 }
 
+function updateJamEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt: number): void {
+  const zone = def.zone;
+  if (!zone) {
+    const dir = normalize(state.player.x - enemy.x, state.player.y - enemy.y);
+    enemy.x += dir.x * enemy.moveSpeed * dt;
+    enemy.y += dir.y * enemy.moveSpeed * dt;
+    return;
+  }
+
+  const dx = state.player.x - enemy.x;
+  const dy = state.player.y - enemy.y;
+  const dist = Math.hypot(dx, dy);
+  const toward = normalize(dx, dy);
+
+  holdPreferredRange(
+    state,
+    enemy,
+    toward.x,
+    toward.y,
+    dist,
+    zone.preferredRange,
+    zone.rangeSlack,
+    dt,
+  );
+
+  const dtMs = dt * 1000;
+  enemy.fireCooldownMs = Math.max(0, enemy.fireCooldownMs - dtMs);
+  if (
+    enemy.fireCooldownMs <= 0 &&
+    comfortBand(dist, zone.preferredRange, zone.rangeSlack) &&
+    dist <= zone.dropRange
+  ) {
+    dropJammerZone(state, state.player.x, state.player.y, zone);
+    enemy.fireCooldownMs = zone.dropCooldownMs;
+  }
+}
+
 function moveEnemies(state: GameState, dt: number): void {
   refreshSupportAuras(state);
   for (const enemy of state.enemies) {
@@ -490,6 +536,8 @@ function moveEnemies(state: GameState, dt: number): void {
       updateKiteEnemy(state, enemy, def, dt);
     } else if (def.behavior === "snipe") {
       updateSnipeEnemy(state, enemy, def, dt);
+    } else if (def.behavior === "jam") {
+      updateJamEnemy(state, enemy, def, dt);
     } else if (def.behavior !== "support") {
       const dir = normalize(state.player.x - enemy.x, state.player.y - enemy.y);
       const speed = enemyMoveSpeed(state, enemy);
@@ -1143,6 +1191,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   updateFx(state, dt);
   updateChains(state, dt);
   updateLasers(state, dt);
+  updateJammerZones(state, dt);
   updateDashTrail(state, dt);
 
   if (state.status !== "playing") {
@@ -1161,6 +1210,9 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   updateProjectiles(state, dt);
   updateGems(state, dt);
   updateNanorepairs(state, dt);
+  if (applyJammerZoneDamage(state, dt)) {
+    addFx(state, state.player.x, state.player.y, "hit", 16, 160);
+  }
   applyContactDamage(state, dt);
   refreshSupportAuras(state);
 

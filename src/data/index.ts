@@ -4,6 +4,7 @@ export { DASH } from "./dash";
 export {
   DEFAULT_ENEMY_ID,
   ENEMIES,
+  JAMMER_ENEMY_ID,
   RELAY_ENEMY_ID,
   SHOOTER_ENEMY_ID,
   SNIPER_ENEMY_ID,
@@ -29,6 +30,7 @@ export type {
   EnemyRangedDef,
   EnemyShape,
   EnemySupportDef,
+  EnemyZoneDef,
   FormationDef,
   FormationMemberDef,
   LevelUpChoice,
