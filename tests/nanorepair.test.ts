@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { NANOREPAIR_DROP_CHANCE, NANOREPAIR_HEAL, NANOREPAIR_RADIUS } from "../src/data";
+import {
+  NANOREPAIR_DROP_CHANCE,
+  NANOREPAIR_DROP_COOLDOWN_MS,
+  NANOREPAIR_HEAL,
+  NANOREPAIR_RADIUS,
+} from "../src/data";
 import { FIXED_DT } from "../src/engine/loop";
 import { applyUpgrade, createGame, spawnEnemy, stepGame } from "../src/engine/simulation";
 
@@ -26,8 +31,9 @@ describe("Nanoréparation au sol", () => {
   });
 
   it("peut dropper à la mort d'un ennemi selon la chance configurée", () => {
-    expect(NANOREPAIR_DROP_CHANCE).toBeGreaterThan(0);
-    expect(NANOREPAIR_DROP_CHANCE).toBeLessThan(1);
+    expect(NANOREPAIR_DROP_CHANCE).toBeCloseTo(0.007);
+    expect(NANOREPAIR_HEAL).toBe(15);
+    expect(NANOREPAIR_DROP_COOLDOWN_MS).toBe(12_000);
 
     const dropped = createGame({ seed: 21, autoSpawn: false });
     dropped.rng.next = () => 0;
@@ -35,12 +41,35 @@ describe("Nanoréparation au sol", () => {
     expect(dropped.kills).toBe(1);
     expect(dropped.nanorepairs).toHaveLength(1);
     expect(dropped.nanorepairs[0]?.heal).toBe(NANOREPAIR_HEAL);
+    expect(dropped.nanorepairDropCooldownMs).toBeGreaterThan(0);
 
     const missed = createGame({ seed: 22, autoSpawn: false });
     missed.rng.next = () => 0.999;
     killSpawnedEnemy(missed);
     expect(missed.kills).toBe(1);
     expect(missed.nanorepairs).toHaveLength(0);
+  });
+
+  it("bloque un second drop pendant le cooldown puis le réautorise", () => {
+    const game = createGame({ seed: 23, autoSpawn: false });
+    game.rng.next = () => 0;
+    killSpawnedEnemy(game);
+    expect(game.nanorepairs).toHaveLength(1);
+
+    killSpawnedEnemy(game);
+    expect(game.kills).toBe(2);
+    expect(game.nanorepairs).toHaveLength(1);
+
+    let guard = 0;
+    while (game.nanorepairDropCooldownMs > 0 && guard < 800) {
+      stepGame(game, idle(), FIXED_DT);
+      guard += 1;
+    }
+    expect(game.nanorepairDropCooldownMs).toBe(0);
+
+    killSpawnedEnemy(game);
+    expect(game.kills).toBe(3);
+    expect(game.nanorepairs).toHaveLength(2);
   });
 
   it("soigne au ramassage sans dépasser maxHp et retire le loot", () => {

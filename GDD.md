@@ -218,9 +218,10 @@ M(\Delta) = \frac{1}{1 + 2.5 \cdot \Delta^2}
 
 Loot **aléatoire au sol** à la mort d’un ennemi.
 
-- Faible probabilité, configurable dans `src/data/`.
+- Faible probabilité (~**0,7 %** au kill), configurable dans `src/data/`.
+- Délai minimum d’environ **12 s** entre deux drops.
 - Visuel distinct des gemmes d’XP : croix / losange vert néon pulsant.
-- Au ramassage : soigne le châssis **sans dépasser `maxHp`**.
+- Au ramassage : soigne **15 PV**, sans dépasser `maxHp`.
 - Collecte au contact (même rayon de ramassage que les gemmes).
 
 ### Perks temporaires lâchés par les mobs (jalons suivants)

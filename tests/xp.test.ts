@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { CHASSIS, DEFAULT_CHASSIS_ID, GEM_MAGNET_FACTOR, GEM_RADIUS } from "../src/data";
 import { xpRequiredForLevel } from "../src/data/xpTable";
+import { FIXED_DT } from "../src/engine/loop";
+import { createGame, stepGame } from "../src/engine/simulation";
 import { applyRunXp } from "../src/engine/xp";
 
 describe("XP et level-up de run", () => {
@@ -32,5 +35,25 @@ describe("XP et level-up de run", () => {
     expect(result.level).toBe(3);
     expect(result.xp).toBe(2);
     expect(result.levelsGained).toBe(2);
+  });
+});
+
+describe("aimant à XP de base", () => {
+  it("attire seulement dans un rayon d'environ 55–65 px", () => {
+    const chassis = CHASSIS[DEFAULT_CHASSIS_ID];
+    expect(chassis).toBeDefined();
+    const magnetRadius = (chassis?.pickupRadius ?? 0) * GEM_MAGNET_FACTOR;
+    expect(magnetRadius).toBeGreaterThanOrEqual(55);
+    expect(magnetRadius).toBeLessThanOrEqual(65);
+
+    const outside = createGame({ seed: 41, autoSpawn: false });
+    outside.gems.push({ id: 80, x: magnetRadius + 8, y: 0, value: 1, radius: GEM_RADIUS });
+    stepGame(outside, { x: 0, y: 0 }, FIXED_DT);
+    expect(outside.gems[0]?.x).toBe(magnetRadius + 8);
+
+    const inside = createGame({ seed: 42, autoSpawn: false });
+    inside.gems.push({ id: 81, x: magnetRadius - 8, y: 0, value: 1, radius: GEM_RADIUS });
+    stepGame(inside, { x: 0, y: 0 }, FIXED_DT);
+    expect(inside.gems[0]?.x ?? magnetRadius).toBeLessThan(magnetRadius - 8);
   });
 });

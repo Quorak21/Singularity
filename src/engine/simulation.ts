@@ -14,6 +14,7 @@ import {
   MAX_ENEMIES,
   MAX_EQUIPPED_WEAPONS,
   NANOREPAIR_DROP_CHANCE,
+  NANOREPAIR_DROP_COOLDOWN_MS,
   NANOREPAIR_HEAL,
   NANOREPAIR_RADIUS,
   PLAYER_INVULN_MS,
@@ -133,6 +134,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     fx: [],
     chains: [],
     spawnCooldownMs: 400,
+    nanorepairDropCooldownMs: 0,
     nextId: 1,
     autoSpawn: options.autoSpawn ?? true,
     rng: createRng(seed),
@@ -478,6 +480,9 @@ function fireWeapons(state: GameState, dt: number): void {
 }
 
 function maybeDropNanorepair(state: GameState, x: number, y: number): void {
+  if (state.nanorepairDropCooldownMs > 0) {
+    return;
+  }
   if (state.rng.next() >= NANOREPAIR_DROP_CHANCE) {
     return;
   }
@@ -488,6 +493,7 @@ function maybeDropNanorepair(state: GameState, x: number, y: number): void {
     heal: NANOREPAIR_HEAL,
     radius: NANOREPAIR_RADIUS,
   });
+  state.nanorepairDropCooldownMs = NANOREPAIR_DROP_COOLDOWN_MS;
 }
 
 function killEnemy(state: GameState, enemy: EnemyState): void {
@@ -753,6 +759,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
 
   state.timeMs += dt * 1000;
   state.player.dashCooldownMs = Math.max(0, state.player.dashCooldownMs - dt * 1000);
+  state.nanorepairDropCooldownMs = Math.max(0, state.nanorepairDropCooldownMs - dt * 1000);
   tryStartDash(state, input);
   movePlayer(state, input, dt);
   moveEnemies(state, dt);

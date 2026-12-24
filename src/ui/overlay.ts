@@ -1,4 +1,4 @@
-import { MAX_EQUIPPED_WEAPONS, RARITIES } from "../data";
+import { MAX_EQUIPPED_WEAPONS } from "../data";
 import type { GameState } from "../engine/types";
 import type { SaveData } from "../save/schema";
 import { clamp01, formatTime } from "./format";
@@ -92,9 +92,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const levelUp = el("div", "overlay interactive hidden");
   const levelPanel = el("div", "panel");
   const levelTitle = el("h2", "", "Niveau supérieur");
-  const levelHint = el("p", "", "Choisis une amélioration. Touches 1 / 2 / 3.");
   const upgradeGrid = el("div", "upgrade-grid");
-  levelPanel.append(levelTitle, levelHint, upgradeGrid);
+  levelPanel.append(levelTitle, upgradeGrid);
   levelUp.append(levelPanel);
 
   const gameOver = el("div", "overlay interactive hidden");
@@ -157,20 +156,17 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         const rarityClass = upgrade.rarity === "none" ? "weapon" : `rarity-${upgrade.rarity}`;
         const card = el("button", `upgrade-card ${rarityClass} interactive`);
         card.type = "button";
+        card.append(el("b", "upgrade-index", `${index + 1}`));
         if (upgrade.kind === "weapon") {
           card.append(
             el("b", "upgrade-badge", "NOUVELLE ARME"),
             el("strong", "", upgrade.name),
             el("span", "", upgrade.description),
-            el("em", "", `Choix ${index + 1}`),
           );
         } else {
-          const rarity = upgrade.rarity === "none" ? null : RARITIES[upgrade.rarity];
           card.append(
-            el("b", "upgrade-badge", rarity ? `${rarity.name} · ${rarity.colorName}` : ""),
             el("strong", "", `${upgrade.name} · Niv.${upgrade.fromLevel}→${upgrade.toLevel}`),
             el("span", "", upgrade.description),
-            el("em", "", `Choix ${index + 1}`),
           );
         }
         card.addEventListener("click", () => handlers.onChooseUpgrade(upgrade.id));

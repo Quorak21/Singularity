@@ -143,6 +143,7 @@ export interface GameState {
   fx: Array<FxBurst>;
   chains: Array<ChainBolt>;
   spawnCooldownMs: number;
+  nanorepairDropCooldownMs: number;
   nextId: number;
   autoSpawn: boolean;
   rng: Rng;

@@ -222,6 +222,22 @@ button.primary:hover,
   text-align: left;
 }
 
+.upgrade-card .upgrade-index {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0 auto 12px;
+  border: 1px solid rgba(232, 251, 255, 0.28);
+  border-radius: 50%;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .upgrade-badge {
   display: inline-block;
   margin-bottom: 8px;
@@ -271,27 +287,22 @@ button.primary:hover,
   border-color: var(--rarity-legendary);
 }
 
-.upgrade-card.rarity-ordinary .upgrade-badge,
 .upgrade-card.rarity-ordinary strong {
   color: var(--rarity-ordinary);
 }
 
-.upgrade-card.rarity-common .upgrade-badge,
 .upgrade-card.rarity-common strong {
   color: var(--rarity-common);
 }
 
-.upgrade-card.rarity-rare .upgrade-badge,
 .upgrade-card.rarity-rare strong {
   color: var(--rarity-rare);
 }
 
-.upgrade-card.rarity-epic .upgrade-badge,
 .upgrade-card.rarity-epic strong {
   color: var(--rarity-epic);
 }
 
-.upgrade-card.rarity-legendary .upgrade-badge,
 .upgrade-card.rarity-legendary strong {
   color: var(--rarity-legendary);
 }
@@ -303,15 +314,6 @@ button.primary:hover,
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
-}
-
-.upgrade-card em {
-  display: block;
-  margin-top: 12px;
-  color: var(--cyan);
-  font-style: normal;
-  font-family: var(--font-mono);
-  font-size: 13px;
 }
 
 .hidden {
