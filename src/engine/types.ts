@@ -1,4 +1,4 @@
-import type { UpgradeDef } from "../data/types";
+import type { UpgradeDef, WeaponKind } from "../data/types";
 import type { Rng } from "./rng";
 
 export type RunStatus = "playing" | "levelup" | "gameover";
@@ -35,6 +35,8 @@ export interface PlayerState {
 
 export interface WeaponRuntime {
   id: string;
+  name: string;
+  kind: WeaponKind;
   damage: number;
   fireRate: number;
   cooldownMs: number;
@@ -43,6 +45,13 @@ export interface WeaponRuntime {
   projectileLifetime: number;
   range: number;
   extraProjectiles: number;
+  burstIntervalMs: number;
+  burstRemaining: number;
+  burstDelayMs: number;
+  bounceCount: number;
+  bounceRange: number;
+  chainLifeMs: number;
+  color: number;
 }
 
 export interface EnemyState {
@@ -68,6 +77,7 @@ export interface ProjectileState {
   damage: number;
   radius: number;
   lifeMs: number;
+  color: number;
 }
 
 export interface GemState {
@@ -96,6 +106,19 @@ export interface FxBurst {
   radius: number;
 }
 
+export interface ChainPoint {
+  x: number;
+  y: number;
+}
+
+export interface ChainBolt {
+  id: number;
+  points: Array<ChainPoint>;
+  lifeMs: number;
+  maxLifeMs: number;
+  color: number;
+}
+
 export interface GameState {
   status: RunStatus;
   timeMs: number;
@@ -107,12 +130,13 @@ export interface GameState {
   pendingUpgrades: Array<UpgradeDef>;
   upgradeStacks: Record<string, number>;
   player: PlayerState;
-  weapon: WeaponRuntime;
+  weapons: Array<WeaponRuntime>;
   enemies: Array<EnemyState>;
   projectiles: Array<ProjectileState>;
   gems: Array<GemState>;
   nanorepairs: Array<NanorepairState>;
   fx: Array<FxBurst>;
+  chains: Array<ChainBolt>;
   spawnCooldownMs: number;
   nextId: number;
   autoSpawn: boolean;

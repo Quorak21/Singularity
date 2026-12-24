@@ -6,9 +6,8 @@ import {
   ENEMIES,
   NANOREPAIR_COLOR,
   NANOREPAIR_CORE_COLOR,
-  WEAPONS,
 } from "../data";
-import type { GameState } from "../engine/types";
+import type { ChainBolt, GameState } from "../engine/types";
 
 export interface GameRenderer {
   draw: (state: GameState | null) => void;
@@ -22,6 +21,68 @@ function requireChassis() {
     throw new Error("Missing default chassis data");
   }
   return chassis;
+}
+
+function drawJaggedSegment(
+  gfx: { moveTo: (x: number, y: number) => void; lineTo: (x: number, y: number) => void },
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  seed: number,
+): void {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  gfx.moveTo(x1, y1);
+  if (len <= 1e-6) {
+    gfx.lineTo(x2, y2);
+    return;
+  }
+  const nx = -dy / len;
+  const ny = dx / len;
+  const steps = Math.max(3, Math.min(7, Math.round(len / 28)));
+  for (let i = 1; i < steps; i += 1) {
+    const t = i / steps;
+    const jitter = (((seed * 17 + i * 31) % 11) - 5) * 1.55;
+    gfx.lineTo(x1 + dx * t + nx * jitter, y1 + dy * t + ny * jitter);
+  }
+  gfx.lineTo(x2, y2);
+}
+
+function drawChainBolt(
+  gfx: {
+    moveTo: (x: number, y: number) => void;
+    lineTo: (x: number, y: number) => void;
+    stroke: (style: { width: number; color: number; alpha: number }) => void;
+    circle: (x: number, y: number, radius: number) => void;
+    fill: (style: { color: number; alpha: number }) => void;
+  },
+  bolt: ChainBolt,
+): void {
+  const fade = bolt.lifeMs / bolt.maxLifeMs;
+  for (let i = 0; i < bolt.points.length - 1; i += 1) {
+    const from = bolt.points[i];
+    const to = bolt.points[i + 1];
+    if (!from || !to) {
+      continue;
+    }
+    drawJaggedSegment(gfx, from.x, from.y, to.x, to.y, bolt.id + i * 13);
+    gfx.stroke({ width: 5, color: bolt.color, alpha: 0.28 + 0.35 * fade });
+    drawJaggedSegment(gfx, from.x, from.y, to.x, to.y, bolt.id + i * 13);
+    gfx.stroke({ width: 2, color: 0xf4_fd_ff, alpha: 0.55 + 0.4 * fade });
+  }
+
+  for (let i = 1; i < bolt.points.length; i += 1) {
+    const point = bolt.points[i];
+    if (!point) {
+      continue;
+    }
+    gfx.circle(point.x, point.y, 7 + (1 - fade) * 6);
+    gfx.stroke({ width: 2, color: 0xf4_fd_ff, alpha: 0.75 * fade });
+    gfx.circle(point.x, point.y, 3.2);
+    gfx.fill({ color: bolt.color, alpha: 0.9 * fade });
+  }
 }
 
 export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
@@ -47,7 +108,6 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
   app.stage.addChild(world);
 
   const chassis = requireChassis();
-  const weapon = WEAPONS.pulse;
   const enemyDef = ENEMIES.scrapDrone;
 
   const drawGrid = (camX: number, camY: number, viewW: number, viewH: number): void => {
@@ -153,12 +213,15 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       nanorepairsGfx.fill({ color: NANOREPAIR_CORE_COLOR, alpha: 0.95 });
     }
 
-    const projectileColor = weapon?.color ?? 0xff_c1_4a;
     for (const shot of state.projectiles) {
       projectilesGfx.circle(shot.x, shot.y, shot.radius + 2);
-      projectilesGfx.fill({ color: projectileColor, alpha: 0.25 });
+      projectilesGfx.fill({ color: shot.color, alpha: 0.25 });
       projectilesGfx.circle(shot.x, shot.y, shot.radius);
-      projectilesGfx.fill({ color: projectileColor, alpha: 1 });
+      projectilesGfx.fill({ color: shot.color, alpha: 1 });
+    }
+
+    for (const bolt of state.chains) {
+      drawChainBolt(projectilesGfx, bolt);
     }
 
     const enemyColor = enemyDef?.color ?? 0xff_4d_6d;

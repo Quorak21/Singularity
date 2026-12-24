@@ -106,32 +106,26 @@ body,
   background: var(--xp);
 }
 
-.hud-dash {
-  min-width: 168px;
-}
-
-.hud-dash.ready {
-  border-color: rgba(62, 224, 255, 0.7);
-}
-
-.hud-dash.active {
-  border-color: rgba(232, 251, 255, 0.85);
-}
-
 .bar.dash > span {
   background: var(--cyan);
 }
 
-.dash-ready {
-  color: var(--cyan);
+.bar.dash.ready > span {
+  background: var(--cyan);
 }
 
-.dash-active {
+.bar.dash.active > span {
+  background: var(--text);
+}
+
+.hud-weapons {
+  min-width: 180px;
+}
+
+.hud-weapons-value {
+  margin-top: 4px;
+  font-size: 15px;
   color: var(--text);
-}
-
-.dash-cooldown {
-  color: var(--muted);
 }
 
 .hud-meta {
@@ -227,6 +221,15 @@ button.primary:hover,
   display: block;
   margin-bottom: 8px;
   color: var(--amber);
+}
+
+.upgrade-card.weapon {
+  border-color: rgba(106, 240, 255, 0.85);
+  background: rgba(106, 240, 255, 0.1);
+}
+
+.upgrade-card.weapon strong {
+  color: var(--cyan);
 }
 
 .upgrade-card span {

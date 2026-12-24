@@ -9,7 +9,16 @@ export {
   NANOREPAIR_HEAL,
   NANOREPAIR_RADIUS,
 } from "./loot";
-export type { ArenaDef, ChassisDef, DashDef, EnemyDef, UpgradeDef, WeaponDef } from "./types";
-export { UPGRADES, UPGRADE_CHOICE_COUNT } from "./upgrades";
-export { DEFAULT_WEAPON_ID, WEAPONS } from "./weapons";
+export type {
+  ArenaDef,
+  ChassisDef,
+  DashDef,
+  EnemyDef,
+  UpgradeDef,
+  UpgradeKind,
+  WeaponDef,
+  WeaponKind,
+} from "./types";
+export { UPGRADES, UPGRADE_CHOICE_COUNT, WEAPON_EQUIP_OFFERS } from "./upgrades";
+export { DEFAULT_WEAPON_ID, MAX_EQUIPPED_WEAPONS, SECOND_WEAPON_ID, WEAPONS } from "./weapons";
 export { GEM_MAGNET_FACTOR, GEM_MAGNET_SPEED, GEM_RADIUS, xpRequiredForLevel } from "./xpTable";

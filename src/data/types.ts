@@ -9,16 +9,23 @@ export interface ChassisDef {
   accent: number;
 }
 
+export type WeaponKind = "projectile" | "chain";
+
 export interface WeaponDef {
   id: string;
   name: string;
+  kind: WeaponKind;
   damage: number;
   fireRate: number;
+  range: number;
+  color: number;
   projectileSpeed: number;
   projectileRadius: number;
   projectileLifetime: number;
-  range: number;
-  color: number;
+  burstIntervalMs: number;
+  bounceCount: number;
+  bounceRange: number;
+  chainLifeMs: number;
 }
 
 export interface EnemyDef {
@@ -32,11 +39,15 @@ export interface EnemyDef {
   color: number;
 }
 
+export type UpgradeKind = "stat" | "weapon";
+
 export interface UpgradeDef {
   id: string;
   name: string;
   description: string;
   maxStacks: number;
+  kind: UpgradeKind;
+  weaponId: string;
 }
 
 export interface ArenaDef {

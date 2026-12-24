@@ -24,7 +24,7 @@ Vocabulaire : uniquement les termes de Singularity. Les défis passent par des *
 - Courbe d’XP de run quadratique : `floor(10 + 8*(L-1) + 1.8*(L-1)^2)`
 - Nanoréparation en loot aléatoire au sol (plus un upgrade de level-up)
 
-### PR #3 — Dash
+### PR #3 — Dash ✅
 
 - Shift-gauche : dash dans la direction du mouvement
 - Feedback greybox lisible, cooldown court
