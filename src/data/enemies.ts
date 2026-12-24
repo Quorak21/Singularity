@@ -57,7 +57,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
       fireRange: 500,
       telegraphMs: 1000,
       lockMs: 330,
-      fireCooldownMs: 3800,
+      fireCooldownMs: 2100,
       beamLifeMs: 140,
       beamWidth: 7,
       beamLength: 980,

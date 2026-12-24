@@ -79,6 +79,7 @@ describe("directeur de spawn hybride", () => {
           budgetCost: 1,
           unlockTimeMs: 0,
           spawnWeight: 1,
+          spawnClass: "mass",
           maxAlive: 2,
         },
         {
@@ -86,6 +87,7 @@ describe("directeur de spawn hybride", () => {
           budgetCost: 3,
           unlockTimeMs: 0,
           spawnWeight: 8,
+          spawnClass: "mass",
           maxAlive: 1,
         },
       ],
@@ -152,6 +154,7 @@ describe("directeur de spawn hybride", () => {
     survive(after);
     after.timeMs = sniperType.unlockTimeMs;
     after.spawnBudget = SPAWN_DIRECTOR.maxBankedBudget;
+    after.specialistBudget = SPAWN_DIRECTOR.maxBankedSpecialistBudget;
     after.nextFormationMs = 999_000;
     const director = {
       ...SPAWN_DIRECTOR,
@@ -200,6 +203,7 @@ describe("directeur de spawn hybride", () => {
           budgetCost: sniperType.budgetCost,
           unlockTimeMs: 0,
           spawnWeight: 1,
+          spawnClass: "specialist",
           maxAlive: 2,
         },
       ],
@@ -207,25 +211,31 @@ describe("directeur de spawn hybride", () => {
 
     const poor = createGame({ seed: 79, autoSpawn: false });
     survive(poor);
-    poor.spawnBudget = director.startingBudget;
+    poor.specialistBudget = sniperType.budgetCost - 1;
     poor.timeMs = 1000;
     for (let i = 0; i < 12; i += 1) {
-      tickSpawnDirector(poor, FIXED_DT, director);
+      tickSpawnDirector(poor, FIXED_DT, {
+        ...director,
+        specialistBudgetPerSecondStart: 0,
+        specialistBudgetPerSecondEnd: 0,
+      });
     }
     expect(countAlive(poor, "sniper")).toBe(0);
 
     const funded: SpawnDirectorDef = {
       ...director,
-      startingBudget: sniperType.budgetCost,
-      maxBankedBudget: sniperType.budgetCost,
+      startingSpecialistBudget: sniperType.budgetCost,
+      maxBankedSpecialistBudget: sniperType.budgetCost,
+      specialistBudgetPerSecondStart: 0,
+      specialistBudgetPerSecondEnd: 0,
     };
     const rich = createGame({ seed: 80, autoSpawn: false });
     survive(rich);
-    rich.spawnBudget = funded.startingBudget;
+    rich.specialistBudget = funded.startingSpecialistBudget;
     rich.timeMs = 1000;
     tickSpawnDirector(rich, FIXED_DT, funded);
     expect(countAlive(rich, "sniper")).toBe(1);
-    expect(rich.spawnBudget).toBeCloseTo(0);
+    expect(rich.specialistBudget).toBeCloseTo(0);
   });
 
   it("plafonne le Sniper à maxAlive: 2", () => {
@@ -234,10 +244,10 @@ describe("directeur de spawn hybride", () => {
 
     const director: SpawnDirectorDef = {
       ...SPAWN_DIRECTOR,
-      startingBudget: 40,
-      maxBankedBudget: 40,
-      budgetPerSecondStart: 24,
-      budgetPerSecondEnd: 24,
+      startingSpecialistBudget: 40,
+      maxBankedSpecialistBudget: 40,
+      specialistBudgetPerSecondStart: 24,
+      specialistBudgetPerSecondEnd: 24,
       formationFirstMs: 999_000,
       types: [
         {
@@ -245,6 +255,7 @@ describe("directeur de spawn hybride", () => {
           budgetCost: 8,
           unlockTimeMs: 0,
           spawnWeight: 1,
+          spawnClass: "specialist",
           maxAlive: 2,
         },
       ],
@@ -252,7 +263,7 @@ describe("directeur de spawn hybride", () => {
 
     const game = createGame({ seed: 81, autoSpawn: false });
     survive(game);
-    game.spawnBudget = director.startingBudget;
+    game.specialistBudget = director.startingSpecialistBudget;
     game.timeMs = 1000;
 
     for (let i = 0; i < 40; i += 1) {
@@ -260,6 +271,51 @@ describe("directeur de spawn hybride", () => {
     }
 
     expect(countAlive(game, "sniper")).toBe(2);
+  });
+
+  it("ne laisse pas le Sniper bloquer le flux de masse autour de 01:30–02:00", () => {
+    const game = createGame({ seed: 91, autoSpawn: false });
+    survive(game);
+    game.weapons = [];
+    game.timeMs = 105_000;
+    game.spawnBudget = 2;
+    game.specialistBudget = 2;
+    game.pendingSpawnId = "sniper";
+    game.nextFormationMs = 999_000;
+
+    const steps = Math.ceil(3000 / (FIXED_DT * 1000));
+    for (let i = 0; i < steps; i += 1) {
+      tickSpawnDirector(game, FIXED_DT);
+    }
+
+    const massAlive = countAlive(game, "scrapDrone") + countAlive(game, "shooter");
+    expect(massAlive).toBeGreaterThanOrEqual(5);
+    expect(massAlive).toBeGreaterThan(countAlive(game, "sniper"));
+    expect(countAlive(game, "sniper")).toBeLessThanOrEqual(2);
+    expect(game.pendingSpawnId === null || game.pendingSpawnId !== "sniper").toBe(true);
+
+    const live = createGame({ seed: 92, autoSpawn: true });
+    survive(live);
+    live.weapons = [];
+    let lowestMass = Infinity;
+    const windowSteps = Math.ceil(120_000 / (FIXED_DT * 1000));
+    for (let i = 0; i < windowSteps; i += 1) {
+      survive(live);
+      if (live.status === "levelup") {
+        const choice = live.pendingUpgrades[0];
+        if (choice) {
+          applyUpgrade(live, choice.id);
+        }
+      }
+      stepGame(live, idle(), FIXED_DT);
+      if (live.timeMs >= 90_000 && live.timeMs <= 120_000) {
+        lowestMass = Math.min(
+          lowestMass,
+          countAlive(live, "scrapDrone") + countAlive(live, "shooter"),
+        );
+      }
+    }
+    expect(lowestMass).toBeGreaterThanOrEqual(12);
   });
 
   it("fait apparaître une formation mixte une fois le Tireur débloqué", () => {

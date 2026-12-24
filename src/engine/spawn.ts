@@ -1,5 +1,5 @@
 import { ARENA, ENEMIES, MAX_ENEMIES, SPAWN_DIRECTOR } from "../data";
-import type { EnemyDef, FormationDef, SpawnDirectorDef, SpawnTypeDef } from "../data/types";
+import type { EnemyDef, FormationDef, SpawnClass, SpawnDirectorDef, SpawnTypeDef } from "../data/types";
 import { clamp } from "./math";
 import type { EnemyState, GameState } from "./types";
 
@@ -69,14 +69,34 @@ export function countAlive(state: GameState, enemyId: string): number {
   return count;
 }
 
-export function budgetPerSecond(timeMs: number, director: SpawnDirectorDef = SPAWN_DIRECTOR): number {
-  const ramp = Math.max(1, director.budgetRampMs);
+function rampValue(timeMs: number, rampMs: number, start: number, end: number): number {
+  const ramp = Math.max(1, rampMs);
   const t = Math.min(1, Math.max(0, timeMs / ramp));
-  return director.budgetPerSecondStart + (director.budgetPerSecondEnd - director.budgetPerSecondStart) * t;
+  return start + (end - start) * t;
+}
+
+export function budgetPerSecond(timeMs: number, director: SpawnDirectorDef = SPAWN_DIRECTOR): number {
+  return rampValue(timeMs, director.budgetRampMs, director.budgetPerSecondStart, director.budgetPerSecondEnd);
+}
+
+export function specialistBudgetPerSecond(
+  timeMs: number,
+  director: SpawnDirectorDef = SPAWN_DIRECTOR,
+): number {
+  return rampValue(
+    timeMs,
+    director.budgetRampMs,
+    director.specialistBudgetPerSecondStart,
+    director.specialistBudgetPerSecondEnd,
+  );
 }
 
 function typeUnlocked(entry: SpawnTypeDef, timeMs: number): boolean {
   return timeMs >= entry.unlockTimeMs;
+}
+
+function typeById(director: SpawnDirectorDef, enemyId: string): SpawnTypeDef | undefined {
+  return director.types.find((entry) => entry.enemyId === enemyId);
 }
 
 function underAliveCap(state: GameState, entry: SpawnTypeDef): boolean {
@@ -97,17 +117,22 @@ function canPlaceEnemy(state: GameState, enemyId: string, director: SpawnDirecto
   return underAliveCap(state, entry);
 }
 
-function eligibleTypes(state: GameState, director: SpawnDirectorDef): Array<SpawnTypeDef> {
+function eligibleTypes(
+  state: GameState,
+  director: SpawnDirectorDef,
+  spawnClass: SpawnClass,
+): Array<SpawnTypeDef> {
   return director.types.filter(
     (entry) =>
+      entry.spawnClass === spawnClass &&
       typeUnlocked(entry, state.timeMs) &&
       underAliveCap(state, entry) &&
       ENEMIES[entry.enemyId] !== undefined,
   );
 }
 
-function typeById(director: SpawnDirectorDef, enemyId: string): SpawnTypeDef | undefined {
-  return director.types.find((entry) => entry.enemyId === enemyId);
+function affordableTypes(entries: Array<SpawnTypeDef>, budget: number): Array<SpawnTypeDef> {
+  return entries.filter((entry) => budget >= entry.budgetCost);
 }
 
 function pickWeightedType(state: GameState, entries: Array<SpawnTypeDef>): SpawnTypeDef | null {
@@ -143,18 +168,29 @@ function spawnAroundPlayer(
   );
 }
 
-function buyBackgroundEnemies(state: GameState, director: SpawnDirectorDef): void {
+function placePickedEnemy(state: GameState, director: SpawnDirectorDef, enemyId: string): void {
+  const angle = state.rng.range(0, Math.PI * 2);
+  const dist = state.rng.range(director.spawnDistanceMin, director.spawnDistanceMax);
+  spawnAroundPlayer(state, enemyId, angle, dist);
+}
+
+function buyMassEnemies(state: GameState, director: SpawnDirectorDef): void {
   let purchases = 0;
   while (purchases < director.maxPurchasesPerTick && state.enemies.length < MAX_ENEMIES) {
     if (state.pendingSpawnId) {
       const pending = typeById(director, state.pendingSpawnId);
-      if (!pending || !typeUnlocked(pending, state.timeMs) || !underAliveCap(state, pending)) {
+      if (
+        !pending ||
+        pending.spawnClass !== "mass" ||
+        !typeUnlocked(pending, state.timeMs) ||
+        !underAliveCap(state, pending)
+      ) {
         state.pendingSpawnId = null;
       }
     }
 
     if (!state.pendingSpawnId) {
-      const picked = pickWeightedType(state, eligibleTypes(state, director));
+      const picked = pickWeightedType(state, eligibleTypes(state, director, "mass"));
       if (!picked) {
         return;
       }
@@ -166,13 +202,32 @@ function buyBackgroundEnemies(state: GameState, director: SpawnDirectorDef): voi
       return;
     }
 
-    const angle = state.rng.range(0, Math.PI * 2);
-    const dist = state.rng.range(director.spawnDistanceMin, director.spawnDistanceMax);
-    spawnAroundPlayer(state, pending.enemyId, angle, dist);
+    placePickedEnemy(state, director, pending.enemyId);
     state.spawnBudget -= pending.budgetCost;
     state.pendingSpawnId = null;
     purchases += 1;
   }
+}
+
+function buySpecialists(state: GameState, director: SpawnDirectorDef): void {
+  let purchases = 0;
+  while (purchases < director.maxPurchasesPerTick && state.enemies.length < MAX_ENEMIES) {
+    const picked = pickWeightedType(
+      state,
+      affordableTypes(eligibleTypes(state, director, "specialist"), state.specialistBudget),
+    );
+    if (!picked) {
+      return;
+    }
+    placePickedEnemy(state, director, picked.enemyId);
+    state.specialistBudget -= picked.budgetCost;
+    purchases += 1;
+  }
+}
+
+function buyBackgroundEnemies(state: GameState, director: SpawnDirectorDef): void {
+  buyMassEnemies(state, director);
+  buySpecialists(state, director);
 }
 
 function pickFormation(state: GameState, director: SpawnDirectorDef): FormationDef | null {
@@ -243,6 +298,10 @@ export function tickSpawnDirector(
   state.spawnBudget = Math.min(
     director.maxBankedBudget,
     state.spawnBudget + budgetPerSecond(state.timeMs, director) * dt,
+  );
+  state.specialistBudget = Math.min(
+    director.maxBankedSpecialistBudget,
+    state.specialistBudget + specialistBudgetPerSecond(state.timeMs, director) * dt,
   );
   buyBackgroundEnemies(state, director);
   maybeSpawnFormation(state, director);

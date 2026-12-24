@@ -35,7 +35,7 @@ Une run dure **20 minutes maximum**. Tout ce qui est looté en run (**Crédits**
 
 Le directeur de spawn combine trois couches, configurables dans `src/data/` :
 
-- **Flux de fond par budget** : le budget s’accumule chaque seconde et augmente avec le temps de run. Chaque type débloqué a un **coût budget** (Chasseur `1`, Tireur `3`, Sniper `8`).
+- **Flux de fond par budget** : le budget de **masse** s’accumule chaque seconde et augmente avec le temps de run. Chaque type de masse a un **coût budget** (Chasseur `1`, Tireur `3`). Les spécialistes rares ont un budget séparé et un coût lourd (Sniper `8`), pour ne jamais bloquer le flux de masse.
 - **Arrivée rapide des types** : le Tireur entre dès ~30–40 s pour que le mix Chasseur + Tireur soit lisible tout de suite. Le Sniper entre vers ~1 min.
 - **Formations ponctuelles** : essaim, encerclement, escouade, à intervalles réguliers, pour casser la monotonie du flux.
 

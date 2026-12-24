@@ -84,11 +84,14 @@ export interface EnemyDef {
   laser?: EnemyLaserDef;
 }
 
+export type SpawnClass = "mass" | "specialist";
+
 export interface SpawnTypeDef {
   enemyId: string;
   budgetCost: number;
   unlockTimeMs: number;
   spawnWeight: number;
+  spawnClass: SpawnClass;
   maxAlive?: number;
 }
 
@@ -108,6 +111,10 @@ export interface SpawnDirectorDef {
   budgetRampMs: number;
   maxBankedBudget: number;
   startingBudget: number;
+  specialistBudgetPerSecondStart: number;
+  specialistBudgetPerSecondEnd: number;
+  maxBankedSpecialistBudget: number;
+  startingSpecialistBudget: number;
   spawnDistanceMin: number;
   spawnDistanceMax: number;
   formationFirstMs: number;

@@ -10,6 +10,7 @@ export {
   budgetPerSecond,
   countAlive,
   spawnFormation,
+  specialistBudgetPerSecond,
   tickSpawnDirector,
 } from "./spawn";
 export type {

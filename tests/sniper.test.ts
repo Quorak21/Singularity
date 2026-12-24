@@ -237,6 +237,10 @@ describe("Sniper", () => {
     }
     expect(sniper.xp).toBeGreaterThan(shooter.xp);
     expect(sniper.xp).toBe(4);
+    expect(sniper.laser?.fireCooldownMs).toBeGreaterThanOrEqual(2000);
+    expect(sniper.laser?.fireCooldownMs).toBeLessThanOrEqual(2200);
+    expect(sniper.laser?.telegraphMs).toBe(1000);
+    expect(sniper.laser?.lockMs).toBe(330);
     expect(sniper.canBeElite).toBe(false);
     expect(shooter.canBeElite).toBe(true);
     expect(ENEMIES.scrapDrone?.canBeElite).toBe(true);

@@ -30,6 +30,7 @@ export type {
   RarityDef,
   RarityId,
   RarityUpgradeOption,
+  SpawnClass,
   SpawnDirectorDef,
   SpawnTypeDef,
   UpgradeEffect,

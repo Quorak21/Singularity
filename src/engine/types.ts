@@ -178,6 +178,7 @@ export interface GameState {
   chains: Array<ChainBolt>;
   lasers: Array<LaserBeam>;
   spawnBudget: number;
+  specialistBudget: number;
   pendingSpawnId: string | null;
   nextFormationMs: number;
   formationCount: number;

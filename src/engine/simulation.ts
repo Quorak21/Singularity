@@ -146,6 +146,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     chains: [],
     lasers: [],
     spawnBudget: SPAWN_DIRECTOR.startingBudget,
+    specialistBudget: SPAWN_DIRECTOR.startingSpecialistBudget,
     pendingSpawnId: null,
     nextFormationMs: SPAWN_DIRECTOR.formationFirstMs,
     formationCount: 0,
