@@ -1,4 +1,4 @@
-import type { UpgradeDef, WeaponKind } from "../data/types";
+import type { LevelUpChoice, WeaponKind } from "../data/types";
 import type { Rng } from "./rng";
 
 export type RunStatus = "playing" | "levelup" | "gameover";
@@ -48,10 +48,12 @@ export interface WeaponRuntime {
   burstIntervalMs: number;
   burstRemaining: number;
   burstDelayMs: number;
+  pierce: number;
   bounceCount: number;
   bounceRange: number;
   chainLifeMs: number;
   color: number;
+  level: number;
 }
 
 export interface EnemyState {
@@ -78,6 +80,8 @@ export interface ProjectileState {
   radius: number;
   lifeMs: number;
   color: number;
+  pierceRemaining: number;
+  hitIds: Array<number>;
 }
 
 export interface GemState {
@@ -127,8 +131,8 @@ export interface GameState {
   xp: number;
   xpToNext: number;
   pendingLevelUps: number;
-  pendingUpgrades: Array<UpgradeDef>;
-  upgradeStacks: Record<string, number>;
+  pendingUpgrades: Array<LevelUpChoice>;
+  upgradeSeq: number;
   player: PlayerState;
   weapons: Array<WeaponRuntime>;
   enemies: Array<EnemyState>;

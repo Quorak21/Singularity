@@ -33,7 +33,7 @@ Vocabulaire : uniquement les termes de Singularity. Les défis passent par des *
 
 - 2 armes data-driven, tir auto
 - Plafond de **2 armes** au départ
-- Level-up peut proposer la 2ᵉ arme si le slot est libre
+- Level-up : nouvelle arme si slot libre, sinon upgrades spécifiques à l’arme, avec raretés
 
 ### PR #5 — 3ᵉ famille d’arme + sélection avant run
 

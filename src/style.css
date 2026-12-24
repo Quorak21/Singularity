@@ -9,6 +9,11 @@ html {
   --xp: #5dffb0;
   --text: #e8fbff;
   --muted: #8aa4ad;
+  --rarity-common: #f2f4f6;
+  --rarity-uncommon: #5dff7a;
+  --rarity-rare: #4aa3ff;
+  --rarity-epic: #c56bff;
+  --rarity-legendary: #ffd24a;
   --font-ui: "Rajdhani", "Segoe UI", sans-serif;
   --font-mono: "Share Tech Mono", ui-monospace, monospace;
 }
@@ -217,19 +222,78 @@ button.primary:hover,
   text-align: left;
 }
 
+.upgrade-badge {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
 .upgrade-card strong {
   display: block;
   margin-bottom: 8px;
   color: var(--amber);
+  font-size: 16px;
+  line-height: 1.25;
 }
 
 .upgrade-card.weapon {
-  border-color: rgba(106, 240, 255, 0.85);
-  background: rgba(106, 240, 255, 0.1);
+  border-color: rgba(106, 240, 255, 0.95);
+  background: rgba(106, 240, 255, 0.12);
 }
 
+.upgrade-card.weapon .upgrade-badge,
 .upgrade-card.weapon strong {
   color: var(--cyan);
+}
+
+.upgrade-card.rarity-common {
+  border-color: var(--rarity-common);
+}
+
+.upgrade-card.rarity-uncommon {
+  border-color: var(--rarity-uncommon);
+}
+
+.upgrade-card.rarity-rare {
+  border-color: var(--rarity-rare);
+}
+
+.upgrade-card.rarity-epic {
+  border-color: var(--rarity-epic);
+}
+
+.upgrade-card.rarity-legendary {
+  border-color: var(--rarity-legendary);
+}
+
+.upgrade-card.rarity-common .upgrade-badge,
+.upgrade-card.rarity-common strong {
+  color: var(--rarity-common);
+}
+
+.upgrade-card.rarity-uncommon .upgrade-badge,
+.upgrade-card.rarity-uncommon strong {
+  color: var(--rarity-uncommon);
+}
+
+.upgrade-card.rarity-rare .upgrade-badge,
+.upgrade-card.rarity-rare strong {
+  color: var(--rarity-rare);
+}
+
+.upgrade-card.rarity-epic .upgrade-badge,
+.upgrade-card.rarity-epic strong {
+  color: var(--rarity-epic);
+}
+
+.upgrade-card.rarity-legendary .upgrade-badge,
+.upgrade-card.rarity-legendary strong {
+  color: var(--rarity-legendary);
 }
 
 .upgrade-card span {

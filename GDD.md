@@ -48,7 +48,7 @@ Slice 0 actuelle : la run se termine encore à la mort du châssis. Le timer 10:
 1. Entrer dans une arène. Le châssis se déplace ; l’arme auto-fire sur l’ennemi le plus proche.
 2. Des vagues de machines spawnent et poursuivent le joueur.
 3. Les ennemis tués droppent des **gemmes d’XP** et, rarement, une **Nanoréparation** au sol.
-4. Au level-up, le jeu se met en pause et propose 3 upgrades de run.
+4. Au level-up, le jeu se met en pause et propose 3 choix liés aux armes équipées (ou une nouvelle arme si un slot est libre).
 5. La run se termine à la mort du châssis (Game Over).
 6. Les stats de run alimentent la sauvegarde persistante.
 
@@ -67,6 +67,12 @@ Trois familles, distinctes :
 Blanc, Vert, Bleu, Violet, Jaune. Coût de déblocage et prérequis **croissants**.
 
 Environ **10 Objets Uniques** late-game : conditions absurdes, effets déjantés. **1 seul Unique max par run**.
+
+### Level-up en run
+
+Les 3 choix portent uniquement sur le build équipé : une **nouvelle arme** tant qu’un slot est libre, ou un upgrade d’une arme déjà possédée. Chaque arme a ses propres stats et son niveau de run. Les modules suivront le même modèle.
+
+Chaque upgrade d’arme tire une rareté **Commun (Blanc)**, **Inhabituel (Vert)**, **Rare (Bleu)**, **Épique (Violet)** ou **Légendaire (Jaune)**. Plus la rareté est haute, plus le bonus est fort et peut combiner deux stats de cette arme.
 
 ## Économie (2 monnaies + XP persistante)
 
@@ -230,7 +236,7 @@ Toutes les conditions de déblocage sont suivies **en arrière-plan en permanenc
 
 ### En run (Slice 0)
 
-Boucle de run : XP de run → level-up → choix parmi 3 upgrades temporaires (dégâts, cadence, vitesse, PV, collecte, multi-tir). Le soin vient de la **Nanoréparation au sol**.
+Boucle de run : XP de run → level-up → 3 choix d’armes (nouvelle arme ou upgrade spécifique, avec rareté). Le soin vient de la **Nanoréparation au sol**.
 
 ### Paliers de difficulté
 

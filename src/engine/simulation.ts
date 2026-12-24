@@ -17,15 +17,13 @@ import {
   NANOREPAIR_HEAL,
   NANOREPAIR_RADIUS,
   PLAYER_INVULN_MS,
-  UPGRADES,
-  UPGRADE_CHOICE_COUNT,
-  WEAPON_EQUIP_OFFERS,
   WEAPONS,
   xpRequiredForLevel,
 } from "../data";
-import type { UpgradeDef, WeaponDef } from "../data/types";
+import type { WeaponDef } from "../data/types";
 import { circlesOverlap } from "./collision";
 import type { MoveInput } from "./input";
+import { applyLevelUpChoice, rollLevelUpChoices } from "./levelup";
 import { clamp, distSq, normalize } from "./math";
 import { createRng } from "./rng";
 import type { CreateGameOptions, EnemyState, GameState, WeaponRuntime } from "./types";
@@ -64,29 +62,28 @@ function addFx(
   });
 }
 
-function createWeaponRuntime(def: WeaponDef, stacks: Record<string, number>): WeaponRuntime {
-  const damageStacks = stacks["damage-up"] ?? 0;
-  const rateStacks = stacks["fire-rate"] ?? 0;
-  const multiStacks = stacks["multishot"] ?? 0;
+function createWeaponRuntime(def: WeaponDef): WeaponRuntime {
   return {
     id: def.id,
     name: def.name,
     kind: def.kind,
-    damage: def.damage * 1.2 ** damageStacks,
-    fireRate: def.fireRate * 1.15 ** rateStacks,
+    damage: def.damage,
+    fireRate: def.fireRate,
     cooldownMs: 0,
     projectileSpeed: def.projectileSpeed,
     projectileRadius: def.projectileRadius,
     projectileLifetime: def.projectileLifetime,
     range: def.range,
-    extraProjectiles: multiStacks,
+    extraProjectiles: 0,
     burstIntervalMs: def.burstIntervalMs,
     burstRemaining: 0,
     burstDelayMs: 0,
+    pierce: def.pierce,
     bounceCount: def.bounceCount,
     bounceRange: def.bounceRange,
     chainLifeMs: def.chainLifeMs,
     color: def.color,
+    level: 1,
   };
 }
 
@@ -104,7 +101,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     xpToNext: xpRequiredForLevel(1),
     pendingLevelUps: 0,
     pendingUpgrades: [],
-    upgradeStacks: {},
+    upgradeSeq: 0,
     player: {
       x: 0,
       y: 0,
@@ -127,7 +124,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
       dashCooldownMaxMs: DASH.cooldownMs,
       dashTrail: [],
     },
-    weapons: [createWeaponRuntime(weapon, {})],
+    weapons: [createWeaponRuntime(weapon)],
     enemies: [],
     projectiles: [],
     gems: [],
@@ -366,6 +363,8 @@ function firePulseShot(state: GameState, weapon: WeaponRuntime): boolean {
     radius: weapon.projectileRadius,
     lifeMs: weapon.projectileLifetime * 1000,
     color: weapon.color,
+    pierceRemaining: weapon.pierce,
+    hitIds: [],
   });
   return true;
 }
@@ -506,9 +505,9 @@ function updateProjectiles(state: GameState, dt: number): void {
       continue;
     }
 
-    let hit = false;
+    let consumed = false;
     for (const enemy of state.enemies) {
-      if (enemy.hp <= 0) {
+      if (enemy.hp <= 0 || projectile.hitIds.includes(enemy.id)) {
         continue;
       }
       if (
@@ -524,12 +523,17 @@ function updateProjectiles(state: GameState, dt: number): void {
         enemy.hp -= projectile.damage;
         enemy.hitFlashMs = HIT_FLASH_MS;
         addFx(state, projectile.x, projectile.y, "hit", 8, 120);
-        hit = true;
+        projectile.hitIds.push(enemy.id);
+        if (projectile.pierceRemaining > 0) {
+          projectile.pierceRemaining -= 1;
+        } else {
+          consumed = true;
+        }
         break;
       }
     }
 
-    if (!hit) {
+    if (!consumed) {
       remainingProjectiles.push(projectile);
     }
   }
@@ -666,69 +670,16 @@ function updateChains(state: GameState, dt: number): void {
   state.chains = remaining;
 }
 
-function equippedWeaponIds(state: GameState): Set<string> {
-  return new Set(state.weapons.map((weapon) => weapon.id));
-}
-
-function availableLevelUpChoices(state: GameState): Array<UpgradeDef> {
-  const choices = UPGRADES.filter((upgrade) => (state.upgradeStacks[upgrade.id] ?? 0) < upgrade.maxStacks);
-  if (state.weapons.length >= MAX_EQUIPPED_WEAPONS) {
-    return choices;
-  }
-
-  const equipped = equippedWeaponIds(state);
-  for (const offer of WEAPON_EQUIP_OFFERS) {
-    if (!equipped.has(offer.weaponId) && (state.upgradeStacks[offer.id] ?? 0) < offer.maxStacks) {
-      choices.push(offer);
-    }
-  }
-  return choices;
-}
-
-function rollUpgradeChoices(state: GameState): Array<UpgradeDef> {
-  const pool = availableLevelUpChoices(state);
-  const choices: Array<UpgradeDef> = [];
-  const bag = [...pool];
-
-  while (choices.length < UPGRADE_CHOICE_COUNT && bag.length > 0) {
-    const index = Math.floor(state.rng.next() * bag.length);
-    const picked = bag.splice(index, 1)[0];
-    if (picked) {
-      choices.push(picked);
-    }
-  }
-
-  return choices;
-}
-
 function openLevelUpIfNeeded(state: GameState): void {
   if (state.status !== "playing" || state.pendingLevelUps <= 0) {
     return;
   }
-  state.pendingUpgrades = rollUpgradeChoices(state);
+  state.pendingUpgrades = rollLevelUpChoices(state);
   if (state.pendingUpgrades.length === 0) {
     state.pendingLevelUps = 0;
     return;
   }
   state.status = "levelup";
-}
-
-function applyWeaponUpgrade(state: GameState, upgradeId: string): void {
-  for (const weapon of state.weapons) {
-    switch (upgradeId) {
-      case "damage-up":
-        weapon.damage *= 1.2;
-        break;
-      case "fire-rate":
-        weapon.fireRate *= 1.15;
-        break;
-      case "multishot":
-        weapon.extraProjectiles += 1;
-        break;
-      default:
-        break;
-    }
-  }
 }
 
 function tryEquipWeapon(state: GameState, weaponId: string): boolean {
@@ -742,7 +693,7 @@ function tryEquipWeapon(state: GameState, weaponId: string): boolean {
   if (!def) {
     return false;
   }
-  state.weapons.push(createWeaponRuntime(def, state.upgradeStacks));
+  state.weapons.push(createWeaponRuntime(def));
   return true;
 }
 
@@ -756,31 +707,11 @@ export function applyUpgrade(state: GameState, upgradeId: string): boolean {
   }
 
   if (offered.kind === "weapon") {
-    if (!tryEquipWeapon(state, offered.weaponId)) {
+    if (!tryEquipWeapon(state, offered.pieceId)) {
       return false;
     }
-  }
-
-  state.upgradeStacks[upgradeId] = (state.upgradeStacks[upgradeId] ?? 0) + 1;
-
-  switch (upgradeId) {
-    case "damage-up":
-    case "fire-rate":
-    case "multishot":
-      applyWeaponUpgrade(state, upgradeId);
-      break;
-    case "move-speed":
-      state.player.moveSpeed *= 1.12;
-      break;
-    case "max-hp":
-      state.player.maxHp += 20;
-      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 20);
-      break;
-    case "pickup":
-      state.player.pickupRadius *= 1.25;
-      break;
-    default:
-      break;
+  } else if (!applyLevelUpChoice(state, offered)) {
+    return false;
   }
 
   state.pendingLevelUps = Math.max(0, state.pendingLevelUps - 1);

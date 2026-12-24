@@ -1,0 +1,183 @@
+import { describe, expect, it } from "vitest";
+import type { LevelUpChoice } from "../src/data/types";
+import { FIXED_DT } from "../src/engine/loop";
+import { applyUpgrade, createGame, stepGame } from "../src/engine/simulation";
+import type { GameState } from "../src/engine/types";
+
+function idle() {
+  return { x: 0, y: 0 };
+}
+
+function openLevelUp(game: GameState): void {
+  game.gems.push({ id: 99, x: 0, y: 0, value: 10, radius: 6 });
+  stepGame(game, idle(), FIXED_DT);
+}
+
+function pulseOf(game: GameState) {
+  const weapon = game.weapons.find((entry) => entry.id === "pulse");
+  expect(weapon).toBeDefined();
+  if (!weapon) {
+    throw new Error("Impulsion manquante");
+  }
+  return weapon;
+}
+
+function teslaOf(game: GameState) {
+  const weapon = game.weapons.find((entry) => entry.id === "teslaArc");
+  expect(weapon).toBeDefined();
+  if (!weapon) {
+    throw new Error("Arc Tesla manquant");
+  }
+  return weapon;
+}
+
+describe("tirage de level-up", () => {
+  it("ne propose aucun upgrade générique et garantit la nouvelle arme si un slot est libre", () => {
+    for (let seed = 1; seed <= 24; seed += 1) {
+      const game = createGame({ seed, autoSpawn: false });
+      openLevelUp(game);
+
+      expect(game.status).toBe("levelup");
+      expect(game.pendingUpgrades).toHaveLength(3);
+      expect(game.pendingUpgrades.some((choice) => choice.kind === "weapon" && choice.pieceId === "teslaArc")).toBe(
+        true,
+      );
+      expect(
+        game.pendingUpgrades.every(
+          (choice) => choice.kind === "weapon" || (choice.kind === "weapon-upgrade" && choice.pieceId === "pulse"),
+        ),
+      ).toBe(true);
+      expect(game.pendingUpgrades.some((choice) => choice.id === "damage-up" || choice.id === "move-speed")).toBe(
+        false,
+      );
+    }
+  });
+
+  it("respecte le plafond de 2 armes et n'offre plus de nouvelle arme ensuite", () => {
+    const game = createGame({ seed: 10, autoSpawn: false });
+    openLevelUp(game);
+    const tesla = game.pendingUpgrades.find((choice) => choice.kind === "weapon");
+    expect(tesla).toBeDefined();
+    if (!tesla) {
+      return;
+    }
+    expect(applyUpgrade(game, tesla.id)).toBe(true);
+    expect(game.weapons.map((weapon) => weapon.id)).toEqual(["pulse", "teslaArc"]);
+
+    game.pendingLevelUps = 1;
+    game.status = "playing";
+    openLevelUp(game);
+
+    expect(game.weapons).toHaveLength(2);
+    expect(game.pendingUpgrades).toHaveLength(3);
+    expect(game.pendingUpgrades.every((choice) => choice.kind === "weapon-upgrade")).toBe(true);
+    expect(game.pendingUpgrades.some((choice) => choice.kind === "weapon")).toBe(false);
+    expect(
+      game.pendingUpgrades.every((choice) => choice.pieceId === "pulse" || choice.pieceId === "teslaArc"),
+    ).toBe(true);
+  });
+});
+
+describe("upgrades d'arme ciblés", () => {
+  it("applique un upgrade d'Impulsion sans modifier Arc Tesla", () => {
+    const game = createGame({ seed: 14, autoSpawn: false });
+    game.status = "levelup";
+    game.pendingLevelUps = 1;
+    game.pendingUpgrades = [
+      {
+        id: "equip-teslaArc",
+        kind: "weapon",
+        name: "Arc Tesla",
+        description: "",
+        pieceKind: "weapon",
+        pieceId: "teslaArc",
+        rarity: "none",
+        fromLevel: 0,
+        toLevel: 1,
+        effects: [],
+      },
+    ];
+    expect(applyUpgrade(game, "equip-teslaArc")).toBe(true);
+
+    const pulseBefore = { ...pulseOf(game) };
+    const teslaBefore = { ...teslaOf(game) };
+    const choice: LevelUpChoice = {
+      id: "upgrade-pulse-test",
+      kind: "weapon-upgrade",
+      name: "Impulsion",
+      description: "+12 % dégâts · +1 pénétration",
+      pieceKind: "weapon",
+      pieceId: "pulse",
+      rarity: "rare",
+      fromLevel: 1,
+      toLevel: 2,
+      effects: [
+        { stat: "damage", amount: 0.12, mode: "percent" },
+        { stat: "pierce", amount: 1, mode: "flat" },
+      ],
+    };
+
+    game.status = "levelup";
+    game.pendingLevelUps = 1;
+    game.pendingUpgrades = [choice];
+    expect(applyUpgrade(game, choice.id)).toBe(true);
+
+    expect(pulseOf(game).damage).toBeCloseTo(pulseBefore.damage * 1.12);
+    expect(pulseOf(game).pierce).toBe(pulseBefore.pierce + 1);
+    expect(pulseOf(game).level).toBe(2);
+    expect(teslaOf(game).damage).toBe(teslaBefore.damage);
+    expect(teslaOf(game).pierce).toBe(teslaBefore.pierce);
+    expect(teslaOf(game).level).toBe(1);
+  });
+
+  it("applique un upgrade d'Arc Tesla sans modifier Impulsion", () => {
+    const game = createGame({ seed: 15, autoSpawn: false });
+    game.status = "levelup";
+    game.pendingLevelUps = 1;
+    game.pendingUpgrades = [
+      {
+        id: "equip-teslaArc",
+        kind: "weapon",
+        name: "Arc Tesla",
+        description: "",
+        pieceKind: "weapon",
+        pieceId: "teslaArc",
+        rarity: "none",
+        fromLevel: 0,
+        toLevel: 1,
+        effects: [],
+      },
+    ];
+    expect(applyUpgrade(game, "equip-teslaArc")).toBe(true);
+
+    const pulseBefore = { ...pulseOf(game) };
+    const teslaBefore = { ...teslaOf(game) };
+    const choice: LevelUpChoice = {
+      id: "upgrade-tesla-test",
+      kind: "weapon-upgrade",
+      name: "Arc Tesla",
+      description: "+1 rebond · +10 % portée de rebond",
+      pieceKind: "weapon",
+      pieceId: "teslaArc",
+      rarity: "epic",
+      fromLevel: 1,
+      toLevel: 2,
+      effects: [
+        { stat: "bounceCount", amount: 1, mode: "flat" },
+        { stat: "bounceRange", amount: 0.1, mode: "percent" },
+      ],
+    };
+
+    game.status = "levelup";
+    game.pendingLevelUps = 1;
+    game.pendingUpgrades = [choice];
+    expect(applyUpgrade(game, choice.id)).toBe(true);
+
+    expect(teslaOf(game).bounceCount).toBe(teslaBefore.bounceCount + 1);
+    expect(teslaOf(game).bounceRange).toBeCloseTo(teslaBefore.bounceRange * 1.1);
+    expect(teslaOf(game).level).toBe(2);
+    expect(pulseOf(game).damage).toBe(pulseBefore.damage);
+    expect(pulseOf(game).bounceCount).toBe(pulseBefore.bounceCount);
+    expect(pulseOf(game).level).toBe(1);
+  });
+});

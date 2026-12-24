@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MAX_EQUIPPED_WEAPONS, UPGRADES, WEAPON_EQUIP_OFFERS, WEAPONS } from "../src/data";
+import { MAX_EQUIPPED_WEAPONS, WEAPONS } from "../src/data";
+import type { LevelUpChoice } from "../src/data/types";
 import { FIXED_DT } from "../src/engine/loop";
 import { applyUpgrade, createGame, spawnEnemy, stepGame } from "../src/engine/simulation";
 import type { GameState } from "../src/engine/types";
@@ -26,24 +27,26 @@ function teslaOf(game: GameState) {
   return weapon;
 }
 
-function maxStatUpgrades(game: GameState): void {
-  for (const upgrade of UPGRADES) {
-    game.upgradeStacks[upgrade.id] = upgrade.maxStacks;
-  }
-}
-
-function offerAndApply(game: GameState, upgradeId: string): boolean {
-  const offer =
-    UPGRADES.find((upgrade) => upgrade.id === upgradeId) ??
-    WEAPON_EQUIP_OFFERS.find((upgrade) => upgrade.id === upgradeId);
-  expect(offer).toBeDefined();
-  if (!offer) {
-    return false;
-  }
+function offerAndApply(game: GameState, choice: LevelUpChoice): boolean {
   game.status = "levelup";
   game.pendingLevelUps = Math.max(1, game.pendingLevelUps);
-  game.pendingUpgrades = [offer];
-  return applyUpgrade(game, upgradeId);
+  game.pendingUpgrades = [choice];
+  return applyUpgrade(game, choice.id);
+}
+
+function teslaOffer(): LevelUpChoice {
+  return {
+    id: "equip-teslaArc",
+    kind: "weapon",
+    name: "Arc Tesla",
+    description: "Éclair instantané qui rebondit de proche en proche.",
+    pieceKind: "weapon",
+    pieceId: "teslaArc",
+    rarity: "none",
+    fromLevel: 0,
+    toLevel: 1,
+    effects: [],
+  };
 }
 
 describe("Impulsion recalibrée", () => {
@@ -115,6 +118,37 @@ describe("Impulsion recalibrée", () => {
     expect(burstShot?.vy ?? 0).toBeGreaterThan(0);
     expect(Math.abs(burstShot?.vx ?? 0)).toBeLessThan(40);
   });
+
+  it("pénètre un ennemi puis continue sans le retoucher", () => {
+    const game = createGame({ seed: 12, autoSpawn: false });
+    const pulse = pulseOf(game);
+    pulse.pierce = 1;
+    pulse.damage = 10;
+
+    const first = spawnEnemy(game, "scrapDrone", 70, 0);
+    const second = spawnEnemy(game, "scrapDrone", 108, 0);
+    first.hp = 80;
+    first.maxHp = 80;
+    second.hp = 80;
+    second.maxHp = 80;
+    first.moveSpeed = 0;
+    second.moveSpeed = 0;
+
+    let guard = 0;
+    while ((first.hp === 80 || second.hp === 80) && guard < 40) {
+      stepGame(game, idle(), FIXED_DT);
+      guard += 1;
+    }
+
+    expect(first.hp).toBe(70);
+    expect(second.hp).toBe(70);
+
+    const firstHpAfterPierce = first.hp;
+    for (let i = 0; i < 8; i += 1) {
+      stepGame(game, idle(), FIXED_DT);
+    }
+    expect(first.hp).toBe(firstHpAfterPierce);
+  });
 });
 
 describe("Arc Tesla", () => {
@@ -161,9 +195,9 @@ describe("Arc Tesla", () => {
     expect(isolated.hp).toBe(isolated.maxHp);
   });
 
-  it("ajoute un rebond par stack de Salve", () => {
+  it("ajoute un rebond quand bounceCount augmente", () => {
     const game = createGame({ seed: 8, autoSpawn: false, weaponId: "teslaArc" });
-    teslaOf(game).extraProjectiles = 1;
+    teslaOf(game).bounceCount = 3;
 
     const enemies = [
       spawnEnemy(game, "scrapDrone", 70, 0),
@@ -189,47 +223,11 @@ describe("plafond de 2 armes", () => {
     expect(MAX_EQUIPPED_WEAPONS).toBe(2);
   });
 
-  it("propose Arc Tesla au level-up seulement si un slot est libre", () => {
-    const open = createGame({ seed: 10, autoSpawn: false });
-    maxStatUpgrades(open);
-    open.gems.push({ id: 99, x: 0, y: 0, value: 10, radius: 6 });
-    stepGame(open, idle(), FIXED_DT);
-
-    expect(open.status).toBe("levelup");
-    expect(open.pendingUpgrades).toHaveLength(1);
-    expect(open.pendingUpgrades[0]?.id).toBe("equip-teslaArc");
-    expect(open.pendingUpgrades[0]?.kind).toBe("weapon");
-
-    expect(applyUpgrade(open, "equip-teslaArc")).toBe(true);
-    expect(open.weapons.map((weapon) => weapon.id)).toEqual(["pulse", "teslaArc"]);
-
-    maxStatUpgrades(open);
-    open.pendingLevelUps = 1;
-    open.status = "playing";
-    open.gems.push({ id: 100, x: 0, y: 0, value: 10, radius: 6 });
-    stepGame(open, idle(), FIXED_DT);
-
-    expect(open.weapons).toHaveLength(2);
-    expect(open.status).toBe("playing");
-    expect(open.pendingUpgrades.some((upgrade) => upgrade.kind === "weapon")).toBe(false);
-  });
-
-  it("refuse d'équiper une 3ᵉ arme et applique les upgrades aux deux slots", () => {
+  it("refuse d'équiper une 3ᵉ arme", () => {
     const game = createGame({ seed: 11, autoSpawn: false });
-    expect(offerAndApply(game, "equip-teslaArc")).toBe(true);
+    expect(offerAndApply(game, teslaOffer())).toBe(true);
     expect(game.weapons).toHaveLength(2);
-
-    expect(offerAndApply(game, "equip-teslaArc")).toBe(false);
+    expect(offerAndApply(game, teslaOffer())).toBe(false);
     expect(game.weapons).toHaveLength(2);
-
-    const pulseDamage = pulseOf(game).damage;
-    const teslaDamage = teslaOf(game).damage;
-    expect(offerAndApply(game, "damage-up")).toBe(true);
-    expect(pulseOf(game).damage).toBeCloseTo(pulseDamage * 1.2);
-    expect(teslaOf(game).damage).toBeCloseTo(teslaDamage * 1.2);
-
-    expect(offerAndApply(game, "multishot")).toBe(true);
-    expect(pulseOf(game).extraProjectiles).toBe(1);
-    expect(teslaOf(game).extraProjectiles).toBe(1);
   });
 });

@@ -45,6 +45,7 @@ describe("simulation Slice 0", () => {
     expect(game.level).toBe(2);
     expect(game.status).toBe("levelup");
     expect(game.pendingUpgrades).toHaveLength(3);
+    expect(game.pendingUpgrades.some((choice) => choice.kind === "weapon")).toBe(true);
 
     const choice = game.pendingUpgrades[0];
     expect(choice).toBeDefined();

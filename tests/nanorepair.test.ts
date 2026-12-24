@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NANOREPAIR_DROP_CHANCE, NANOREPAIR_HEAL, NANOREPAIR_RADIUS, UPGRADES } from "../src/data";
+import { NANOREPAIR_DROP_CHANCE, NANOREPAIR_HEAL, NANOREPAIR_RADIUS } from "../src/data";
 import { FIXED_DT } from "../src/engine/loop";
 import { applyUpgrade, createGame, spawnEnemy, stepGame } from "../src/engine/simulation";
 
@@ -15,15 +15,13 @@ function killSpawnedEnemy(game: ReturnType<typeof createGame>): void {
 
 describe("Nanoréparation au sol", () => {
   it("n'apparaît pas dans le tirage des upgrades de level-up", () => {
-    expect(UPGRADES.some((upgrade) => upgrade.id === "repair")).toBe(false);
-    expect(UPGRADES.some((upgrade) => upgrade.name.toLowerCase().includes("nanor"))).toBe(false);
-
     const game = createGame({ seed: 11, autoSpawn: false });
     game.gems.push({ id: 99, x: 0, y: 0, value: 10, radius: 6 });
     stepGame(game, idle(), FIXED_DT);
 
     expect(game.status).toBe("levelup");
     expect(game.pendingUpgrades.some((upgrade) => upgrade.id === "repair")).toBe(false);
+    expect(game.pendingUpgrades.some((upgrade) => upgrade.name.toLowerCase().includes("nanor"))).toBe(false);
     expect(applyUpgrade(game, "repair")).toBe(false);
   });
 
