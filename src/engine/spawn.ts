@@ -4,6 +4,10 @@ import { clamp } from "./math";
 import { isRelayEnemy } from "./support";
 import type { EnemyState, GameState } from "./types";
 
+const SPAWN_CLEARANCE = 72;
+const SPAWN_ATTEMPTS = 28;
+const SPAWN_SWEEP = 24;
+
 function requireEnemy(defId: string) {
   const def = ENEMIES[defId];
   if (!def) {
@@ -157,20 +161,6 @@ function pickWeightedType(state: GameState, entries: Array<SpawnTypeDef>): Spawn
   return entries.at(-1) ?? null;
 }
 
-function spawnAroundPlayer(
-  state: GameState,
-  enemyId: string,
-  angle: number,
-  distance: number,
-): EnemyState {
-  return spawnEnemy(
-    state,
-    enemyId,
-    state.player.x + Math.cos(angle) * distance,
-    state.player.y + Math.sin(angle) * distance,
-  );
-}
-
 function arenaLimit(radius: number): { maxX: number; maxY: number } {
   return {
     maxX: Math.max(0, ARENA.halfWidth - radius),
@@ -181,6 +171,85 @@ function arenaLimit(radius: number): { maxX: number; maxY: number } {
 function insideArena(x: number, y: number, radius: number): boolean {
   const limit = arenaLimit(radius);
   return x >= -limit.maxX && x <= limit.maxX && y >= -limit.maxY && y <= limit.maxY;
+}
+
+function minPlayerGap(state: GameState, enemyRadius: number): number {
+  return state.player.radius + enemyRadius + SPAWN_CLEARANCE;
+}
+
+function farEnoughFromPlayer(state: GameState, x: number, y: number, enemyRadius: number): boolean {
+  const gap = minPlayerGap(state, enemyRadius);
+  const dx = x - state.player.x;
+  const dy = y - state.player.y;
+  return dx * dx + dy * dy >= gap * gap;
+}
+
+function isSafeSpawn(state: GameState, x: number, y: number, radius: number): boolean {
+  return insideArena(x, y, radius) && farEnoughFromPlayer(state, x, y, radius);
+}
+
+function farthestSafePoint(state: GameState, radius: number): { x: number; y: number } {
+  const limit = arenaLimit(radius);
+  const candidates = [
+    { x: -limit.maxX, y: -limit.maxY },
+    { x: limit.maxX, y: -limit.maxY },
+    { x: -limit.maxX, y: limit.maxY },
+    { x: limit.maxX, y: limit.maxY },
+    { x: 0, y: 0 },
+    { x: -limit.maxX, y: 0 },
+    { x: limit.maxX, y: 0 },
+    { x: 0, y: -limit.maxY },
+    { x: 0, y: limit.maxY },
+  ];
+
+  let best = candidates[0] ?? { x: 0, y: 0 };
+  let bestD2 = -1;
+  let bestSafe = false;
+  for (const point of candidates) {
+    const dx = point.x - state.player.x;
+    const dy = point.y - state.player.y;
+    const d2 = dx * dx + dy * dy;
+    const safe = isSafeSpawn(state, point.x, point.y, radius);
+    if (safe && !bestSafe) {
+      best = point;
+      bestD2 = d2;
+      bestSafe = true;
+      continue;
+    }
+    if (safe === bestSafe && d2 > bestD2) {
+      best = point;
+      bestD2 = d2;
+    }
+  }
+  return best;
+}
+
+function pickSafePosition(
+  state: GameState,
+  radius: number,
+  minDist: number,
+  maxDist: number,
+): { x: number; y: number } {
+  for (let attempt = 0; attempt < SPAWN_ATTEMPTS; attempt += 1) {
+    const angle = state.rng.range(0, Math.PI * 2);
+    const dist = state.rng.range(minDist, maxDist);
+    const x = state.player.x + Math.cos(angle) * dist;
+    const y = state.player.y + Math.sin(angle) * dist;
+    if (isSafeSpawn(state, x, y, radius)) {
+      return { x, y };
+    }
+  }
+
+  for (let i = 0; i < SPAWN_SWEEP; i += 1) {
+    const angle = (i / SPAWN_SWEEP) * Math.PI * 2;
+    const x = state.player.x + Math.cos(angle) * minDist;
+    const y = state.player.y + Math.sin(angle) * minDist;
+    if (isSafeSpawn(state, x, y, radius)) {
+      return { x, y };
+    }
+  }
+
+  return farthestSafePoint(state, radius);
 }
 
 function tooCloseToRelay(state: GameState, x: number, y: number, minSeparation: number): boolean {
@@ -214,7 +283,7 @@ function placeRelay(state: GameState): EnemyState {
     const dist = state.rng.range(minDist, maxDist);
     const x = state.player.x + Math.cos(angle) * dist;
     const y = state.player.y + Math.sin(angle) * dist;
-    if (!insideArena(x, y, def.radius)) {
+    if (!isSafeSpawn(state, x, y, def.radius)) {
       continue;
     }
 
@@ -240,12 +309,26 @@ function placeRelay(state: GameState): EnemyState {
     }
   }
 
-  if (!insideArena(fallbackX, fallbackY, def.radius)) {
-    const limit = arenaLimit(def.radius);
-    fallbackX = clamp(fallbackX, -limit.maxX, limit.maxX);
-    fallbackY = clamp(fallbackY, -limit.maxY, limit.maxY);
+  if (!isSafeSpawn(state, fallbackX, fallbackY, def.radius)) {
+    const safe = pickSafePosition(state, def.radius, minDist, maxDist);
+    fallbackX = safe.x;
+    fallbackY = safe.y;
   }
   return spawnEnemy(state, RELAY_ENEMY_ID, fallbackX, fallbackY);
+}
+
+function placeEnemyAtSafeDistance(
+  state: GameState,
+  enemyId: string,
+  minDist: number,
+  maxDist: number,
+): EnemyState {
+  if (enemyId === RELAY_ENEMY_ID) {
+    return placeRelay(state);
+  }
+  const def = requireEnemy(enemyId);
+  const point = pickSafePosition(state, def.radius, minDist, maxDist);
+  return spawnEnemy(state, enemyId, point.x, point.y);
 }
 
 export function spawnEnemyNearPlayer(state: GameState, enemyId: string): EnemyState {
@@ -254,24 +337,12 @@ export function spawnEnemyNearPlayer(state: GameState, enemyId: string): EnemySt
   }
 
   const def = requireEnemy(enemyId);
-  const safeDist = Math.max(168, state.player.radius + def.radius + 72);
-  const angle = state.rng.range(0, Math.PI * 2);
-  return spawnEnemy(
-    state,
-    enemyId,
-    state.player.x + Math.cos(angle) * safeDist,
-    state.player.y + Math.sin(angle) * safeDist,
-  );
+  const safeDist = Math.max(168, minPlayerGap(state, def.radius));
+  return placeEnemyAtSafeDistance(state, enemyId, safeDist, safeDist + 24);
 }
 
 function placePickedEnemy(state: GameState, director: SpawnDirectorDef, enemyId: string): void {
-  if (enemyId === RELAY_ENEMY_ID) {
-    placeRelay(state);
-    return;
-  }
-  const angle = state.rng.range(0, Math.PI * 2);
-  const dist = state.rng.range(director.spawnDistanceMin, director.spawnDistanceMax);
-  spawnAroundPlayer(state, enemyId, angle, dist);
+  placeEnemyAtSafeDistance(state, enemyId, director.spawnDistanceMin, director.spawnDistanceMax);
 }
 
 function buyMassEnemies(state: GameState, director: SpawnDirectorDef): void {
@@ -286,6 +357,7 @@ function buyMassEnemies(state: GameState, director: SpawnDirectorDef): void {
         !underAliveCap(state, pending)
       ) {
         state.pendingSpawnId = null;
+        state.massWaitSpawned = false;
       }
     }
 
@@ -295,16 +367,37 @@ function buyMassEnemies(state: GameState, director: SpawnDirectorDef): void {
         return;
       }
       state.pendingSpawnId = picked.enemyId;
+      state.massWaitSpawned = false;
     }
 
     const pending = typeById(director, state.pendingSpawnId);
-    if (!pending || state.spawnBudget < pending.budgetCost) {
+    if (!pending) {
       return;
     }
 
-    placePickedEnemy(state, director, pending.enemyId);
-    state.spawnBudget -= pending.budgetCost;
-    state.pendingSpawnId = null;
+    if (state.spawnBudget >= pending.budgetCost) {
+      placePickedEnemy(state, director, pending.enemyId);
+      state.spawnBudget -= pending.budgetCost;
+      state.pendingSpawnId = null;
+      state.massWaitSpawned = false;
+      purchases += 1;
+      continue;
+    }
+
+    if (state.massWaitSpawned) {
+      return;
+    }
+
+    const cheaper = affordableTypes(eligibleTypes(state, director, "mass"), state.spawnBudget).filter(
+      (entry) => entry.enemyId !== pending.enemyId && entry.budgetCost < pending.budgetCost,
+    );
+    const fallback = pickWeightedType(state, cheaper);
+    if (!fallback) {
+      return;
+    }
+    placePickedEnemy(state, director, fallback.enemyId);
+    state.spawnBudget -= fallback.budgetCost;
+    state.massWaitSpawned = true;
     purchases += 1;
   }
 }
@@ -346,15 +439,42 @@ function pickFormation(state: GameState, director: SpawnDirectorDef): FormationD
   return state.rng.pick(available);
 }
 
+function placeFormationMember(
+  state: GameState,
+  enemyId: string,
+  originX: number,
+  originY: number,
+  spread: number,
+): boolean {
+  const def = requireEnemy(enemyId);
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const offsetAngle = state.rng.range(0, Math.PI * 2);
+    const offset = state.rng.range(0, spread);
+    const x = originX + Math.cos(offsetAngle) * offset;
+    const y = originY + Math.sin(offsetAngle) * offset;
+    if (isSafeSpawn(state, x, y, def.radius)) {
+      spawnEnemy(state, enemyId, x, y);
+      return true;
+    }
+  }
+  if (isSafeSpawn(state, originX, originY, def.radius)) {
+    spawnEnemy(state, enemyId, originX, originY);
+    return true;
+  }
+  return false;
+}
+
 export function spawnFormation(
   state: GameState,
   formation: FormationDef,
   director: SpawnDirectorDef = SPAWN_DIRECTOR,
 ): number {
-  const sideAngle = state.rng.range(0, Math.PI * 2);
-  const dist = state.rng.range(director.spawnDistanceMin, director.spawnDistanceMax);
-  const originX = state.player.x + Math.cos(sideAngle) * dist;
-  const originY = state.player.y + Math.sin(sideAngle) * dist;
+  const origin = pickSafePosition(
+    state,
+    16,
+    director.spawnDistanceMin,
+    director.spawnDistanceMax,
+  );
   let spawned = 0;
 
   for (const member of formation.members) {
@@ -362,15 +482,9 @@ export function spawnFormation(
       if (!canPlaceEnemy(state, member.enemyId, director)) {
         return spawned;
       }
-      const offsetAngle = state.rng.range(0, Math.PI * 2);
-      const offset = state.rng.range(0, director.formationSpread);
-      spawnEnemy(
-        state,
-        member.enemyId,
-        originX + Math.cos(offsetAngle) * offset,
-        originY + Math.sin(offsetAngle) * offset,
-      );
-      spawned += 1;
+      if (placeFormationMember(state, member.enemyId, origin.x, origin.y, director.formationSpread)) {
+        spawned += 1;
+      }
     }
   }
 

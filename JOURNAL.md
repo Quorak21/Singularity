@@ -2,6 +2,18 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #10 — Review et stabilisation Slice 0
+
+- Review du code jouable après le roster de 5 archétypes
+- Correctifs : pénétration d’Impulsion, spawn mural, portée d’Impulsion, ciblage Relais, zones Brouilleur, flux de masse, pause, loot, perf
+- Review / stabilisation toutes les 10 PR ; `AGENTS.md` reste court
+
+## PR #9 — 3ᵉ spécialiste rare Brouilleur / Zone
+
+- Brouilleur : octogone vert lime, mi-distance, zones d'énergie temporaires au sol
+- Dégâts périodiques `8` PV / `500 ms` et ralentissement `-25 %` non cumulable
+- Budget lourd `8`, plafond `maxAlive: 15`, jamais en Élite, entrée vers `90 s`
+
 ## PR #8 — 2ᵉ spécialiste rare Relais / Support
 
 - Relais : pylône hexagonal doré fixe, aura `170 px` non cumulable

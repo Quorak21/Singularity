@@ -147,7 +147,11 @@ export function loadSave(storage: StorageLike = localStorage): SaveData {
 }
 
 export function writeSave(save: SaveData, storage: StorageLike = localStorage): void {
-  storage.setItem(SAVE_STORAGE_KEY, serializeSave(save));
+  try {
+    storage.setItem(SAVE_STORAGE_KEY, serializeSave(save));
+  } catch {
+    // Quota, mode privé, ou stockage indisponible : la run reste jouable.
+  }
 }
 
 export interface RunResult {

@@ -88,4 +88,13 @@ describe("outils dev", () => {
       }
     }
   });
+
+  it("garde un spawn manuel à distance du châssis près d'un mur", () => {
+    const game = createGame({ seed: 205, autoSpawn: false });
+    game.weapons = [];
+    game.player.x = 1400 - game.player.radius;
+    const spawned = spawnEnemyNearPlayer(game, "scrapDrone");
+    const dist = Math.hypot(spawned.x - game.player.x, spawned.y - game.player.y);
+    expect(dist).toBeGreaterThanOrEqual(game.player.radius + spawned.radius + 72);
+  });
 });

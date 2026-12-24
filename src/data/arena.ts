@@ -13,4 +13,4 @@ export const ARENA: ArenaDef = {
 export const MAX_ENEMIES = 220;
 export const PLAYER_INVULN_MS = 650;
 export const HIT_FLASH_MS = 90;
-export const CONTACT_SEPARATION = 0.55;
+export const CONTACT_SEPARATION = 0.85;

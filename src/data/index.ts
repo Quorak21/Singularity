@@ -2,7 +2,6 @@ export { ARENA, CONTACT_SEPARATION, HIT_FLASH_MS, MAX_ENEMIES, PLAYER_INVULN_MS 
 export { CHASSIS, DEFAULT_CHASSIS_ID } from "./chassis";
 export { DASH } from "./dash";
 export {
-  DEFAULT_ENEMY_ID,
   ENEMIES,
   JAMMER_ENEMY_ID,
   RELAY_ENEMY_ID,
@@ -16,6 +15,7 @@ export {
   NANOREPAIR_DROP_CHANCE,
   NANOREPAIR_DROP_COOLDOWN_MS,
   NANOREPAIR_HEAL,
+  NANOREPAIR_LIFE_MS,
   NANOREPAIR_RADIUS,
 } from "./loot";
 export { MODULE_RARITY_MULTIPLIERS, RARITIES, RARITY_ORDER } from "./rarities";
@@ -58,9 +58,13 @@ export {
 export {
   DEFAULT_WEAPON_ID,
   MAX_EQUIPPED_WEAPONS,
-  SECOND_WEAPON_ID,
-  THIRD_WEAPON_ID,
   WEAPON_SELECT_ORDER,
   WEAPONS,
 } from "./weapons";
-export { GEM_MAGNET_FACTOR, GEM_MAGNET_SPEED, GEM_RADIUS, xpRequiredForLevel } from "./xpTable";
+export {
+  GEM_LIFE_MS,
+  GEM_MAGNET_FACTOR,
+  GEM_MAGNET_SPEED,
+  GEM_RADIUS,
+  xpRequiredForLevel,
+} from "./xpTable";

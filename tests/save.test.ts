@@ -69,6 +69,18 @@ describe("sauvegarde JSON versionnée", () => {
     expect(migrated.stats.bestTimeMs).toBe(1200);
   });
 
+  it("n'interrompt pas la run si l'écriture locale échoue", () => {
+    const storage: StorageLike = {
+      getItem(): string | null {
+        return null;
+      },
+      setItem(): void {
+        throw new Error("quota");
+      },
+    };
+    expect(() => writeSave(createDefaultSave(), storage)).not.toThrow();
+  });
+
   it("cumule runs, kills et meilleur temps", () => {
     const first = applyRunResult(createDefaultSave(), { kills: 5, timeMs: 10_000 });
     const second = applyRunResult(first, { kills: 7, timeMs: 8000 });

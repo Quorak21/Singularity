@@ -105,4 +105,22 @@ describe("Nanoréparation au sol", () => {
     expect(game.player.hp).toBe(game.player.maxHp);
     expect(game.nanorepairs).toHaveLength(0);
   });
+
+  it("retire une Nanoréparation non ramassée après sa durée de vie", () => {
+    const game = createGame({ seed: 33, autoSpawn: false });
+    game.weapons = [];
+    game.nanorepairs.push({
+      id: 72,
+      x: 400,
+      y: 0,
+      heal: NANOREPAIR_HEAL,
+      radius: NANOREPAIR_RADIUS,
+      lifeMs: 40,
+    });
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.nanorepairs).toHaveLength(1);
+    stepGame(game, idle(), FIXED_DT);
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.nanorepairs).toHaveLength(0);
+  });
 });

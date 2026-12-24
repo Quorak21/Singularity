@@ -32,6 +32,14 @@ function survive(game: GameState): void {
   game.player.maxHp = 10_000;
 }
 
+function isolateHunterFromRelayTargeting(game: GameState, hunter: { x: number; y: number }): void {
+  const weapon = game.weapons[0];
+  if (!weapon) {
+    return;
+  }
+  weapon.range = Math.hypot(hunter.x - game.player.x, hunter.y - game.player.y) + 8;
+}
+
 function waitForHpDrop(
   game: GameState,
   enemyId: number,
@@ -149,6 +157,7 @@ describe("Relais / Support", () => {
       pin(pulseRelay, 210, 0);
     };
     pulsePin();
+    isolateHunterFromRelayTargeting(pulseGame, pulseHunter);
     refreshSupportAuras(pulseGame);
     expect(isSupportBuffed(pulseGame, pulseHunter)).toBe(true);
     const pulseDealt = waitForHpDrop(pulseGame, pulseHunter.id, 80, 90, pulsePin);
@@ -166,6 +175,7 @@ describe("Relais / Support", () => {
       pin(teslaRelay, 210, 0);
     };
     teslaPin();
+    isolateHunterFromRelayTargeting(teslaGame, teslaHunter);
     refreshSupportAuras(teslaGame);
     const teslaDealt = waitForHpDrop(teslaGame, teslaHunter.id, 80, 90, teslaPin);
     expect(teslaDealt).toBeCloseTo(11 * 0.75);
@@ -235,6 +245,7 @@ describe("Relais / Support", () => {
       pin(second, 200, -40);
     };
     pinAll();
+    isolateHunterFromRelayTargeting(game, hunter);
     refreshSupportAuras(game);
     expect(isSupportBuffed(game, hunter)).toBe(true);
     expect(Math.hypot(hunter.x - first.x, hunter.y - first.y)).toBeLessThanOrEqual(170);
@@ -347,6 +358,7 @@ describe("Relais / Support", () => {
     expect(isSupportBuffed(rangeGame, rangeHunter)).toBe(false);
     expect(rangeHunter.supportBuffed).toBe(false);
 
+    isolateHunterFromRelayTargeting(rangeGame, rangeHunter);
     const afterLeave = waitForHpDrop(rangeGame, rangeHunter.id, 80, 90, () => {
       pin(rangeHunter, 96, 0);
       pin(rangeRelay, 400, 0);
@@ -375,5 +387,40 @@ describe("Relais / Support", () => {
     stepGame(game, idle(), FIXED_DT);
     expect(game.kills).toBe(1);
     expect(game.gems[0]?.value).toBe(5);
+  });
+
+  it("cible le Relais en priorité même si un Chasseur est plus proche", () => {
+    const pulseGame = createGame({ seed: 116, autoSpawn: false, weaponId: "pulse" });
+    const pulseHunter = spawnEnemy(pulseGame, "scrapDrone", 80, 48);
+    const pulseRelay = spawnEnemy(pulseGame, "relay", 160, 0);
+    pulseHunter.moveSpeed = 0;
+    pulseRelay.hp = 200;
+    pulseRelay.maxHp = 200;
+    stepGame(pulseGame, idle(), FIXED_DT);
+    const shot = pulseGame.projectiles[0];
+    expect(shot).toBeDefined();
+    expect(shot?.vx ?? 0).toBeGreaterThan(0);
+    expect(Math.abs(shot?.vy ?? 0)).toBeLessThan(40);
+
+    let guard = 0;
+    while (pulseRelay.hp === 200 && guard < 90) {
+      pin(pulseHunter, 80, 48);
+      pin(pulseRelay, 160, 0);
+      stepGame(pulseGame, idle(), FIXED_DT);
+      guard += 1;
+    }
+    expect(pulseRelay.hp).toBeLessThan(200);
+    expect(pulseHunter.hp).toBe(pulseHunter.maxHp);
+
+    const teslaGame = createGame({ seed: 117, autoSpawn: false, weaponId: "teslaArc" });
+    const teslaHunter = spawnEnemy(teslaGame, "scrapDrone", -80, 0);
+    const teslaRelay = spawnEnemy(teslaGame, "relay", 160, 0);
+    teslaHunter.moveSpeed = 0;
+    teslaRelay.hp = 200;
+    teslaRelay.maxHp = 200;
+    stepGame(teslaGame, idle(), FIXED_DT);
+    expect(teslaRelay.hp).toBeLessThan(200);
+    expect(teslaHunter.hp).toBe(teslaHunter.maxHp);
+    expect(teslaGame.chains[0]?.points[1]?.x).toBeCloseTo(160);
   });
 });

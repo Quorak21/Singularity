@@ -288,11 +288,25 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       return;
     }
 
+    const pad = 80;
+    const viewLeft = camX - viewW / 2 - pad;
+    const viewRight = camX + viewW / 2 + pad;
+    const viewTop = camY - viewH / 2 - pad;
+    const viewBottom = camY + viewH / 2 + pad;
+    const inView = (x: number, y: number, radius: number): boolean =>
+      x + radius >= viewLeft && x - radius <= viewRight && y + radius >= viewTop && y - radius <= viewBottom;
+
     for (const zone of state.jammerZones) {
+      if (!inView(zone.x, zone.y, zone.radius)) {
+        continue;
+      }
       drawJammerZone(zonesGfx, zone);
     }
 
     for (const gem of state.gems) {
+      if (!inView(gem.x, gem.y, gem.radius)) {
+        continue;
+      }
       gemsGfx.poly([
         gem.x,
         gem.y - gem.radius,
@@ -319,6 +333,9 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
 
     const pulse = 0.82 + 0.18 * Math.sin(state.timeMs / 140);
     for (const pack of state.nanorepairs) {
+      if (!inView(pack.x, pack.y, pack.radius + 8)) {
+        continue;
+      }
       const size = pack.radius * pulse;
       nanorepairsGfx.poly([
         pack.x,
@@ -341,6 +358,9 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     }
 
     for (const shot of state.projectiles) {
+      if (!inView(shot.x, shot.y, shot.radius + 4)) {
+        continue;
+      }
       if (shot.owner === "enemy") {
         projectilesGfx.poly([
           shot.x,
@@ -369,7 +389,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
 
     for (const enemy of state.enemies) {
       const support = ENEMIES[enemy.defId]?.support;
-      if (!support || enemy.hp <= 0) {
+      if (!support || enemy.hp <= 0 || !inView(enemy.x, enemy.y, support.auraRadius)) {
         continue;
       }
       enemiesGfx.circle(enemy.x, enemy.y, support.auraRadius);
@@ -381,6 +401,11 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     }
 
     for (const enemy of state.enemies) {
+      const telegraphVisible =
+        enemy.telegraphMs > 0 && inView(enemy.aimX, enemy.aimY, 96);
+      if (!inView(enemy.x, enemy.y, enemy.radius + 24) && !telegraphVisible) {
+        continue;
+      }
       const def = ENEMIES[enemy.defId];
       const flash = enemy.hitFlashMs > 0;
       const color = flash ? 0xff_ff_ff : (def?.color ?? 0xff_4d_6d);
@@ -583,6 +608,9 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     }
 
     for (const burst of state.fx) {
+      if (!inView(burst.x, burst.y, burst.radius + 20)) {
+        continue;
+      }
       const t = 1 - burst.lifeMs / burst.maxLifeMs;
       const radius = burst.radius + t * 16;
       const color = burst.kind === "death" ? 0xff_4d_6d : burst.kind === "pickup" ? 0x5d_ff_b0 : 0xff_ff_ff;

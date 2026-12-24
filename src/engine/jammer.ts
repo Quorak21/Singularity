@@ -1,4 +1,4 @@
-import { ENEMIES, HIT_FLASH_MS, JAMMER_ENEMY_ID } from "../data";
+import { ENEMIES, HIT_FLASH_MS, JAMMER_ENEMY_ID, PLAYER_INVULN_MS } from "../data";
 import type { EnemyZoneDef } from "../data/types";
 import { distSq } from "./math";
 import type { GameState, JammerZone } from "./types";
@@ -13,31 +13,32 @@ function nextId(state: GameState): number {
   return id;
 }
 
-export function playerInActiveJammerZone(state: GameState): boolean {
+function playerOverlapsZone(state: GameState, zone: GameState["jammerZones"][number]): boolean {
   const player = state.player;
-  for (const zone of state.jammerZones) {
-    if (zone.phase !== "active") {
-      continue;
-    }
-    if (distSq(player.x, player.y, zone.x, zone.y) <= zone.radius * zone.radius) {
-      return true;
-    }
-  }
-  return false;
+  const reach = zone.radius + player.radius;
+  return distSq(player.x, player.y, zone.x, zone.y) <= reach * reach;
 }
 
 export function playerJammerSlowFactor(state: GameState): number {
   let factor = 1;
-  const player = state.player;
   for (const zone of state.jammerZones) {
     if (zone.phase !== "active") {
       continue;
     }
-    if (distSq(player.x, player.y, zone.x, zone.y) <= zone.radius * zone.radius) {
+    if (playerOverlapsZone(state, zone)) {
       factor = Math.min(factor, zone.slowFactor);
     }
   }
   return factor;
+}
+
+function overlappingActiveZone(state: GameState): GameState["jammerZones"][number] | undefined {
+  for (const zone of state.jammerZones) {
+    if (zone.phase === "active" && playerOverlapsZone(state, zone)) {
+      return zone;
+    }
+  }
+  return undefined;
 }
 
 export function dropJammerZone(
@@ -83,27 +84,33 @@ export function updateJammerZones(state: GameState, dt: number): void {
 }
 
 function zoneIgnoresDamage(state: GameState): boolean {
-  return state.invincible || state.player.dashing;
+  if (state.invincible || state.player.dashing) {
+    return true;
+  }
+  return state.player.invulnMs > 0 && !state.player.invulnFromZone;
 }
 
 export function applyJammerZoneDamage(state: GameState, dt: number): boolean {
-  if (!playerInActiveJammerZone(state)) {
-    state.jammerTickMs = 0;
+  const zone = overlappingActiveZone(state);
+  if (!zone) {
     return false;
   }
 
   const zoneDef = jammerZoneDef();
-  const interval = Math.max(1, zoneDef?.tickIntervalMs ?? 500);
-  const damage = zoneDef?.tickDamage ?? 8;
+  const interval = Math.max(1, zone.tickIntervalMs ?? zoneDef?.tickIntervalMs ?? 500);
+  const damage = zone.tickDamage ?? zoneDef?.tickDamage ?? 8;
   state.jammerTickMs += dt * 1000;
 
   let hit = false;
   while (state.jammerTickMs >= interval) {
-    state.jammerTickMs -= interval;
     if (zoneIgnoresDamage(state)) {
-      continue;
+      state.jammerTickMs = interval;
+      break;
     }
+    state.jammerTickMs -= interval;
     state.player.hp = Math.max(0, state.player.hp - damage);
+    state.player.invulnMs = PLAYER_INVULN_MS;
+    state.player.invulnFromZone = true;
     state.player.hitFlashMs = HIT_FLASH_MS + 40;
     hit = true;
     if (state.player.hp <= 0) {

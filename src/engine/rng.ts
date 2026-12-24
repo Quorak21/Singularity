@@ -1,7 +1,6 @@
 export interface Rng {
   next: () => number;
   range: (min: number, max: number) => number;
-  int: (min: number, max: number) => number;
   pick: <T>(items: ReadonlyArray<T>) => T;
 }
 
@@ -23,9 +22,6 @@ export function createRng(seed: number): Rng {
     next,
     range(min: number, max: number): number {
       return min + next() * (max - min);
-    },
-    int(min: number, max: number): number {
-      return Math.floor(min + next() * (max - min + 1));
     },
     pick<T>(items: ReadonlyArray<T>): T {
       if (items.length === 0) {

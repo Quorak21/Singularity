@@ -115,7 +115,6 @@ export const ENEMIES: Record<string, EnemyDef> = {
   },
 };
 
-export const DEFAULT_ENEMY_ID = "scrapDrone";
 export const SHOOTER_ENEMY_ID = "shooter";
 export const SNIPER_ENEMY_ID = "sniper";
 export const RELAY_ENEMY_ID = "relay";

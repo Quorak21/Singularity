@@ -133,6 +133,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     host.append(devPanel);
   }
 
+  let lastHudKey = "";
+
   return {
     showTitle(save: SaveData): void {
       setHidden(title, false);
@@ -148,24 +150,45 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       );
     },
     showRun(): void {
+      lastHudKey = "";
       setHidden(title, true);
       setHidden(hud, false);
       setHidden(levelUp, true);
       setHidden(gameOver, true);
     },
     updateHud(state: GameState): void {
-      hpValue.textContent = `${Math.ceil(state.player.hp)} / ${Math.ceil(state.player.maxHp)}`;
-      hpFill.style.width = `${clamp01(state.player.hp / state.player.maxHp) * 100}%`;
-      xpValue.textContent = `Niv. ${state.level}  ${state.xp} / ${state.xpToNext}`;
-      xpFill.style.width = `${clamp01(state.xp / state.xpToNext) * 100}%`;
-      timer.textContent = formatTime(state.timeMs);
-      kills.textContent = `Kills ${state.kills}`;
+      const hpText = `${Math.ceil(state.player.hp)} / ${Math.ceil(state.player.maxHp)}`;
+      const xpText = `Niv. ${state.level}  ${state.xp} / ${state.xpToNext}`;
+      const timerText = formatTime(state.timeMs);
+      const killsText = `Kills ${state.kills}`;
       const weaponNames = state.weapons.map((weapon) => `${weapon.name} Niv.${weapon.level}`).join(" · ");
-      weaponsValue.textContent = `${state.weapons.length}/${MAX_EQUIPPED_WEAPONS} · ${weaponNames}`;
-
+      const weaponsText = `${state.weapons.length}/${MAX_EQUIPPED_WEAPONS} · ${weaponNames}`;
       const dashMax = Math.max(1, state.player.dashCooldownMaxMs);
       const dashReady = !state.player.dashing && state.player.dashCooldownMs <= 0;
       const dashCharge = dashReady ? 1 : 1 - clamp01(state.player.dashCooldownMs / dashMax);
+      const hudKey = [
+        hpText,
+        xpText,
+        timerText,
+        killsText,
+        weaponsText,
+        dashCharge.toFixed(3),
+        dashReady ? "1" : "0",
+        state.player.dashing ? "1" : "0",
+        state.invincible ? "1" : "0",
+      ].join("|");
+      if (hudKey === lastHudKey) {
+        return;
+      }
+      lastHudKey = hudKey;
+
+      hpValue.textContent = hpText;
+      hpFill.style.width = `${clamp01(state.player.hp / state.player.maxHp) * 100}%`;
+      xpValue.textContent = xpText;
+      xpFill.style.width = `${clamp01(state.xp / state.xpToNext) * 100}%`;
+      timer.textContent = timerText;
+      kills.textContent = killsText;
+      weaponsValue.textContent = weaponsText;
       dashFill.style.width = `${dashCharge * 100}%`;
       dashBar.classList.toggle("ready", dashReady);
       dashBar.classList.toggle("active", state.player.dashing);
@@ -201,6 +224,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     },
     showGameOver(state: GameState, save: SaveData): void {
       setHidden(levelUp, true);
+      setHidden(devPanel, true);
       setHidden(gameOver, false);
       overStats.replaceChildren(
         el("div", "", `Temps ${formatTime(state.timeMs)}`),
