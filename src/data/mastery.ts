@@ -1,3 +1,5 @@
+import { computeChassisSharedBonuses } from "./chassisMastery";
+import type { ChassisMasteryProgress } from "./chassisMastery";
 import { WEAPON_SELECT_ORDER } from "./weapons";
 
 export const WEAPON_MASTERY_MAX_LEVEL = 100;
@@ -17,6 +19,9 @@ export interface SharedAccountBonuses {
   runXp: number;
   moveSpeed: number;
   pickupRadius: number;
+  maxHp: number;
+  dashCooldownReduction: number;
+  damageReduction: number;
 }
 
 export const EMPTY_SHARED_BONUSES: SharedAccountBonuses = {
@@ -26,6 +31,9 @@ export const EMPTY_SHARED_BONUSES: SharedAccountBonuses = {
   runXp: 0,
   moveSpeed: 0,
   pickupRadius: 0,
+  maxHp: 0,
+  dashCooldownReduction: 0,
+  damageReduction: 0,
 };
 
 /** XP de maîtrise par kill, selon l'archétype. */
@@ -133,21 +141,27 @@ function weaponLevelOf(
   return weapons[weaponId]?.level ?? 1;
 }
 
-/** Bonus partagés dérivés uniquement des niveaux d'armes, jamais d'un cache. */
+/** Bonus partagés dérivés uniquement des niveaux d'armes et d'exo-squelettes, jamais d'un cache. */
 export function computeSharedBonuses(
   weapons: Record<string, WeaponMasteryProgress | undefined>,
+  chassis: Record<string, ChassisMasteryProgress | undefined> = {},
 ): SharedAccountBonuses {
   const pulseLevel = weaponLevelOf(weapons, "pulse");
   const teslaLevel = weaponLevelOf(weapons, "teslaArc");
   const dronesLevel = weaponLevelOf(weapons, "orbitalDrones");
+  const chassisBonuses = computeChassisSharedBonuses(chassis);
 
   return {
     weaponDamage: milestoneParityCount(pulseLevel, "odd") * PULSE_DAMAGE_PER_ODD,
     weaponRange: milestoneParityCount(pulseLevel, "even") * PULSE_RANGE_PER_EVEN,
     attackSpeed: milestoneParityCount(teslaLevel, "odd") * TESLA_SPEED_PER_ODD,
     runXp: milestoneParityCount(teslaLevel, "even") * TESLA_RUN_XP_PER_EVEN,
-    moveSpeed: milestoneParityCount(dronesLevel, "odd") * DRONES_MOVE_SPEED_PER_ODD,
+    moveSpeed:
+      milestoneParityCount(dronesLevel, "odd") * DRONES_MOVE_SPEED_PER_ODD + chassisBonuses.moveSpeed,
     pickupRadius: milestoneParityCount(dronesLevel, "even") * DRONES_PICKUP_PER_EVEN,
+    maxHp: chassisBonuses.maxHp,
+    dashCooldownReduction: chassisBonuses.dashCooldownReduction,
+    damageReduction: chassisBonuses.damageReduction,
   };
 }
 
@@ -159,6 +173,9 @@ export function serializeSharedBonuses(bonuses: SharedAccountBonuses): Record<st
     runXp: bonuses.runXp,
     moveSpeed: bonuses.moveSpeed,
     pickupRadius: bonuses.pickupRadius,
+    maxHp: bonuses.maxHp,
+    dashCooldownReduction: bonuses.dashCooldownReduction,
+    damageReduction: bonuses.damageReduction,
   };
 }
 

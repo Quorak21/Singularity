@@ -1,7 +1,12 @@
 import {
+  CHASSIS,
+  CHASSIS_MASTERY_MAX_LEVEL,
+  CHASSIS_SELECT_ORDER,
   WEAPONS,
   WEAPON_MASTERY_MAX_LEVEL,
   WEAPON_SELECT_ORDER,
+  chassisEffectiveRunStats,
+  chassisMasteryHpBonus,
   computeSharedBonuses,
   deriveOverclockProgress,
   masteryXpRequiredForLevel,
@@ -13,13 +18,12 @@ import {
   weaponOverclockDamageBonus,
   weaponOverclockLevel,
 } from "../data";
-import type { SharedAccountBonuses, WeaponMasteryProgress } from "../data";
+import type { ChassisMasteryProgress, SharedAccountBonuses, WeaponMasteryProgress } from "../data";
 import type { GameState, WeaponRuntime } from "../engine/types";
-import { clamp01 } from "./format";
+import { clamp01, formatUiNumber } from "./format";
 
 export function formatPercent(value: number): string {
-  const pct = Math.round(value * 1000) / 10;
-  return `${pct} %`;
+  return `${formatUiNumber(value * 100)} %`;
 }
 
 export function formatSharedBonuses(bonuses: SharedAccountBonuses): Array<string> {
@@ -40,9 +44,40 @@ export function formatSharedBonuses(bonuses: SharedAccountBonuses): Array<string
     lines.push(`Vitesse +${formatPercent(bonuses.moveSpeed)}`);
   }
   if (bonuses.pickupRadius > 0) {
-    lines.push(`Ramassage +${bonuses.pickupRadius} px`);
+    lines.push(`Ramassage +${formatUiNumber(bonuses.pickupRadius)} px`);
+  }
+  if (bonuses.maxHp > 0) {
+    lines.push(`PV max +${formatUiNumber(bonuses.maxHp)}`);
+  }
+  if (bonuses.dashCooldownReduction > 0) {
+    lines.push(`Dash -${formatPercent(bonuses.dashCooldownReduction)}`);
+  }
+  if (bonuses.damageReduction > 0) {
+    lines.push(`Réduction ${formatPercent(bonuses.damageReduction)}`);
   }
   return lines;
+}
+
+export function chassisMasteryProgressRatio(progress: ChassisMasteryProgress): number {
+  if (progress.level >= CHASSIS_MASTERY_MAX_LEVEL) {
+    return 1;
+  }
+  const needed = masteryXpRequiredForLevel(progress.level);
+  return needed <= 0 ? 1 : clamp01(progress.xp / needed);
+}
+
+export function formatChassisMasteryLine(progress: ChassisMasteryProgress): string {
+  if (progress.level >= CHASSIS_MASTERY_MAX_LEVEL) {
+    return `Nv ${CHASSIS_MASTERY_MAX_LEVEL} · cap 100`;
+  }
+  const needed = masteryXpRequiredForLevel(progress.level);
+  const milestone = nextMasteryMilestone(progress.level);
+  const next = milestone === null ? "cap 100" : `prochain palier Nv ${milestone}`;
+  return `Nv ${progress.level} · ${formatUiNumber(progress.xp, 0)} / ${formatUiNumber(needed, 0)} XP · ${next}`;
+}
+
+export function formatChassisHpBonus(level: number): string {
+  return `+${formatPercent(chassisMasteryHpBonus(level))} PV max`;
 }
 
 export function masteryProgressRatio(progress: WeaponMasteryProgress): number {
@@ -81,7 +116,7 @@ export function formatMasteryLine(progress: WeaponMasteryProgress): string {
   const needed = masteryXpRequiredForLevel(progress.level);
   const milestone = nextMasteryMilestone(progress.level);
   const next = milestone === null ? "cap 100" : `prochain palier Nv ${milestone}`;
-  return `Nv ${progress.level} · ${progress.xp} / ${needed} XP · ${next}`;
+  return `Nv ${progress.level} · ${formatUiNumber(progress.xp, 0)} / ${formatUiNumber(needed, 0)} XP · ${next}`;
 }
 
 export function formatOverclockLine(progress: WeaponMasteryProgress): string | null {
@@ -92,21 +127,17 @@ export function formatOverclockLine(progress: WeaponMasteryProgress): string | n
   const neon = overclockNeonLabel(overclockVisualTier(overclock.overclockLevel));
   const next = `OC ${overclock.overclockLevel + 1}`;
   const neonPart = neon === null ? "" : ` · ${neon}`;
-  return `${overclock.currentLevelXp} / ${overclock.nextLevelXp} XP Overclock · ${next}${neonPart}`;
+  return `${formatUiNumber(overclock.currentLevelXp, 0)} / ${formatUiNumber(overclock.nextLevelXp, 0)} XP Overclock · ${next}${neonPart}`;
 }
 
 export function formatWeaponRunStats(weapon: WeaponRuntime): string {
   if (weapon.kind === "orbit") {
-    return `Dégâts ${formatStat(weapon.damage)} · Rotation ${formatStat(weapon.rotationSpeed)} · Orbite ${formatStat(weapon.orbitRadius)} px · Drones ${Math.floor(weapon.droneCount)}`;
+    return `Dégâts ${formatUiNumber(weapon.damage)} · Rotation ${formatUiNumber(weapon.rotationSpeed)} · Orbite ${formatUiNumber(weapon.orbitRadius)} px · Drones ${Math.floor(weapon.droneCount)}`;
   }
   if (weapon.kind === "chain") {
-    return `Dégâts ${formatStat(weapon.damage)} · Cadence ${formatStat(weapon.fireRate)} · Portée ${formatStat(weapon.range)} px · Chaînes ${Math.max(1, weapon.chainCount)} · Rebonds ${weapon.bounceCount}`;
+    return `Dégâts ${formatUiNumber(weapon.damage)} · Cadence ${formatUiNumber(weapon.fireRate)} · Portée ${formatUiNumber(weapon.range)} px · Chaînes ${Math.max(1, Math.floor(weapon.chainCount))} · Rebonds ${Math.floor(weapon.bounceCount)}`;
   }
-  return `Dégâts ${formatStat(weapon.damage)} · Cadence ${formatStat(weapon.fireRate)} · Portée ${formatStat(weapon.range)} px · Projectiles ${1 + weapon.extraProjectiles}`;
-}
-
-function formatStat(value: number): string {
-  return Number.isInteger(value) ? `${value}` : value.toFixed(1);
+  return `Dégâts ${formatUiNumber(weapon.damage)} · Cadence ${formatUiNumber(weapon.fireRate)} · Portée ${formatUiNumber(weapon.range)} px · Projectiles ${1 + Math.floor(weapon.extraProjectiles)}`;
 }
 
 export function titleMasteryRows(
@@ -143,6 +174,60 @@ export function titleMasteryRows(
   });
 }
 
+export function titleChassisRows(
+  chassis: Record<string, ChassisMasteryProgress>,
+  weapons: Record<string, WeaponMasteryProgress> = {},
+): Array<{
+  id: string;
+  name: string;
+  weapon: string;
+  stats: string;
+  line: string;
+  bonus: string;
+  ratio: number;
+}> {
+  const bonuses = computeSharedBonuses(weapons, chassis);
+  return CHASSIS_SELECT_ORDER.flatMap((chassisId) => {
+    const def = CHASSIS[chassisId];
+    const progress = chassis[chassisId];
+    if (!def || !progress) {
+      return [];
+    }
+    const weapon = WEAPONS[def.startingWeaponId];
+    const effective = chassisEffectiveRunStats(chassisId, progress.level, bonuses);
+    return [
+      {
+        id: chassisId,
+        name: def.name,
+        weapon: weapon?.name ?? def.startingWeaponId,
+        stats: `PV ${formatUiNumber(effective.maxHp)} · Vitesse ${formatUiNumber(effective.moveSpeed)} · Dash ${formatUiNumber(effective.dashCooldownMs / 1000)} s`,
+        line: formatChassisMasteryLine(progress),
+        bonus: formatChassisHpBonus(progress.level),
+        ratio: chassisMasteryProgressRatio(progress),
+      },
+    ];
+  });
+}
+
+export function gameOverChassisLines(state: GameState): Array<string> {
+  const def = CHASSIS[state.chassisId];
+  const start = state.chassisMasteryAtRunStart[state.chassisId];
+  const current = state.chassisMastery[state.chassisId];
+  if (!def || !start || !current) {
+    return [];
+  }
+  const gained = state.chassisMasteryXpGained;
+  const parts = [`${def.name} · +${formatUiNumber(gained, 0)} XP maîtrise`];
+  if (current.level > start.level) {
+    parts.push(`Nv ${start.level} → ${current.level}`);
+  }
+  const milestones = unlockedMasteryMilestones(start.level, current.level);
+  if (milestones.length > 0) {
+    parts.push(`paliers ${milestones.map((level) => `Nv ${level}`).join(", ")}`);
+  }
+  return [parts.join(" · ")];
+}
+
 export function gameOverMasteryLines(state: GameState): Array<string> {
   return state.weapons.flatMap((weapon) => {
     const start = state.masteryAtRunStart[weapon.id];
@@ -152,7 +237,7 @@ export function gameOverMasteryLines(state: GameState): Array<string> {
     }
     const gained = state.masteryXpGained[weapon.id] ?? 0;
     const overclockGained = state.overclockXpGained[weapon.id] ?? 0;
-    const parts = [`${formatWeaponDisplayName(weapon.name, current)} · +${gained} XP maîtrise`];
+    const parts = [`${formatWeaponDisplayName(weapon.name, current)} · +${formatUiNumber(gained, 0)} XP maîtrise`];
     if (current.level > start.level) {
       parts.push(`Nv ${start.level} → ${current.level}`);
     }
@@ -163,7 +248,7 @@ export function gameOverMasteryLines(state: GameState): Array<string> {
     if (overclockGained > 0 || current.overclockXp > start.overclockXp) {
       const startOc = weaponOverclockLevel(start);
       const currentOc = weaponOverclockLevel(current);
-      parts.push(`+${overclockGained} XP Overclock`);
+      parts.push(`+${formatUiNumber(overclockGained, 0)} XP Overclock`);
       if (currentOc > startOc) {
         parts.push(`OC ${startOc} → ${currentOc}`);
       }
@@ -173,7 +258,12 @@ export function gameOverMasteryLines(state: GameState): Array<string> {
 }
 
 export function liveSharedBonuses(
-  source: Pick<GameState, "weaponMastery"> | { weaponMastery: Record<string, WeaponMasteryProgress> },
+  source:
+    | Pick<GameState, "weaponMastery" | "chassisMastery">
+    | {
+        weaponMastery: Record<string, WeaponMasteryProgress>;
+        chassisMastery?: Record<string, ChassisMasteryProgress>;
+      },
 ): SharedAccountBonuses {
-  return computeSharedBonuses(source.weaponMastery);
+  return computeSharedBonuses(source.weaponMastery, source.chassisMastery ?? {});
 }

@@ -3,14 +3,31 @@ import type { ChassisDef } from "./types";
 export const CHASSIS: Record<string, ChassisDef> = {
   prototype: {
     id: "prototype",
-    name: "Châssis Prototype",
+    name: "Prototype",
     maxHp: 100,
-    moveSpeed: 190,
+    moveSpeed: 210,
+    dashCooldownMs: 3000,
+    startingWeaponId: "pulse",
     radius: 14,
     pickupRadius: 25,
     color: 0x3e_e0_ff,
     accent: 0xe8_fb_ff,
+    shape: "circle",
+  },
+  volt: {
+    id: "volt",
+    name: "Volt",
+    maxHp: 85,
+    moveSpeed: 235,
+    dashCooldownMs: 2500,
+    startingWeaponId: "teslaArc",
+    radius: 13,
+    pickupRadius: 25,
+    color: 0x00_f6_ff,
+    accent: 0xf4_ff_ff,
+    shape: "diamond",
   },
 };
 
 export const DEFAULT_CHASSIS_ID = "prototype";
+export const CHASSIS_SELECT_ORDER = ["prototype", "volt"] as const;

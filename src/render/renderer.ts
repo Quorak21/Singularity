@@ -18,12 +18,25 @@ export interface GameRenderer {
   destroy: () => void;
 }
 
-function requireChassis() {
-  const chassis = CHASSIS[DEFAULT_CHASSIS_ID];
+function requireChassis(chassisId = DEFAULT_CHASSIS_ID) {
+  const chassis = CHASSIS[chassisId] ?? CHASSIS[DEFAULT_CHASSIS_ID];
   if (!chassis) {
     throw new Error("Missing default chassis data");
   }
   return chassis;
+}
+
+function drawDiamond(
+  gfx: Graphics,
+  x: number,
+  y: number,
+  radius: number,
+): void {
+  gfx.moveTo(x, y - radius);
+  gfx.lineTo(x + radius, y);
+  gfx.lineTo(x, y + radius);
+  gfx.lineTo(x - radius, y);
+  gfx.closePath();
 }
 
 function drawJaggedSegment(
@@ -291,7 +304,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
   world.addChild(grid, zonesGfx, gemsGfx, nanorepairsGfx, projectilesGfx, enemiesGfx, playerGfx, fxGfx);
   app.stage.addChild(world);
 
-  const chassis = requireChassis();
+  const idleChassis = requireChassis();
 
   const drawGrid = (camX: number, camY: number, viewW: number, viewH: number): void => {
     grid.clear();
@@ -344,10 +357,12 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     fxGfx.clear();
 
     if (!state) {
-      playerGfx.circle(0, 0, chassis.radius + 6);
-      playerGfx.stroke({ width: 2, color: chassis.color, alpha: 0.35 });
+      playerGfx.circle(0, 0, idleChassis.radius + 6);
+      playerGfx.stroke({ width: 2, color: idleChassis.color, alpha: 0.35 });
       return;
     }
+
+    const chassis = requireChassis(state.chassisId);
 
     const pad = 80;
     const viewLeft = camX - viewW / 2 - pad;
@@ -598,24 +613,50 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     const player = state.player;
     for (const ghost of player.dashTrail) {
       const fade = ghost.lifeMs / ghost.maxLifeMs;
-      playerGfx.circle(ghost.x, ghost.y, player.radius * (0.55 + 0.35 * fade));
-      playerGfx.fill({ color: chassis.color, alpha: 0.12 + 0.28 * fade });
-      playerGfx.circle(ghost.x, ghost.y, player.radius * 0.28);
-      playerGfx.fill({ color: chassis.accent, alpha: 0.18 + 0.22 * fade });
+      if (chassis.shape === "diamond") {
+        drawDiamond(playerGfx, ghost.x, ghost.y, player.radius * (0.55 + 0.35 * fade));
+        playerGfx.fill({ color: chassis.color, alpha: 0.12 + 0.28 * fade });
+        drawDiamond(playerGfx, ghost.x, ghost.y, player.radius * 0.28);
+        playerGfx.fill({ color: chassis.accent, alpha: 0.18 + 0.22 * fade });
+      } else {
+        playerGfx.circle(ghost.x, ghost.y, player.radius * (0.55 + 0.35 * fade));
+        playerGfx.fill({ color: chassis.color, alpha: 0.12 + 0.28 * fade });
+        playerGfx.circle(ghost.x, ghost.y, player.radius * 0.28);
+        playerGfx.fill({ color: chassis.accent, alpha: 0.18 + 0.22 * fade });
+      }
     }
 
     const dashPulse = player.dashing ? 0.72 + 0.28 * Math.sin(state.timeMs / 28) : 1;
     const playerColor = player.hitFlashMs > 0 ? 0xff_ff_ff : player.dashing ? 0xb8_f7_ff : chassis.color;
-    playerGfx.circle(player.x, player.y, player.radius + 5);
-    playerGfx.stroke({
-      width: player.dashing ? 3 : 2,
-      color: player.dashing ? 0xe8_fb_ff : chassis.color,
-      alpha: player.dashing ? 0.55 + 0.3 * dashPulse : 0.35,
-    });
-    playerGfx.circle(player.x, player.y, player.radius);
-    playerGfx.fill({ color: playerColor, alpha: 0.95 });
-    playerGfx.circle(player.x, player.y, player.radius * 0.45);
-    playerGfx.fill({ color: chassis.accent, alpha: 0.95 });
+    if (chassis.shape === "diamond") {
+      drawDiamond(playerGfx, player.x, player.y, player.radius + 6);
+      playerGfx.stroke({
+        width: player.dashing ? 3 : 2,
+        color: player.dashing ? 0xe8_fb_ff : chassis.color,
+        alpha: player.dashing ? 0.55 + 0.3 * dashPulse : 0.45,
+      });
+      drawDiamond(playerGfx, player.x, player.y, player.radius);
+      playerGfx.fill({ color: playerColor, alpha: 0.96 });
+      drawDiamond(playerGfx, player.x, player.y, player.radius * 0.42);
+      playerGfx.fill({ color: chassis.accent, alpha: 0.95 });
+      const spark = 5 + (player.dashing ? 2 : 0);
+      playerGfx.moveTo(player.x - spark, player.y - player.radius - 3);
+      playerGfx.lineTo(player.x - 1, player.y - player.radius + 4);
+      playerGfx.lineTo(player.x + 2, player.y - player.radius - 1);
+      playerGfx.lineTo(player.x + spark, player.y - player.radius - 6);
+      playerGfx.stroke({ width: 2, color: chassis.accent, alpha: 0.95 });
+    } else {
+      playerGfx.circle(player.x, player.y, player.radius + 5);
+      playerGfx.stroke({
+        width: player.dashing ? 3 : 2,
+        color: player.dashing ? 0xe8_fb_ff : chassis.color,
+        alpha: player.dashing ? 0.55 + 0.3 * dashPulse : 0.35,
+      });
+      playerGfx.circle(player.x, player.y, player.radius);
+      playerGfx.fill({ color: playerColor, alpha: 0.95 });
+      playerGfx.circle(player.x, player.y, player.radius * 0.45);
+      playerGfx.fill({ color: chassis.accent, alpha: 0.95 });
+    }
     playerGfx.moveTo(player.x, player.y);
     playerGfx.lineTo(
       player.x + player.facingX * (player.radius + 8),
@@ -624,10 +665,18 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     playerGfx.stroke({ width: 2, color: chassis.accent, alpha: 0.9 });
 
     if (player.dashing) {
-      playerGfx.circle(player.x, player.y, player.radius + 10);
+      if (chassis.shape === "diamond") {
+        drawDiamond(playerGfx, player.x, player.y, player.radius + 11);
+      } else {
+        playerGfx.circle(player.x, player.y, player.radius + 10);
+      }
       playerGfx.stroke({ width: 2, color: 0x7a_f0_ff, alpha: 0.45 + 0.35 * dashPulse });
     } else if (player.invulnMs > 0) {
-      playerGfx.circle(player.x, player.y, player.radius + 8);
+      if (chassis.shape === "diamond") {
+        drawDiamond(playerGfx, player.x, player.y, player.radius + 9);
+      } else {
+        playerGfx.circle(player.x, player.y, player.radius + 8);
+      }
       playerGfx.stroke({ width: 2, color: 0xff_c1_4a, alpha: 0.7 });
     }
 

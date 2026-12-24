@@ -2,6 +2,7 @@ import "./style.css";
 import {
   addOverclockLevelsToWeapons,
   applyUpgrade,
+  chassisAtMasteryCap,
   createGame,
   createGameLoop,
   createKeyboardController,
@@ -54,8 +55,12 @@ async function boot(): Promise<void> {
     }
     recordedGameOver = true;
     save = applyRunResult(save, { kills: state.kills, timeMs: state.timeMs });
-    save = applyRunMastery(save, state.weaponMastery);
-    writeSave(save);
+    save = applyRunMastery(save, state.weaponMastery, state.chassisMastery);
+    try {
+      writeSave(save);
+    } catch {
+      // Quota, mode privé, ou stockage indisponible : la run reste jouable.
+    }
   };
 
   const startRun = (): void => {
@@ -66,7 +71,9 @@ async function boot(): Promise<void> {
     game = createGame({
       seed: Date.now() >>> 0,
       autoSpawn: true,
+      chassisId: requireUi().getSelectedChassisId(),
       weaponMastery: save.weapons,
+      chassisMastery: save.chassis,
     });
     const ui = requireUi();
     ui.showRun();
@@ -91,7 +98,7 @@ async function boot(): Promise<void> {
     }
     const source = game ? game.weaponMastery : save.weapons;
     const next = mutate(source);
-    save = applyRunMastery(save, next);
+    save = applyRunMastery(save, next, game ? game.chassisMastery : save.chassis);
     try {
       writeSave(save);
     } catch {
@@ -102,7 +109,31 @@ async function boot(): Promise<void> {
       ui.showTitle(save);
       return;
     }
-    refreshLiveMasteryBonuses(game, next);
+    refreshLiveMasteryBonuses(game, next, game.chassisMastery);
+    ui.updateHud(game);
+    if (game.status === "paused") {
+      ui.showPause(game);
+    }
+  };
+
+  const applyDevChassisCheat = (): void => {
+    if (game?.status === "gameover") {
+      return;
+    }
+    const source = game ? game.chassisMastery : save.chassis;
+    const next = chassisAtMasteryCap(source);
+    save = applyRunMastery(save, game ? game.weaponMastery : save.weapons, next);
+    try {
+      writeSave(save);
+    } catch {
+      // Quota, mode privé, ou stockage indisponible : le cheat reste local.
+    }
+    const ui = requireUi();
+    if (!game) {
+      ui.showTitle(save);
+      return;
+    }
+    refreshLiveMasteryBonuses(game, game.weaponMastery, next);
     ui.updateHud(game);
     if (game.status === "paused") {
       ui.showPause(game);
@@ -136,6 +167,7 @@ async function boot(): Promise<void> {
     onDevAddOverclock: (levels: number) => {
       applyDevMasteryCheat((weapons) => addOverclockLevelsToWeapons(weapons, levels));
     },
+    onDevChassisToCap: applyDevChassisCheat,
     onChooseUpgrade: (upgradeId: string) => {
       if (!game) {
         return;

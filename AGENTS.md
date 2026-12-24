@@ -16,11 +16,11 @@ Cible runtime : navigateur, 60 FPS. Empaquetage Steam plus tard (Electron/Tauri)
 
 ## Architecture data-driven
 
-Séparer les données du moteur. Une nouvelle arme, un ennemi ou un châssis s’ajoute d’abord dans `src/data/`.
+Séparer les données du moteur. Une nouvelle arme, un ennemi ou un exo-squelette s’ajoute d’abord dans `src/data/`.
 
 | Dossier | Rôle |
 | --- | --- |
-| `src/data/` | Définitions : châssis, armes, ennemis, table d’XP, upgrades, loot (Nanoréparation), constantes d’arène |
+| `src/data/` | Définitions : exo-squelettes, armes, ennemis, table d’XP, upgrades, loot (Nanoréparation), constantes d’arène |
 | `src/engine/` | Simulation 60 FPS indépendante du rendu (boucle, mouvement, spawn, IA, tirs, collisions, XP, level-up) |
 | `src/render/` | Rendu PixiJS greybox (arène, caméra, entités, feedback hit/mort) |
 | `src/save/` | Sauvegarde locale JSON versionnée (`schemaVersion`), prête pour Steam Cloud |
@@ -69,4 +69,4 @@ npm test
 - Clé `localStorage` : `singularity.save`
 - `schemaVersion: 1` dès la Slice 0
 - Stats déjà persistées : runs, kills, meilleur temps
-- Emplacements déjà prévus : XP d’armes, Overclock, XP de châssis, paliers, bonus partagés
+- Emplacements déjà prévus : XP d’armes, Overclock, XP d’exo-squelette, paliers, bonus partagés

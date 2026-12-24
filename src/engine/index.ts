@@ -19,9 +19,13 @@ export {
 } from "./jammer";
 export {
   addOverclockLevelsToWeapons,
+  applyChassisMasteryXp,
   applyMasteryXp,
+  chassisAtMasteryCap,
+  cloneChassisMasteryMap,
   cloneWeaponMasteryMap,
   grantKillMasteryXp,
+  incomingPlayerDamage,
   refreshLiveMasteryBonuses,
   weaponsAtMasteryCap,
 } from "./mastery";

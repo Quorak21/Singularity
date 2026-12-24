@@ -1,5 +1,26 @@
 export { ARENA, CONTACT_SEPARATION, HIT_FLASH_MS, MAX_ENEMIES, PLAYER_INVULN_MS } from "./arena";
-export { CHASSIS, DEFAULT_CHASSIS_ID } from "./chassis";
+export { CHASSIS, CHASSIS_SELECT_ORDER, DEFAULT_CHASSIS_ID } from "./chassis";
+export {
+  CHASSIS_MASTERY_HP_AT_CAP,
+  CHASSIS_MASTERY_HP_PER_LEVEL,
+  CHASSIS_MASTERY_MAX_LEVEL,
+  EMPTY_CHASSIS_SHARED_BONUSES,
+  chassisEffectiveDashCooldownMs,
+  chassisEffectiveMaxHp,
+  chassisEffectiveMoveSpeed,
+  chassisEffectiveRunStats,
+  chassisMasteryHpBonus,
+  clampChassisMastery,
+  computeChassisSharedBonuses,
+  createDefaultChassisMastery,
+  createDefaultChassisMasteryMap,
+} from "./chassisMastery";
+export type {
+  ChassisEffectiveStats,
+  ChassisMasteryProgress,
+  ChassisRunBonusInput,
+  ChassisSharedBonuses,
+} from "./chassisMastery";
 export { DASH } from "./dash";
 export {
   ENEMIES,
@@ -60,6 +81,7 @@ export type {
   ArenaDef,
   BuildPieceKind,
   ChassisDef,
+  ChassisShape,
   DashDef,
   EnemyBehavior,
   EnemyDef,

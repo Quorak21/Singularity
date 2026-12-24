@@ -8,9 +8,9 @@ Les décisions ci-dessous sont **validées**. Les jalons futurs (Scraps, coffres
 
 **Singularity** est un jeu d’action 2D top-down à vagues, fluide à 60 FPS même avec des centaines d’ennemis.
 
-Univers post-apocalyptique cyber : robots, IA, Singularité. Arènes sombres et industrielles, néons lisibles, châssis, drones, lasers, arcs électriques.
+Univers post-apocalyptique cyber : robots, IA, Singularité. Arènes sombres et industrielles, néons lisibles, exo-squelettes, drones, lasers, arcs électriques.
 
-Le joueur incarne un châssis autonome. Les armes tirent toutes seules. Le skill vient du placement, du kiting, et des choix de build en run. La vraie profondeur est la **progression persistante** entre les runs.
+Le joueur incarne un exo-squelette autonome. Les armes tirent toutes seules. Le skill vient du placement, du kiting, et des choix de build en run. La vraie profondeur est la **progression persistante** entre les runs.
 
 Cible : jouable en 1 clic dans le navigateur à chaque PR, puis empaquetable pour Steam (Electron ou Tauri + `steamworks.js`, sauvegarde JSON prête pour Steam Cloud).
 
@@ -18,7 +18,7 @@ Cible : jouable en 1 clic dans le navigateur à chaque PR, puis empaquetable pou
 
 Hors implémentation actuelle. À traiter après la core loop :
 
-- **Intro légère en cases de BD** : campagne, IA compagnon qui sert de tuto, Singularité terminée, armoire à châssis.
+- **Intro légère en cases de BD** : campagne, IA compagnon qui sert de tuto, Singularité terminée, armoire à exo-squelettes.
 - **Arc de biomes** : village de campagne → désert → usine → base du boss ultime.
 
 ## Rythme et format d’une run (20 min max)
@@ -58,15 +58,15 @@ Les spécialistes rares ont un **budget lourd**. Le Sniper et le Brouilleur ont 
 
 Versions **plus grosses et plus fortes** des mobs de **Masse** (Chasseur, Tireur). Elles apparaissent **périodiquement** en run et dans les défis. Les spécialistes rares n’apparaissent jamais en Élite.
 
-Slice 0 actuelle : la run se termine encore à la mort du châssis. Le timer 10:00 / 20:00, les boss, les élites et l’enrichissement des formations arrivent dans les jalons suivants. Le Tireur, le Sniper, le Relais / Support, le Brouilleur / Zone et le socle du spawn hybride sont déjà jouables.
+Slice 0 actuelle : la run se termine encore à la mort de l'exo-squelette. Le timer 10:00 / 20:00, les boss, les élites et l’enrichissement des formations arrivent dans les jalons suivants. Le Tireur, le Sniper, le Relais / Support, le Brouilleur / Zone et le socle du spawn hybride sont déjà jouables.
 
 ## Boucle de run (Slice 0 jouable)
 
-1. Entrer dans une arène. Le premier châssis démarre toujours avec **Impulsion** (**1 châssis = 1 arme de départ**). Le châssis se déplace ; les armes agissent toutes seules.
+1. Entrer dans une arène. **Prototype** démarre avec **Impulsion**, **Volt** avec **Arc Tesla** (**1 exo-squelette = 1 arme de départ**). L'exo-squelette se déplace ; les armes agissent toutes seules.
 2. Le flux de fond fait apparaître des **Chasseurs**, puis des **Tireurs**, puis des **Snipers**, puis des **Relais**, puis des **Brouilleurs** ; une formation ponctuelle peut grouper un essaim ou une escouade.
 3. Les ennemis tués droppent des **gemmes d’XP** et, rarement, une **Nanoréparation** au sol. Un loot non ramassé disparaît après **20 s**.
 4. Au level-up, le jeu se met en pause et propose 3 choix liés aux armes équipées (ou une nouvelle arme si un slot est libre).
-5. La run se termine à la mort du châssis (Game Over). Rejouer relance avec Impulsion.
+5. La run se termine à la mort de l'exo-squelette (Game Over). Rejouer relance avec l'exo-squelette sélectionné.
 6. Les stats de run alimentent la sauvegarde persistante.
 
 Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement. **Tab** : pause et stats live (niveau persistant des armes équipées).
@@ -104,7 +104,7 @@ Environ **10 Objets Uniques** late-game : conditions absurdes, effets déjantés
 
 ### Level-up en run
 
-Les 3 choix portent uniquement sur le build équipé : **au moins 1 nouvelle arme** tant qu’un slot est libre et qu’il reste une arme non équipée, puis chaque autre carte tire soit une autre nouvelle arme encore disponible (sans doublon), soit un upgrade d’une arme déjà possédée. L’ordre des 3 cartes est mélangé. Chaque arme a ses propres stats de run. Les armes et les châssis n’ont **pas de niveau en run** : uniquement leur niveau de maîtrise persistante. Les modules et les objets conservent un niveau en run.
+Les 3 choix portent uniquement sur le build équipé : **au moins 1 nouvelle arme** tant qu’un slot est libre et qu’il reste une arme non équipée, puis chaque autre carte tire soit une autre nouvelle arme encore disponible (sans doublon), soit un upgrade d’une arme déjà possédée. L’ordre des 3 cartes est mélangé. Chaque arme a ses propres stats de run. Les armes et les exo-squelettes n’ont **pas de niveau en run** : uniquement leur niveau de maîtrise persistante. Les modules et les objets conservent un niveau en run.
 
 Une carte d’arme tire une rareté, puis `N` stats distinctes dans le pool de cette rareté. Un même tirage peut contenir au plus **2 cartes identiques** (même arme et même combinaison d’effets) ; jamais 3.
 
@@ -130,11 +130,11 @@ Le projectile vit assez longtemps pour parcourir la **portée** actuelle, y comp
 | Épique | Dégâts `+8`, Portée `+60`, Portée rebond `+45`, Cadence `+15 %`, Rebonds `+1`, Chaînes `+1` |
 | Légendaire | Dégâts `+12`, Portée `+80`, Portée rebond `+60`, Cadence `+18 %`, Rebonds `+2`, Chaînes `+1` |
 
-**Chaînes +1** : un éclair simultané supplémentaire part du châssis vers une autre cible distincte à portée.
+**Chaînes +1** : un éclair simultané supplémentaire part de l'exo-squelette vers une autre cible distincte à portée.
 
 #### Drones Orbitaux
 
-3ᵉ famille d’arme. **2 drones** de base orbitent autour du châssis. Chaque drone inflige des dégâts **au contact**, avec un court cooldown par ennemi et un **léger recul** radial. Les ennemis peuvent se faufiler **entre** les drones : le cercle d’orbite n’est pas une barrière.
+3ᵉ famille d’arme. **2 drones** de base orbitent autour de l'exo-squelette. Chaque drone inflige des dégâts **au contact**, avec un court cooldown par ennemi et un **léger recul** radial. Les ennemis peuvent se faufiler **entre** les drones : le cercle d’orbite n’est pas une barrière.
 
 | Rareté | Pool |
 | --- | --- |
@@ -150,16 +150,16 @@ Tout loot de run (Crédits, XP persistante, mods) reste acquis à la mort.
 
 ### XP persistante
 
-Maîtrise d’armes et de châssis, conservée entre les runs.
+Maîtrise d’armes et d'exo-squelettes, conservée entre les runs.
 
-**Niveau max fixe = 100** pour les armes et les châssis. Progression calibrée ni trop rapide ni trop longue.
+**Niveau max fixe = 100** pour les armes et les exo-squelettes. Progression calibrée ni trop rapide ni trop longue.
 
 **1 stat permanente tous les 10 niveaux** : 10, 20, …, 100.
 
 **Armes**
 
 - Chaque arme conserve son XP entre les runs.
-- Les armes et les châssis n’ont **pas de niveau en run**. Leur seul niveau est la maîtrise persistante (cap **100**). Les modules et les objets gardent un niveau en run.
+- Les armes et les exo-squelettes n’ont **pas de niveau en run**. Leur seul niveau est la maîtrise persistante (cap **100**). Les modules et les objets gardent un niveau en run.
 - Cap commun **100**. Les stats permanentes (tous les 10 niveaux) sont des **bonus partagés** de l’arme sur tout le compte.
 - Chaque kill donne de l’XP de maîtrise à **toutes les armes équipées** : Chasseur `8`, Tireur `15`, Sniper / Relais / Brouilleur `30`.
 - Chaque arme gagne **+0,5 % dégâts** par niveau de maîtrise de 2 à 99, puis **+1 %** au niveau 100 (`+7 %` au niveau 15, `+50 %` au niveau 100), en plus des bonus partagés.
@@ -169,12 +169,16 @@ Maîtrise d’armes et de châssis, conservée entre les runs.
 - Au niveau 100 s’ouvre l’**Overclock** infini : **+1 % dégâts par niveau**, sans plafond.
 - **Paliers visuels néon** aux caps ronds (Overclock).
 
-**Châssis**
+**Exo-squelettes**
 
-- Chaque châssis gagne de l’XP persistante jusqu’au cap **100**.
-- Pas de niveau de châssis en run : uniquement la maîtrise persistante.
-- **1 stat permanente tous les 10 niveaux** : stats de base + bonus partagés sur le compte.
-- Au **niveau 100**, son **skill signature** devient utilisable par **tous les autres châssis**.
+- Chaque exo-squelette gagne de l’XP persistante jusqu’au cap **100**, même courbe que les armes, sans Overclock.
+- Pas de niveau d'exo-squelette en run : uniquement la maîtrise persistante.
+- Chaque kill donne la même XP de maîtrise à l'exo-squelette actif : Chasseur `8`, Tireur `15`, Sniper / Relais / Brouilleur `30`.
+- Bonus propre : **+0,5 % PV max** par niveau de 2 à 99, puis **+1 %** au niveau 100 (`+50 %` pile).
+- **1 stat permanente tous les 10 niveaux** : bonus partagés défensifs / neutres sur le compte.
+- **Prototype** : 100 PV, vitesse 210, dash 3 s, Impulsion. Paliers impairs `+5` PV max ; paliers pairs `-2 %` cooldown de dash.
+- **Volt** : 85 PV, vitesse 235, dash 2,5 s, Arc Tesla. Paliers impairs `+3 %` réduction de dégâts (contact, projectile, laser, zone) ; paliers pairs `+2 %` vitesse, cumulable avec les Drones Orbitaux.
+- Au **niveau 100**, son **skill signature** devient utilisable par **tous les autres exo-squelettes**.
 
 **Dégressivité par palier**
 
@@ -224,9 +228,9 @@ Repères : L1 → 10, L5 → 70, L10 → 227, L20 → 811.
 
 `roundTo5` arrondit au multiple de 5 le plus proche.
 
-### XP persistante armes et châssis (cap 100)
+### XP persistante armes et exo-squelettes (cap 100)
 
-Même courbe de référence pour armes et châssis, calibrée pour un cap à **100** (ni trop rapide, ni trop longue). \(L\) = niveau actuel, avant Overclock.
+Même courbe de référence pour armes et exo-squelettes, calibrée pour un cap à **100** (ni trop rapide, ni trop longue). \(L\) = niveau actuel, avant Overclock. Les exo-squelettes n'ont pas d'Overclock.
 
 \[
 \mathrm{XP_{maîtrise}}(L) = \lfloor 80 \cdot L^{1.5} \rfloor
@@ -294,7 +298,7 @@ Pendant la run, aléatoirement :
 
 ### Skills actifs
 
-Équipables sur **1-2-3**. Achat méta pour les préparer / upgrader. Le skill signature d’un châssis est débloqué pour tous au niveau 100 de ce châssis.
+Équipables sur **1-2-3**. Achat méta pour les préparer / upgrader. Le skill signature d’un exo-squelette est débloqué pour tous au niveau 100 de cet exo-squelette.
 
 ### 4 gros achats méta
 
@@ -328,18 +332,18 @@ Boucle de run : XP de run → level-up → 3 choix d’armes (nouvelle arme ou u
 ### Greybox (Slice 0 et fondations)
 
 - Arène sombre industrielle, grille néon.
-- Formes géométriques distinctes et lisibles : châssis, ennemis, projectiles, gemmes d’XP, Nanoréparation.
+- Formes géométriques distinctes et lisibles : exo-squelettes, ennemis, projectiles, gemmes d’XP, Nanoréparation.
 - Caméra centrée sur le joueur.
 - Feedback immédiat de hit et de mort.
 - HUD minimaliste : PV, XP, niveau, chrono, kills.
 
 ### Cible
 
-- Châssis et drones silhouettés, matériaux métal / câbles / optiques.
+- Exo-squelettes et drones silhouettés, matériaux métal / câbles / optiques.
 - Néons cyan / ambre / magenta sur fond d’usine morte.
 - Lasers, arcs électriques, impacts lisibles même en swarm.
 - Paliers visuels néon d’Overclock aux caps ronds.
-- UI d’atelier / hangar pour la meta (armes, châssis, paliers, tâches).
+- UI d’atelier / hangar pour la meta (armes, exo-squelettes, paliers, tâches).
 - Biomes cibles : village de campagne, désert, usine, base du boss ultime.
 
 ## Hors-scope v1
@@ -347,11 +351,11 @@ Boucle de run : XP de run → level-up → 3 choix d’armes (nouvelle arme ou u
 - Multijoueur, coop, classements en ligne.
 - Éditeur de niveaux, campagnes narratives longues, cinématiques.
 - Craft complexe, inventaire à grilles.
-- Plus de 3 armes / 3 châssis avant que la meta persistante soit solide. Côté mobs : 5 archétypes de base par palier.
+- Plus de 3 armes / 3 exo-squelettes avant que la meta persistante soit solide. Côté mobs : 5 archétypes de base par palier.
 - Audio final, localisation multi-langue, succès Steam, boutique.
 - Pathfinding avancé, physique ragdoll, 3D.
 - Compte cloud hors structure de save déjà versionnée pour Steam Cloud.
 - Housing (hangar / atelier cyber comme gold sink)
 - Intro BD, tuto IA compagnon, arc de biomes : hors code, après la core loop.
 
-La v1 vise : une run solide jusqu’à 20 min, 3 armes avec XP persistante + Overclock, 3 châssis avec bonus partagés, plusieurs paliers avec XP dégressive, économie Scraps / Crédits, build Armes / Modules / Objets, save locale migrable.
+La v1 vise : une run solide jusqu’à 20 min, 3 armes avec XP persistante + Overclock, 3 exo-squelettes avec bonus partagés, plusieurs paliers avec XP dégressive, économie Scraps / Crédits, build Armes / Modules / Objets, save locale migrable.

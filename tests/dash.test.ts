@@ -91,7 +91,7 @@ describe("dash", () => {
     expect(game.player.dashing).toBe(true);
   });
 
-  it("rend le châssis invincible pendant le dash", () => {
+  it("rend l'exo-squelette invincible pendant le dash", () => {
     const game = createGame({ seed: 4, autoSpawn: false });
     spawnEnemy(game, "scrapDrone", 0, 0);
     const hp = game.player.hp;
