@@ -52,7 +52,7 @@ Les spécialistes rares ont un **budget lourd**. Le Sniper et le Brouilleur ont 
 
 - **Laser / Sniper** — trait de visée puis tir rapide en ligne. Plafond simultané `maxAlive`.
 - **Relais / Support** — pylône fixe, aura de soutien non cumulable (`-25 %` dégâts subis, `+15 %` vitesse) ; cible prioritaire. Un Relais ne se buffe pas lui-même ni un autre Relais. Sans plafond `maxAlive`.
-- **Brouilleur / Zone** — octogone vert lime, mi-distance. Dépose des zones d’énergie temporaires au sol (télégraphe court puis phase active) : `8` PV toutes les `500 ms` et ralentissement `-25 %` non cumulable. Les dégâts de zone respectent le dash et les i-frames. Coût `8`, plafond `maxAlive: 15`.
+- **Brouilleur / Zone** — octogone vert lime, mi-distance. Dépose des zones d’énergie temporaires au sol (télégraphe court puis phase active) : `8` PV toutes les `500 ms` et ralentissement `-25 %` non cumulable. Les dégâts de zone respectent le dash et le mode invincible de développement. Coût `8`, plafond `maxAlive: 15`.
 
 ### Élites
 
@@ -69,7 +69,7 @@ Slice 0 actuelle : la run se termine encore à la mort de l'exo-squelette. Le ti
 5. La run se termine à la mort de l'exo-squelette (Game Over). Rejouer relance avec l'exo-squelette sélectionné.
 6. Les stats de run alimentent la sauvegarde persistante.
 
-Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement. **Tab** : pause et stats live (niveau persistant des armes équipées). L'écran titre ouvre le **Hangar** (armes, exo-squelettes, bonus partagés) ; **Échap** ou **Retour** ramène au titre.
+Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement, avec invulnérabilité pendant toute la durée du dash. Chaque ennemi a un cooldown de contact de `650 ms` ; plusieurs ennemis au contact infligent chacun leurs dégâts. Les projectiles, lasers et zones ne sont pas bloqués par un hit de contact récent. **Tab** : pause et stats live (niveau persistant des armes équipées). L'écran titre ouvre le **Hangar** (armes, exo-squelettes, bonus partagés) ; **Échap** ou **Retour** ramène au titre.
 
 ## Structure de build en run
 

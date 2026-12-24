@@ -27,6 +27,7 @@ export {
   grantKillMasteryXp,
   incomingPlayerDamage,
   refreshLiveMasteryBonuses,
+  snapshotMasteryBaseline,
   weaponsAtMasteryCap,
 } from "./mastery";
 export { applyUpgrade, createGame, isRunFrozen, resolveDashDirection, spawnEnemy, stepGame, togglePause } from "./simulation";

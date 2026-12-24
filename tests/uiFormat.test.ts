@@ -9,9 +9,16 @@ import {
   formatPercent,
   formatSharedBonusSummary,
   formatSharedBonuses,
+  formatUnlockedMilestoneRecap,
   formatWeaponMasteryDamageBonus,
+  gameOverChassisLines,
   titleChassisRows,
 } from "../src/ui/masteryView";
+import {
+  chassisAtMasteryCap,
+  refreshLiveMasteryBonuses,
+  snapshotMasteryBaseline,
+} from "../src/engine/mastery";
 
 describe("formatage UI des nombres", () => {
   it("affiche l'XP de run en entiers même avec le bonus +15 %", () => {
@@ -157,5 +164,24 @@ describe("formatage UI des nombres", () => {
       "Régénération +0.2 PV/s",
       "Nanoréparation +3 PV",
     ]);
+  });
+
+  it("compacte le recap Game Over quand plus de 2 paliers sont débloqués", () => {
+    expect(formatUnlockedMilestoneRecap([10])).toBe("paliers Nv 10");
+    expect(formatUnlockedMilestoneRecap([10, 20])).toBe("paliers Nv 10, Nv 20");
+    expect(formatUnlockedMilestoneRecap([10, 20, 30, 40, 50, 60, 70, 80, 90, 100])).toBe(
+      "10 paliers (Nv 10 → 100)",
+    );
+  });
+
+  it("ne compte pas un cheat F2 comme palier gagné en run", () => {
+    const game = createGame({ seed: 410, autoSpawn: false });
+    const next = chassisAtMasteryCap(game.chassisMastery);
+    refreshLiveMasteryBonuses(game, game.weaponMastery, next);
+    snapshotMasteryBaseline(game);
+    const lines = gameOverChassisLines(game);
+    expect(lines[0]).toContain("Prototype");
+    expect(lines[0]).not.toContain("paliers");
+    expect(lines[0]).not.toContain("Nv 1 → 100");
   });
 });

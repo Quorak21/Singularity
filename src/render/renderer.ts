@@ -712,7 +712,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         player.radius + (chassis.shape === "circle" ? 10 : 11),
       );
       playerGfx.stroke({ width: 2, color: 0x7a_f0_ff, alpha: 0.45 + 0.35 * dashPulse });
-    } else if (player.invulnMs > 0) {
+    } else if (player.hitFlashMs > 0) {
       drawChassisBody(
         playerGfx,
         chassis.shape,

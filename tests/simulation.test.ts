@@ -64,7 +64,10 @@ describe("simulation Slice 0", () => {
     expect(game.player.hp).toBeLessThan(25);
     expect(game.status).toBe("playing");
 
-    game.player.invulnMs = 0;
+    const enemy = game.enemies[0];
+    if (enemy) {
+      enemy.contactCooldownMs = 0;
+    }
     game.player.hp = 5;
     stepGame(game, idle(), FIXED_DT);
     expect(game.status).toBe("gameover");

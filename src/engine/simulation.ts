@@ -10,6 +10,7 @@ import {
   GEM_MAGNET_FACTOR,
   GEM_MAGNET_SPEED,
   GEM_RADIUS,
+  CONTACT_COOLDOWN_MS,
   HIT_FLASH_MS,
   NANOREPAIR_DROP_CHANCE,
   NANOREPAIR_DROP_COOLDOWN_MS,
@@ -17,7 +18,6 @@ import {
   NANOREPAIR_LIFE_MS,
   NANOREPAIR_RADIUS,
   nanorepairHealAmount,
-  PLAYER_INVULN_MS,
   SPAWN_DIRECTOR,
   WEAPONS,
   getExoskeletonSlotCap,
@@ -163,8 +163,6 @@ export function createGame(options: CreateGameOptions = {}): GameState {
       radius: chassis.radius,
       pickupRadius: chassis.pickupRadius,
       damageReduction: 0,
-      invulnMs: 0,
-      invulnFromZone: false,
       hitFlashMs: 0,
       facingX: DASH.defaultDirX,
       facingY: DASH.defaultDirY,
@@ -436,12 +434,7 @@ function updateKiteEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt:
 }
 
 function playerIgnoresDamage(state: GameState): boolean {
-  return state.invincible || state.player.dashing || state.player.invulnMs > 0;
-}
-
-function grantContactInvuln(state: GameState): void {
-  state.player.invulnMs = PLAYER_INVULN_MS;
-  state.player.invulnFromZone = false;
+  return state.invincible || state.player.dashing;
 }
 
 function applyLaserHit(state: GameState, damage: number): void {
@@ -450,7 +443,6 @@ function applyLaserHit(state: GameState, damage: number): void {
   }
 
   state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, damage));
-  grantContactInvuln(state);
   state.player.hitFlashMs = HIT_FLASH_MS + 40;
   addFx(state, state.player.x, state.player.y, "hit", 16, 160);
   if (state.player.hp <= 0) {
@@ -1036,7 +1028,6 @@ function applyEnemyProjectileHit(state: GameState, projectile: GameState["projec
   }
 
   state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, projectile.damage));
-  grantContactInvuln(state);
   state.player.hitFlashMs = HIT_FLASH_MS + 40;
   addFx(state, state.player.x, state.player.y, "hit", 16, 160);
   if (state.player.hp <= 0) {
@@ -1203,11 +1194,15 @@ function applyPassiveRegen(state: GameState, dt: number): void {
   state.player.hp = Math.min(state.player.maxHp, state.player.hp + regen * dt);
 }
 
-function applyContactDamage(state: GameState, dt: number): void {
-  state.player.invulnMs = Math.max(0, state.player.invulnMs - dt * 1000);
-  if (state.player.invulnMs <= 0) {
-    state.player.invulnFromZone = false;
+function tickContactCooldowns(state: GameState, dt: number): void {
+  const dtMs = dt * 1000;
+  for (const enemy of state.enemies) {
+    enemy.contactCooldownMs = Math.max(0, enemy.contactCooldownMs - dtMs);
   }
+}
+
+function applyContactDamage(state: GameState, dt: number): void {
+  tickContactCooldowns(state, dt);
   state.player.hitFlashMs = Math.max(0, state.player.hitFlashMs - dt * 1000);
   if (playerIgnoresDamage(state)) {
     return;
@@ -1220,6 +1215,9 @@ function applyContactDamage(state: GameState, dt: number): void {
     state.player.radius + MAX_ENEMY_RADIUS,
   );
   for (const enemy of nearby) {
+    if (enemy.hp <= 0 || enemy.contactCooldownMs > 0) {
+      continue;
+    }
     if (
       circlesOverlap(
         state.player.x,
@@ -1231,13 +1229,13 @@ function applyContactDamage(state: GameState, dt: number): void {
       )
     ) {
       state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, enemy.contactDamage));
-      grantContactInvuln(state);
+      enemy.contactCooldownMs = CONTACT_COOLDOWN_MS;
       state.player.hitFlashMs = HIT_FLASH_MS + 40;
       addFx(state, state.player.x, state.player.y, "hit", 16, 160);
       if (state.player.hp <= 0) {
         state.status = "gameover";
+        return;
       }
-      return;
     }
   }
 }

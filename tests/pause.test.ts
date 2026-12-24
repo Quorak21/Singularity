@@ -91,6 +91,7 @@ describe("pause Tab", () => {
     game.player.dashCooldownMs = 900;
     game.nanorepairDropCooldownMs = 400;
     enemy.telegraphMs = 300;
+    enemy.contactCooldownMs = 420;
 
     expect(togglePause(game)).toBe(true);
     const snapshot = {
@@ -106,6 +107,7 @@ describe("pause Tab", () => {
       dashCooldown: game.player.dashCooldownMs,
       lootCooldown: game.nanorepairDropCooldownMs,
       telegraph: enemy.telegraphMs,
+      contactCooldown: enemy.contactCooldownMs,
       spawnBudget: game.spawnBudget,
       enemies: game.enemies.length,
     };
@@ -124,6 +126,7 @@ describe("pause Tab", () => {
     expect(game.player.dashCooldownMs).toBe(snapshot.dashCooldown);
     expect(game.nanorepairDropCooldownMs).toBe(snapshot.lootCooldown);
     expect(enemy.telegraphMs).toBe(snapshot.telegraph);
+    expect(enemy.contactCooldownMs).toBe(snapshot.contactCooldown);
     expect(game.spawnBudget).toBe(snapshot.spawnBudget);
     expect(game.enemies.length).toBe(snapshot.enemies);
     expect(game.player.dashing).toBe(false);

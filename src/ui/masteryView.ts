@@ -348,6 +348,21 @@ export function metaChassisRows(
 }
 
 
+export function formatUnlockedMilestoneRecap(milestones: Array<number>): string | null {
+  if (milestones.length === 0) {
+    return null;
+  }
+  if (milestones.length <= 2) {
+    return `paliers ${milestones.map((level) => `Nv ${level}`).join(", ")}`;
+  }
+  const first = milestones.at(0);
+  const last = milestones.at(-1);
+  if (first === undefined || last === undefined) {
+    return null;
+  }
+  return `${milestones.length} paliers (Nv ${first} → ${last})`;
+}
+
 export function gameOverChassisLines(state: GameState): Array<string> {
   const def = CHASSIS[state.chassisId];
   const start = state.chassisMasteryAtRunStart[state.chassisId];
@@ -360,9 +375,11 @@ export function gameOverChassisLines(state: GameState): Array<string> {
   if (current.level > start.level) {
     parts.push(`Nv ${start.level} → ${current.level}`);
   }
-  const milestones = unlockedMasteryMilestones(start.level, current.level);
-  if (milestones.length > 0) {
-    parts.push(`paliers ${milestones.map((level) => `Nv ${level}`).join(", ")}`);
+  const milestoneRecap = formatUnlockedMilestoneRecap(
+    unlockedMasteryMilestones(start.level, current.level),
+  );
+  if (milestoneRecap) {
+    parts.push(milestoneRecap);
   }
   return [parts.join(" · ")];
 }
@@ -380,9 +397,11 @@ export function gameOverMasteryLines(state: GameState): Array<string> {
     if (current.level > start.level) {
       parts.push(`Nv ${start.level} → ${current.level}`);
     }
-    const milestones = unlockedMasteryMilestones(start.level, current.level);
-    if (milestones.length > 0) {
-      parts.push(`paliers ${milestones.map((level) => `Nv ${level}`).join(", ")}`);
+    const milestoneRecap = formatUnlockedMilestoneRecap(
+      unlockedMasteryMilestones(start.level, current.level),
+    );
+    if (milestoneRecap) {
+      parts.push(milestoneRecap);
     }
     if (overclockGained > 0 || current.overclockXp > start.overclockXp) {
       const startOc = weaponOverclockLevel(start);

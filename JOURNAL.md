@@ -13,6 +13,8 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 - Pause `Tab` : régénération et soin effectif de Nanoréparation
 - Save : `chassis.bastion` initialisé si une ancienne sauvegarde ne le contient pas
 - Plafond de slots armes / modules lié au niveau persistant de l'exo-squelette : `2 + floor(niveau / 25)` (2 → 6), affiché `Slots X`
+- Plus d'i-frames globales au hit : chaque ennemi a un cooldown de contact `650 ms` ; projectiles, lasers et zones restent indépendants
+- Game Over : recap compact des paliers, layout sans clip, cheats `F2` recalent la baseline de début de run
 
 ## PR #13 — 2ᵉ exo-squelette (`Volt`) + XP persistante d'exo-squelette (cap 100)
 

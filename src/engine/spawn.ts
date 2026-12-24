@@ -51,6 +51,7 @@ export function spawnEnemy(state: GameState, defId: string, x: number, y: number
     contactDamage: def.contactDamage,
     radius: def.radius,
     xp: def.xp,
+    contactCooldownMs: 0,
     hitFlashMs: 0,
     telegraphMs: 0,
     fireCooldownMs: initialFireCooldownMs(def),

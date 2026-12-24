@@ -240,10 +240,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   pause.append(pausePanel);
 
   const gameOver = el("div", "overlay interactive hidden");
-  const overPanel = el("div", "panel panel-wide");
+  const overPanel = el("div", "panel panel-wide panel-gameover");
   overPanel.append(el("h2", "", "Exo-squelette hors service"));
   const overStats = el("div", "stats-line");
-  const overMastery = el("div", "mastery-list");
+  const overMastery = el("div", "mastery-list gameover-mastery");
   const overPersist = el("p", "", "");
   const replayBtn = el("button", "primary interactive", "Rejouer");
   replayBtn.type = "button";

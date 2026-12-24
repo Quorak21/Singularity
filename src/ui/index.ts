@@ -8,6 +8,7 @@ export {
   formatMasteryLine,
   formatNanorepairHeal,
   formatSlotCap,
+  formatUnlockedMilestoneRecap,
   formatOverclockLine,
   formatSharedBonusSummary,
   formatSharedBonuses,

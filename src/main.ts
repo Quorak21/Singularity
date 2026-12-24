@@ -7,6 +7,7 @@ import {
   createGameLoop,
   createKeyboardController,
   refreshLiveMasteryBonuses,
+  snapshotMasteryBaseline,
   spawnEnemyNearPlayer,
   stepGame,
   togglePause,
@@ -110,6 +111,7 @@ async function boot(): Promise<void> {
       return;
     }
     refreshLiveMasteryBonuses(game, next, game.chassisMastery);
+    snapshotMasteryBaseline(game);
     ui.updateHud(game);
     if (game.status === "paused") {
       ui.showPause(game);
@@ -134,6 +136,7 @@ async function boot(): Promise<void> {
       return;
     }
     refreshLiveMasteryBonuses(game, game.weaponMastery, next);
+    snapshotMasteryBaseline(game);
     ui.updateHud(game);
     if (game.status === "paused") {
       ui.showPause(game);

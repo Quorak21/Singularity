@@ -1,4 +1,4 @@
-import { ENEMIES, HIT_FLASH_MS, JAMMER_ENEMY_ID, PLAYER_INVULN_MS } from "../data";
+import { ENEMIES, HIT_FLASH_MS, JAMMER_ENEMY_ID } from "../data";
 import type { EnemyZoneDef } from "../data/types";
 import { incomingPlayerDamage } from "./mastery";
 import { distSq } from "./math";
@@ -85,10 +85,7 @@ export function updateJammerZones(state: GameState, dt: number): void {
 }
 
 function zoneIgnoresDamage(state: GameState): boolean {
-  if (state.invincible || state.player.dashing) {
-    return true;
-  }
-  return state.player.invulnMs > 0 && !state.player.invulnFromZone;
+  return state.invincible || state.player.dashing;
 }
 
 export function applyJammerZoneDamage(state: GameState, dt: number): boolean {
@@ -110,8 +107,6 @@ export function applyJammerZoneDamage(state: GameState, dt: number): boolean {
     }
     state.jammerTickMs -= interval;
     state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, damage));
-    state.player.invulnMs = PLAYER_INVULN_MS;
-    state.player.invulnFromZone = true;
     state.player.hitFlashMs = HIT_FLASH_MS + 40;
     hit = true;
     if (state.player.hp <= 0) {

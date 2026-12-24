@@ -271,33 +271,30 @@ describe("Brouilleur / Zone", () => {
     expect(game.jammerZones).toHaveLength(0);
   });
 
-  it("respecte les i-frames de contact pour les dégâts de zone", () => {
+  it("inflige les dégâts de zone même après un hit de contact", () => {
     const game = createGame({ seed: 133, autoSpawn: false });
     game.weapons = [];
-    placeActiveZone(game, 0, 0);
-    game.player.invulnMs = 650;
-    game.player.invulnFromZone = false;
-    game.jammerTickMs = 490;
-    const hp = game.player.hp;
+    spawnEnemy(game, "scrapDrone", 0, 0);
     stepGame(game, idle(), FIXED_DT);
-    expect(game.player.hp).toBe(hp);
-    expect(game.jammerTickMs).toBeGreaterThanOrEqual(500);
+    expect(game.player.hp).toBe(90);
+
+    placeActiveZone(game, 0, 0);
+    game.jammerTickMs = 490;
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.player.hp).toBe(82);
   });
 
-  it("ouvre des i-frames après un tick de zone", () => {
+  it("n'empêche pas un hit de contact après un tick de zone", () => {
     const game = createGame({ seed: 136, autoSpawn: false });
     game.weapons = [];
     placeActiveZone(game, 0, 0);
     game.jammerTickMs = 490;
     stepGame(game, idle(), FIXED_DT);
     expect(game.player.hp).toBe(92);
-    expect(game.player.invulnMs).toBeGreaterThan(0);
-    expect(game.player.invulnFromZone).toBe(true);
 
     spawnEnemy(game, "scrapDrone", 0, 0);
-    const hp = game.player.hp;
     stepGame(game, idle(), FIXED_DT);
-    expect(game.player.hp).toBe(hp);
+    expect(game.player.hp).toBe(82);
   });
 
   it("conserve le timer de tick en sortant brièvement de la zone", () => {
