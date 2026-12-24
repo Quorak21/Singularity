@@ -1,0 +1,184 @@
+import { Application, Container, Graphics } from "pixi.js";
+import { ARENA, CHASSIS, DEFAULT_CHASSIS_ID, ENEMIES, WEAPONS } from "../data";
+import type { GameState } from "../engine/types";
+
+export interface GameRenderer {
+  draw: (state: GameState | null) => void;
+  resize: () => void;
+  destroy: () => void;
+}
+
+function requireChassis() {
+  const chassis = CHASSIS[DEFAULT_CHASSIS_ID];
+  if (!chassis) {
+    throw new Error("Missing default chassis data");
+  }
+  return chassis;
+}
+
+export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
+  const app = new Application();
+  await app.init({
+    resizeTo: host,
+    background: ARENA.background,
+    antialias: true,
+    autoDensity: true,
+    resolution: Math.min(window.devicePixelRatio || 1, 2),
+  });
+  host.appendChild(app.canvas);
+
+  const world = new Container();
+  const grid = new Graphics();
+  const gemsGfx = new Graphics();
+  const projectilesGfx = new Graphics();
+  const enemiesGfx = new Graphics();
+  const playerGfx = new Graphics();
+  const fxGfx = new Graphics();
+  world.addChild(grid, gemsGfx, projectilesGfx, enemiesGfx, playerGfx, fxGfx);
+  app.stage.addChild(world);
+
+  const chassis = requireChassis();
+  const weapon = WEAPONS.pulse;
+  const enemyDef = ENEMIES.scrapDrone;
+
+  const drawGrid = (camX: number, camY: number, viewW: number, viewH: number): void => {
+    grid.clear();
+    const size = ARENA.gridSize;
+    const left = camX - viewW / 2 - size;
+    const right = camX + viewW / 2 + size;
+    const top = camY - viewH / 2 - size;
+    const bottom = camY + viewH / 2 + size;
+    const startX = Math.floor(left / size) * size;
+    const startY = Math.floor(top / size) * size;
+
+    for (let x = startX; x <= right; x += size) {
+      const major = Math.round(x / size) % ARENA.majorEvery === 0;
+      grid.moveTo(x, top);
+      grid.lineTo(x, bottom);
+      grid.stroke({
+        width: major ? 2 : 1,
+        color: major ? ARENA.gridMajor : ARENA.gridMinor,
+        alpha: major ? 0.55 : 0.35,
+      });
+    }
+    for (let y = startY; y <= bottom; y += size) {
+      const major = Math.round(y / size) % ARENA.majorEvery === 0;
+      grid.moveTo(left, y);
+      grid.lineTo(right, y);
+      grid.stroke({
+        width: major ? 2 : 1,
+        color: major ? ARENA.gridMajor : ARENA.gridMinor,
+        alpha: major ? 0.55 : 0.35,
+      });
+    }
+  };
+
+  const draw = (state: GameState | null): void => {
+    const viewW = app.screen.width;
+    const viewH = app.screen.height;
+    const camX = state?.player.x ?? 0;
+    const camY = state?.player.y ?? 0;
+    world.position.set(viewW / 2 - camX, viewH / 2 - camY);
+    drawGrid(camX, camY, viewW, viewH);
+
+    gemsGfx.clear();
+    projectilesGfx.clear();
+    enemiesGfx.clear();
+    playerGfx.clear();
+    fxGfx.clear();
+
+    if (!state) {
+      playerGfx.circle(0, 0, chassis.radius + 6);
+      playerGfx.stroke({ width: 2, color: chassis.color, alpha: 0.35 });
+      return;
+    }
+
+    for (const gem of state.gems) {
+      gemsGfx.poly([
+        gem.x,
+        gem.y - gem.radius,
+        gem.x + gem.radius,
+        gem.y,
+        gem.x,
+        gem.y + gem.radius,
+        gem.x - gem.radius,
+        gem.y,
+      ]);
+      gemsGfx.fill({ color: 0x5dffb0, alpha: 0.95 });
+      gemsGfx.poly([
+        gem.x,
+        gem.y - gem.radius,
+        gem.x + gem.radius,
+        gem.y,
+        gem.x,
+        gem.y + gem.radius,
+        gem.x - gem.radius,
+        gem.y,
+      ]);
+      gemsGfx.stroke({ width: 1, color: 0xd9ffe9, alpha: 0.8 });
+    }
+
+    const projectileColor = weapon?.color ?? 0xffc14a;
+    for (const shot of state.projectiles) {
+      projectilesGfx.circle(shot.x, shot.y, shot.radius + 2);
+      projectilesGfx.fill({ color: projectileColor, alpha: 0.25 });
+      projectilesGfx.circle(shot.x, shot.y, shot.radius);
+      projectilesGfx.fill({ color: projectileColor, alpha: 1 });
+    }
+
+    const enemyColor = enemyDef?.color ?? 0xff4d6d;
+    for (const enemy of state.enemies) {
+      const flash = enemy.hitFlashMs > 0;
+      const color = flash ? 0xffffff : enemyColor;
+      enemiesGfx.poly([
+        enemy.x,
+        enemy.y - enemy.radius,
+        enemy.x + enemy.radius,
+        enemy.y + enemy.radius * 0.75,
+        enemy.x - enemy.radius,
+        enemy.y + enemy.radius * 0.75,
+      ]);
+      enemiesGfx.fill({ color, alpha: 0.95 });
+      enemiesGfx.circle(enemy.x, enemy.y + 1, 3);
+      enemiesGfx.fill({ color: 0x1a0b10, alpha: 0.9 });
+    }
+
+    const player = state.player;
+    const playerColor = player.hitFlashMs > 0 ? 0xffffff : chassis.color;
+    playerGfx.circle(player.x, player.y, player.radius + 5);
+    playerGfx.stroke({ width: 2, color: chassis.color, alpha: 0.35 });
+    playerGfx.circle(player.x, player.y, player.radius);
+    playerGfx.fill({ color: playerColor, alpha: 0.95 });
+    playerGfx.circle(player.x, player.y, player.radius * 0.45);
+    playerGfx.fill({ color: chassis.accent, alpha: 0.95 });
+    playerGfx.moveTo(player.x, player.y);
+    playerGfx.lineTo(
+      player.x + player.facingX * (player.radius + 8),
+      player.y + player.facingY * (player.radius + 8),
+    );
+    playerGfx.stroke({ width: 2, color: chassis.accent, alpha: 0.9 });
+
+    if (player.invulnMs > 0) {
+      playerGfx.circle(player.x, player.y, player.radius + 8);
+      playerGfx.stroke({ width: 2, color: 0xffc14a, alpha: 0.7 });
+    }
+
+    for (const burst of state.fx) {
+      const t = 1 - burst.lifeMs / burst.maxLifeMs;
+      const radius = burst.radius + t * 16;
+      const color = burst.kind === "death" ? 0xff4d6d : burst.kind === "pickup" ? 0x5dffb0 : 0xffffff;
+      fxGfx.circle(burst.x, burst.y, radius);
+      fxGfx.stroke({ width: 2, color, alpha: 1 - t });
+    }
+  };
+
+  return {
+    draw,
+    resize(): void {
+      app.resize();
+    },
+    destroy(): void {
+      app.destroy(true);
+    },
+  };
+}

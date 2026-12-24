@@ -1,0 +1,141 @@
+import "./style.css";
+import {
+  applyUpgrade,
+  createGame,
+  createGameLoop,
+  createKeyboardController,
+  stepGame,
+} from "./engine";
+import type { GameState } from "./engine/types";
+import { createRenderer } from "./render/renderer";
+import { applyRunResult, loadSave, writeSave } from "./save";
+import type { SaveData } from "./save/schema";
+import { createUi } from "./ui";
+import type { GameUi } from "./ui";
+
+const gameMount = document.querySelector<HTMLElement>("#game-mount");
+const uiMount = document.querySelector<HTMLElement>("#ui-mount");
+
+if (!gameMount || !uiMount) {
+  throw new Error("Missing #game-mount or #ui-mount");
+}
+
+const mountGame = gameMount;
+const mountUi = uiMount;
+
+async function boot(): Promise<void> {
+  let save: SaveData = loadSave();
+  let game: GameState | null = null;
+  let recordedGameOver = false;
+  let shownLevelUpKey = "";
+  let shownGameOver = false;
+  let ui: GameUi;
+
+  const renderer = await createRenderer(mountGame);
+  const keyboard = createKeyboardController();
+
+  const persistRun = (state: GameState): void => {
+    if (recordedGameOver) {
+      return;
+    }
+    recordedGameOver = true;
+    save = applyRunResult(save, { kills: state.kills, timeMs: state.timeMs });
+    writeSave(save);
+  };
+
+  const startRun = (): void => {
+    recordedGameOver = false;
+    shownGameOver = false;
+    shownLevelUpKey = "";
+    game = createGame({ seed: Date.now() >>> 0, autoSpawn: true });
+    ui.showRun();
+    ui.updateHud(game);
+  };
+
+  ui = createUi(mountUi, {
+    onStart: startRun,
+    onReplay: startRun,
+    onMenu: () => {
+      game = null;
+      shownGameOver = false;
+      shownLevelUpKey = "";
+      ui.showTitle(save);
+    },
+    onChooseUpgrade: (upgradeId: string) => {
+      if (!game) {
+        return;
+      }
+      applyUpgrade(game, upgradeId);
+      shownLevelUpKey = "";
+      if (game.status === "levelup") {
+        ui.showLevelUp(game);
+        shownLevelUpKey = game.pendingUpgrades.map((upgrade) => upgrade.id).join(",");
+      } else {
+        ui.hideLevelUp();
+      }
+      ui.updateHud(game);
+    },
+  });
+
+  ui.showTitle(save);
+  renderer.draw(null);
+
+  const loop = createGameLoop(
+    (dt) => {
+      if (!game) {
+        return;
+      }
+
+      if (game.status === "levelup") {
+        const choice = keyboard.consumeChoice();
+        if (choice !== null) {
+          const upgrade = game.pendingUpgrades[choice];
+          if (upgrade) {
+            applyUpgrade(game, upgrade.id);
+            shownLevelUpKey = "";
+          }
+        }
+      } else {
+        keyboard.consumeChoice();
+      }
+
+      if (game.status === "playing") {
+        stepGame(game, keyboard.getMove(), dt);
+      } else {
+        stepGame(game, { x: 0, y: 0 }, dt);
+      }
+
+      if (game.status === "levelup") {
+        const key = game.pendingUpgrades.map((upgrade) => upgrade.id).join(",");
+        if (key !== shownLevelUpKey) {
+          ui.showLevelUp(game);
+          shownLevelUpKey = key;
+        }
+      } else {
+        shownLevelUpKey = "";
+        ui.hideLevelUp();
+      }
+
+      if (game.status === "gameover") {
+        persistRun(game);
+        if (!shownGameOver) {
+          ui.showGameOver(game, save);
+          shownGameOver = true;
+        }
+      }
+
+      ui.updateHud(game);
+    },
+    () => {
+      renderer.draw(game);
+    },
+  );
+
+  window.addEventListener("resize", () => {
+    renderer.resize();
+  });
+
+  loop.start();
+}
+
+void boot();

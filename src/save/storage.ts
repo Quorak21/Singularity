@@ -1,0 +1,163 @@
+import {
+  SAVE_SCHEMA_VERSION,
+  SAVE_STORAGE_KEY,
+  createDefaultChassisProgress,
+  createDefaultSave,
+  createDefaultWeaponProgress,
+  type ChassisProgress,
+  type SaveData,
+  type WeaponProgress,
+} from "./schema";
+
+export interface StorageLike {
+  getItem: (key: string) => string | null;
+  setItem: (key: string, value: string) => void;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function asFiniteNumber(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function asNonNegativeInt(value: unknown, fallback: number): number {
+  const n = asFiniteNumber(value, fallback);
+  return Math.max(0, Math.floor(n));
+}
+
+function parseWeaponProgress(value: unknown): WeaponProgress {
+  const fallback = createDefaultWeaponProgress();
+  if (!isRecord(value)) {
+    return fallback;
+  }
+  return {
+    xp: asNonNegativeInt(value.xp, fallback.xp),
+    level: Math.max(1, asNonNegativeInt(value.level, fallback.level)),
+    overclockXp: asNonNegativeInt(value.overclockXp, fallback.overclockXp),
+  };
+}
+
+function parseChassisProgress(value: unknown): ChassisProgress {
+  const fallback = createDefaultChassisProgress();
+  if (!isRecord(value)) {
+    return fallback;
+  }
+  return {
+    xp: asNonNegativeInt(value.xp, fallback.xp),
+    level: Math.max(1, asNonNegativeInt(value.level, fallback.level)),
+  };
+}
+
+function parseProgressMap<T>(
+  value: unknown,
+  parseEntry: (entry: unknown) => T,
+  defaults: Record<string, T>,
+): Record<string, T> {
+  const result: Record<string, T> = { ...defaults };
+  if (!isRecord(value)) {
+    return result;
+  }
+  for (const [id, entry] of Object.entries(value)) {
+    result[id] = parseEntry(entry);
+  }
+  return result;
+}
+
+function parseSharedBonuses(value: unknown): Record<string, number> {
+  if (!isRecord(value)) {
+    return {};
+  }
+  const bonuses: Record<string, number> = {};
+  for (const [id, amount] of Object.entries(value)) {
+    bonuses[id] = asFiniteNumber(amount, 0);
+  }
+  return bonuses;
+}
+
+/** Normalise une sauvegarde v1 partielle ou migrée. */
+export function normalizeSaveV1(raw: Record<string, unknown>): SaveData {
+  const defaults = createDefaultSave();
+  const stats = isRecord(raw.stats) ? raw.stats : {};
+  const account = isRecord(raw.account) ? raw.account : {};
+
+  return {
+    schemaVersion: SAVE_SCHEMA_VERSION,
+    stats: {
+      runs: asNonNegativeInt(stats.runs, defaults.stats.runs),
+      kills: asNonNegativeInt(stats.kills, defaults.stats.kills),
+      bestTimeMs: asNonNegativeInt(stats.bestTimeMs, defaults.stats.bestTimeMs),
+    },
+    weapons: parseProgressMap(raw.weapons, parseWeaponProgress, defaults.weapons),
+    chassis: parseProgressMap(raw.chassis, parseChassisProgress, defaults.chassis),
+    account: {
+      highestTierCleared: asNonNegativeInt(account.highestTierCleared, defaults.account.highestTierCleared),
+      sharedBonuses: parseSharedBonuses(account.sharedBonuses),
+    },
+  };
+}
+
+/**
+ * Point d'entrée de migration. La v1 est la première version ;
+ * toute version inconnue ou future retombe sur une save saine.
+ */
+export function migrateSave(raw: unknown): SaveData {
+  if (!isRecord(raw)) {
+    return createDefaultSave();
+  }
+
+  const version = raw.schemaVersion;
+  if (version === SAVE_SCHEMA_VERSION || version === undefined) {
+    return normalizeSaveV1(raw);
+  }
+
+  if (typeof version === "number" && version < SAVE_SCHEMA_VERSION) {
+    return normalizeSaveV1({ ...raw, schemaVersion: SAVE_SCHEMA_VERSION });
+  }
+
+  return createDefaultSave();
+}
+
+export function parseSaveJson(text: string | null): SaveData {
+  if (text === null || text.trim() === "") {
+    return createDefaultSave();
+  }
+  try {
+    return migrateSave(JSON.parse(text) as unknown);
+  } catch {
+    return createDefaultSave();
+  }
+}
+
+export function serializeSave(save: SaveData): string {
+  return JSON.stringify(save);
+}
+
+export function loadSave(storage: StorageLike = localStorage): SaveData {
+  try {
+    return parseSaveJson(storage.getItem(SAVE_STORAGE_KEY));
+  } catch {
+    return createDefaultSave();
+  }
+}
+
+export function writeSave(save: SaveData, storage: StorageLike = localStorage): void {
+  storage.setItem(SAVE_STORAGE_KEY, serializeSave(save));
+}
+
+export interface RunResult {
+  kills: number;
+  timeMs: number;
+}
+
+export function applyRunResult(save: SaveData, result: RunResult): SaveData {
+  return {
+    ...save,
+    stats: {
+      runs: save.stats.runs + 1,
+      kills: save.stats.kills + Math.max(0, Math.floor(result.kills)),
+      bestTimeMs: Math.max(save.stats.bestTimeMs, Math.max(0, Math.floor(result.timeMs))),
+    },
+  };
+}

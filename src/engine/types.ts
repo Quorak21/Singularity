@@ -1,0 +1,102 @@
+import type { UpgradeDef } from "../data/types";
+import type { Rng } from "./rng";
+
+export type RunStatus = "playing" | "levelup" | "gameover";
+
+export interface PlayerState {
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+  moveSpeed: number;
+  radius: number;
+  pickupRadius: number;
+  invulnMs: number;
+  hitFlashMs: number;
+  facingX: number;
+  facingY: number;
+}
+
+export interface WeaponRuntime {
+  id: string;
+  damage: number;
+  fireRate: number;
+  cooldownMs: number;
+  projectileSpeed: number;
+  projectileRadius: number;
+  projectileLifetime: number;
+  range: number;
+  extraProjectiles: number;
+}
+
+export interface EnemyState {
+  id: number;
+  defId: string;
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+  moveSpeed: number;
+  contactDamage: number;
+  radius: number;
+  xp: number;
+  hitFlashMs: number;
+}
+
+export interface ProjectileState {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  damage: number;
+  radius: number;
+  lifeMs: number;
+}
+
+export interface GemState {
+  id: number;
+  x: number;
+  y: number;
+  value: number;
+  radius: number;
+}
+
+export interface FxBurst {
+  id: number;
+  x: number;
+  y: number;
+  lifeMs: number;
+  maxLifeMs: number;
+  kind: "hit" | "death" | "pickup";
+  radius: number;
+}
+
+export interface GameState {
+  status: RunStatus;
+  timeMs: number;
+  kills: number;
+  level: number;
+  xp: number;
+  xpToNext: number;
+  pendingLevelUps: number;
+  pendingUpgrades: UpgradeDef[];
+  upgradeStacks: Record<string, number>;
+  player: PlayerState;
+  weapon: WeaponRuntime;
+  enemies: EnemyState[];
+  projectiles: ProjectileState[];
+  gems: GemState[];
+  fx: FxBurst[];
+  spawnCooldownMs: number;
+  nextId: number;
+  autoSpawn: boolean;
+  rng: Rng;
+}
+
+export interface CreateGameOptions {
+  seed?: number;
+  chassisId?: string;
+  weaponId?: string;
+  autoSpawn?: boolean;
+}

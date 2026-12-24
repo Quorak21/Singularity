@@ -1,0 +1,22 @@
+{
+  "name": "singularity",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Singularity — survivors-like 2D top-down post-apo cyber",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "pixi.js": "^8.24.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
