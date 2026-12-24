@@ -52,7 +52,7 @@ Les spécialistes rares ont un **budget lourd**. Le Sniper et le Brouilleur ont 
 
 - **Laser / Sniper** — trait de visée puis tir rapide en ligne. Plafond simultané `maxAlive`.
 - **Relais / Support** — pylône fixe, aura de soutien non cumulable (`-25 %` dégâts subis, `+15 %` vitesse) ; cible prioritaire. Un Relais ne se buffe pas lui-même ni un autre Relais. Sans plafond `maxAlive`.
-- **Brouilleur / Zone** — octogone vert lime, mi-distance. Dépose des zones d’énergie temporaires au sol (télégraphe court puis phase active) : `8` PV toutes les `500 ms` et ralentissement `-25 %` non cumulable. Coût `8`, plafond `maxAlive: 15`.
+- **Brouilleur / Zone** — octogone vert lime, mi-distance. Dépose des zones d’énergie temporaires au sol (télégraphe court puis phase active) : `8` PV toutes les `500 ms` et ralentissement `-25 %` non cumulable. Les dégâts de zone respectent le dash et les i-frames. Coût `8`, plafond `maxAlive: 15`.
 
 ### Élites
 

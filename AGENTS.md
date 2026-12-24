@@ -70,3 +70,37 @@ npm test
 - `schemaVersion: 1` dès la Slice 0
 - Stats déjà persistées : runs, kills, meilleur temps
 - Emplacements déjà prévus : XP d’armes, Overclock, XP de châssis, paliers, bonus partagés
+
+## Pièges déjà rencontrés (review Slice 0)
+
+À relire avant d’ajouter une arme, un ennemi, une zone ou un spawn. Chaque point a déjà cassé une run ou un test.
+
+### Collisions et volumes
+
+- Une collision de zone ou de ramassage teste le **corps** du châssis (`rayon zone + rayon joueur`), jamais seulement le centre.
+- Un projectile perforant continue après un hit tant que `pierceRemaining > 0`. Le `break` ne s’applique qu’au dernier ennemi touché. Tester deux ennemis **superposés dans le même pas**.
+- Après un spawn hors arène, `clamp` peut coller l’ennemi sur le châssis. Retenter une position dans l’arène, ou refuser le spawn. Ne jamais laisser un clamp réduire la distance sous `rayon joueur + rayon ennemi`.
+
+### Dégâts, dash, i-frames, pause
+
+- Contact, projectile ennemi, laser et zone doivent partager la même règle : dash, `invulnMs`, mode invincible.
+- Un tick de zone qui respecte les i-frames de contact doit aussi **ouvrir** `invulnMs`, sinon le contact de la frame suivante passe encore.
+- Au level-up, le jeu est en pause : zones, télégraphes, timers de tick et durées de zone ne s’écoulent pas.
+- Ordre d’un tick : contact puis zone, pour que les i-frames de contact couvrent le tick de zone de la même frame.
+
+### Portée, ciblage, spawn
+
+- La portée d’une arme à projectile doit rester `<=` trajet réel (`vitesse × durée de vie`) + rayons. Un upgrade de portée sans vitesse ni durée fait tirer dans le vide.
+- Si le GDD dit qu’un ennemi est **cible prioritaire** (Relais), le ciblage automatique le préfère au plus proche.
+- `pendingSpawnId` ne doit pas bloquer le flux de masse : si le type en attente n’est pas payable, acheter un type moins cher déjà éligible.
+- Un timer de dégâts périodiques ne se remet pas à zéro dès que le châssis sort une frame de la zone.
+
+### Save, input, UI dev
+
+- `writeSave` ne doit jamais interrompre la run (quota, mode privé, stockage indisponible).
+- Au `blur` de la fenêtre, vider aussi dash et choix 1/2/3 en attente.
+- Game Over masque le panneau dev.
+
+### Reviews périodiques
+
+Toutes les 10 PR, une review cherche erreurs, failles de gameplay, code mort et perf. Les correctifs restent dans cette PR. La run reste lançable en 1 clic.

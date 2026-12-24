@@ -201,6 +201,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     },
     showGameOver(state: GameState, save: SaveData): void {
       setHidden(levelUp, true);
+      setHidden(devPanel, true);
       setHidden(gameOver, false);
       overStats.replaceChildren(
         el("div", "", `Temps ${formatTime(state.timeMs)}`),

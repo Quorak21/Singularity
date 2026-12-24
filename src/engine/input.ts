@@ -60,6 +60,8 @@ export function createKeyboardController(target: Window = window): KeyboardContr
 
   const onBlur = (): void => {
     pressed.clear();
+    pendingChoice = null;
+    pendingDash = false;
   };
 
   target.addEventListener("keydown", onKeyDown);

@@ -271,6 +271,44 @@ describe("Brouilleur / Zone", () => {
     expect(game.jammerZones).toHaveLength(0);
   });
 
+  it("respecte les i-frames de contact pour les dégâts de zone", () => {
+    const game = createGame({ seed: 133, autoSpawn: false });
+    game.weapons = [];
+    placeActiveZone(game, 0, 0);
+    game.player.invulnMs = 650;
+    game.jammerTickMs = 490;
+    const hp = game.player.hp;
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.player.hp).toBe(hp);
+  });
+
+  it("touche le châssis dès que le corps entre dans la zone", () => {
+    const game = createGame({ seed: 134, autoSpawn: false });
+    game.weapons = [];
+    const zone = placeActiveZone(game, 0, 0);
+    game.player.x = zone.radius + game.player.radius - 2;
+    game.player.y = 0;
+    game.jammerTickMs = 490;
+    const hp = game.player.hp;
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.player.hp).toBe(hp - 8);
+  });
+
+  it("gèle les zones pendant le level-up", () => {
+    const game = createGame({ seed: 135, autoSpawn: false });
+    game.weapons = [];
+    const zone = placeActiveZone(game, 0, 0);
+    const remaining = zone.remainingMs;
+    game.gems.push({ id: 99, x: 0, y: 0, value: 10, radius: 6 });
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.status).toBe("levelup");
+    const frozen = game.jammerZones[0]?.remainingMs;
+    expect(frozen).toBeDefined();
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.jammerZones[0]?.remainingMs).toBe(frozen);
+    expect(remaining).toBeGreaterThan(0);
+  });
+
   it("droppe 5 XP et ne peut pas être Élite", () => {
     const jammer = ENEMIES.jammer;
     const relay = ENEMIES.relay;

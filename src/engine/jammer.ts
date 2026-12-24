@@ -13,13 +13,18 @@ function nextId(state: GameState): number {
   return id;
 }
 
-export function playerInActiveJammerZone(state: GameState): boolean {
+function playerOverlapsZone(state: GameState, zone: GameState["jammerZones"][number]): boolean {
   const player = state.player;
+  const reach = zone.radius + player.radius;
+  return distSq(player.x, player.y, zone.x, zone.y) <= reach * reach;
+}
+
+export function playerInActiveJammerZone(state: GameState): boolean {
   for (const zone of state.jammerZones) {
     if (zone.phase !== "active") {
       continue;
     }
-    if (distSq(player.x, player.y, zone.x, zone.y) <= zone.radius * zone.radius) {
+    if (playerOverlapsZone(state, zone)) {
       return true;
     }
   }
@@ -28,16 +33,24 @@ export function playerInActiveJammerZone(state: GameState): boolean {
 
 export function playerJammerSlowFactor(state: GameState): number {
   let factor = 1;
-  const player = state.player;
   for (const zone of state.jammerZones) {
     if (zone.phase !== "active") {
       continue;
     }
-    if (distSq(player.x, player.y, zone.x, zone.y) <= zone.radius * zone.radius) {
+    if (playerOverlapsZone(state, zone)) {
       factor = Math.min(factor, zone.slowFactor);
     }
   }
   return factor;
+}
+
+function overlappingActiveZone(state: GameState): GameState["jammerZones"][number] | undefined {
+  for (const zone of state.jammerZones) {
+    if (zone.phase === "active" && playerOverlapsZone(state, zone)) {
+      return zone;
+    }
+  }
+  return undefined;
 }
 
 export function dropJammerZone(
@@ -83,18 +96,19 @@ export function updateJammerZones(state: GameState, dt: number): void {
 }
 
 function zoneIgnoresDamage(state: GameState): boolean {
-  return state.invincible || state.player.dashing;
+  return state.invincible || state.player.dashing || state.player.invulnMs > 0;
 }
 
 export function applyJammerZoneDamage(state: GameState, dt: number): boolean {
-  if (!playerInActiveJammerZone(state)) {
+  const zone = overlappingActiveZone(state);
+  if (!zone) {
     state.jammerTickMs = 0;
     return false;
   }
 
   const zoneDef = jammerZoneDef();
-  const interval = Math.max(1, zoneDef?.tickIntervalMs ?? 500);
-  const damage = zoneDef?.tickDamage ?? 8;
+  const interval = Math.max(1, zone.tickIntervalMs ?? zoneDef?.tickIntervalMs ?? 500);
+  const damage = zone.tickDamage ?? zoneDef?.tickDamage ?? 8;
   state.jammerTickMs += dt * 1000;
 
   let hit = false;

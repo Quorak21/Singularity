@@ -149,6 +149,39 @@ describe("Impulsion recalibrée", () => {
     }
     expect(first.hp).toBe(firstHpAfterPierce);
   });
+
+  it("pénètre deux ennemis superposés dans le même pas de simulation", () => {
+    const game = createGame({ seed: 13, autoSpawn: false });
+    game.weapons = [];
+
+    const first = spawnEnemy(game, "scrapDrone", 70, 0);
+    const second = spawnEnemy(game, "scrapDrone", 70, 0);
+    first.hp = 80;
+    first.maxHp = 80;
+    second.hp = 80;
+    second.maxHp = 80;
+    first.moveSpeed = 0;
+    second.moveSpeed = 0;
+
+    game.projectiles.push({
+      id: 501,
+      x: 70,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      damage: 10,
+      radius: 4,
+      lifeMs: 400,
+      color: 0xff_c1_4a,
+      pierceRemaining: 1,
+      hitIds: [],
+      owner: "player",
+    });
+
+    stepGame(game, idle(), FIXED_DT);
+    expect(first.hp).toBe(70);
+    expect(second.hp).toBe(70);
+  });
 });
 
 describe("Arc Tesla", () => {

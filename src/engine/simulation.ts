@@ -983,8 +983,8 @@ function updateProjectiles(state: GameState, dt: number): void {
           projectile.pierceRemaining -= 1;
         } else {
           consumed = true;
+          break;
         }
-        break;
       }
     }
 
@@ -1191,7 +1191,9 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   updateFx(state, dt);
   updateChains(state, dt);
   updateLasers(state, dt);
-  updateJammerZones(state, dt);
+  if (state.status !== "levelup") {
+    updateJammerZones(state, dt);
+  }
   updateDashTrail(state, dt);
 
   if (state.status !== "playing") {
@@ -1210,10 +1212,10 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   updateProjectiles(state, dt);
   updateGems(state, dt);
   updateNanorepairs(state, dt);
-  if (applyJammerZoneDamage(state, dt)) {
+  applyContactDamage(state, dt);
+  if (state.status === "playing" && applyJammerZoneDamage(state, dt)) {
     addFx(state, state.player.x, state.player.y, "hit", 16, 160);
   }
-  applyContactDamage(state, dt);
   refreshSupportAuras(state);
 
   if (state.autoSpawn && state.status === "playing") {
