@@ -125,20 +125,35 @@ export interface SpawnTypeDef {
   maxAlive?: number;
 }
 
-export interface FormationMemberDef {
-  enemyId: string;
-  count: number;
+export type FormationKind = "cluster" | "ring" | "squad";
+
+export interface FormationScalePoint {
+  timeMs: number;
+  hunterCount: number;
+  shooterCount: number;
 }
 
 export interface FormationDef {
   id: string;
-  members: Array<FormationMemberDef>;
+  name: string;
+  kind: FormationKind;
+  unlockTimeMs: number;
+  specialistUnlockTimeMs?: number;
+  ringRadius?: number;
+  scale: Array<FormationScalePoint>;
+}
+
+export interface SpawnBudgetPoint {
+  timeMs: number;
+  massPerSecond: number;
+  specialistPerSecond: number;
 }
 
 export interface SpawnDirectorDef {
   budgetPerSecondStart: number;
   budgetPerSecondEnd: number;
   budgetRampMs: number;
+  budgetCurve: Array<SpawnBudgetPoint>;
   maxBankedBudget: number;
   startingBudget: number;
   specialistBudgetPerSecondStart: number;
@@ -149,6 +164,7 @@ export interface SpawnDirectorDef {
   spawnDistanceMax: number;
   formationFirstMs: number;
   formationIntervalMs: number;
+  formationIntervalEndMs: number;
   formationSpread: number;
   maxPurchasesPerTick: number;
   types: Array<SpawnTypeDef>;

@@ -2,6 +2,7 @@ import {
   CHASSIS,
   DEFAULT_CHASSIS_ID,
   ENEMIES,
+  SPAWN_DIRECTOR,
   weaponOverclockLevel,
 } from "../data";
 import type { GameState } from "../engine/types";
@@ -53,6 +54,7 @@ export interface UiHandlers {
   onDevChassisToCap?: () => void;
   onDevSkipRunTime?: () => void;
   onDevJumpNearEnd?: () => void;
+  onDevSpawnFormation?: (formationId: string) => void;
 }
 
 export interface GameUi {
@@ -195,7 +197,24 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     nearEndBtn.type = "button";
     nearEndBtn.addEventListener("click", () => handlers.onDevJumpNearEnd?.());
     timeList.append(skipTimeBtn, nearEndBtn);
-    devPanel.append(devTitle, devList, masteryTitle, masteryList, timeTitle, timeList);
+    const formationTitle = el("div", "dev-panel-title", "DEV · FORMATIONS");
+    const formationList = el("div", "dev-panel-list");
+    for (const formation of SPAWN_DIRECTOR.formations) {
+      const button = el("button", "dev-spawn interactive", formation.name);
+      button.type = "button";
+      button.addEventListener("click", () => handlers.onDevSpawnFormation?.(formation.id));
+      formationList.append(button);
+    }
+    devPanel.append(
+      devTitle,
+      devList,
+      masteryTitle,
+      masteryList,
+      timeTitle,
+      timeList,
+      formationTitle,
+      formationList,
+    );
   }
 
   const title = el("div", "overlay interactive");

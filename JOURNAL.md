@@ -2,6 +2,16 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #17 — Enrichissement des formations (20 min)
+
+- Flux de fond : budgets de **masse** et de **spécialistes** séparés, montée continue de `0:00` à `20:00`
+- Arrivées inchangées : Tireur ~`35 s`, Sniper ~`58 s`, Relais ~`75 s`, Brouilleur ~`90 s`
+- Plafonds : Sniper `maxAlive: 2`, Brouilleur `maxAlive: 15`, Relais sans plafond
+- Formations ponctuelles **Essaim**, **Encerclement** et **Escouade**, taille croissante, spécialiste d’Escouade après `2–3 min`
+- Encerclement : anneau à distance sûre ; un slot hors arène ou trop proche est retiré ou replacé, jamais collé sur l’exo-squelette
+- Timer de formation gelé en pause `Tab`, level-up, Game Over et Victoire
+- Panneau dev `F2` : section **Formations** (`Essaim`, `Encerclement`, `Escouade`)
+
 ## PR #16 — Timer de run 20 min
 
 - Chrono de run jusqu’à **20:00**, constantes `RUN_DURATION_MS` et `MINI_BOSS_TIME_MS` dans `src/data/`
