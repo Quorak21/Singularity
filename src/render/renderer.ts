@@ -3,6 +3,13 @@ import {
   ARENA,
   CHASSIS,
   DEFAULT_CHASSIS_ID,
+  ELITE_HP_BAR_BACK,
+  ELITE_HP_BAR_FILL,
+  ELITE_HP_BAR_HEIGHT,
+  ELITE_HP_BAR_WIDTH,
+  ELITE_RING_GOLD,
+  ELITE_RING_HIGHLIGHT,
+  ELITE_RING_MAGENTA,
   ENEMIES,
   HIT_TINT_MS,
   MAX_COMBAT_POPUPS,
@@ -812,7 +819,8 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     for (const enemy of state.enemies) {
       const telegraphVisible =
         enemy.telegraphMs > 0 && inView(enemy.aimX, enemy.aimY, 96);
-      if (!inView(enemy.x, enemy.y, enemy.radius + 24) && !telegraphVisible) {
+      const cullPad = enemy.isElite ? enemy.radius + 36 : enemy.radius + 24;
+      if (!inView(enemy.x, enemy.y, cullPad) && !telegraphVisible) {
         continue;
       }
       const def = ENEMIES[enemy.defId];
@@ -857,6 +865,13 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         });
         enemiesGfx.circle(enemy.x, enemy.y, 4 + telegraphT * 3);
         enemiesGfx.fill({ color: 0xff_fb_d6, alpha: 0.55 + 0.4 * telegraphT });
+      }
+
+      if (enemy.isElite) {
+        enemiesGfx.circle(enemy.x, enemy.y, enemy.radius + 7.2);
+        enemiesGfx.stroke({ width: 2.4, color: ELITE_RING_MAGENTA, alpha: 0.92 });
+        enemiesGfx.circle(enemy.x, enemy.y, enemy.radius + 4.4);
+        enemiesGfx.stroke({ width: 2.1, color: ELITE_RING_GOLD, alpha: 0.96 });
       }
 
       if (def?.shape === "octagon") {
@@ -937,8 +952,49 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         enemiesGfx.fill({ color: 0x1a_0b_10, alpha: 0.9 });
       }
 
+      if (enemy.isElite) {
+        if (def?.shape === "diamond") {
+          enemiesGfx.poly([
+            enemy.x,
+            enemy.y - enemy.radius,
+            enemy.x + enemy.radius,
+            enemy.y,
+            enemy.x,
+            enemy.y + enemy.radius,
+            enemy.x - enemy.radius,
+            enemy.y,
+          ]);
+          enemiesGfx.stroke({ width: 1.7, color: ELITE_RING_HIGHLIGHT, alpha: 0.95 });
+        } else {
+          enemiesGfx.poly([
+            enemy.x,
+            enemy.y - enemy.radius,
+            enemy.x + enemy.radius,
+            enemy.y + enemy.radius * 0.75,
+            enemy.x - enemy.radius,
+            enemy.y + enemy.radius * 0.75,
+          ]);
+          enemiesGfx.stroke({ width: 1.7, color: ELITE_RING_HIGHLIGHT, alpha: 0.95 });
+        }
+
+        const barW = ELITE_HP_BAR_WIDTH;
+        const barH = ELITE_HP_BAR_HEIGHT;
+        const barX = enemy.x - barW / 2;
+        const barY = enemy.y - enemy.radius - 11;
+        const ratio = enemy.maxHp > 0 ? Math.max(0, Math.min(1, enemy.hp / enemy.maxHp)) : 0;
+        enemiesGfx.rect(barX, barY, barW, barH);
+        enemiesGfx.fill({ color: ELITE_HP_BAR_BACK, alpha: 0.92 });
+        if (ratio > 0) {
+          enemiesGfx.rect(barX, barY, barW * ratio, barH);
+          enemiesGfx.fill({ color: ELITE_HP_BAR_FILL, alpha: 0.96 });
+        }
+        enemiesGfx.rect(barX, barY, barW, barH);
+        enemiesGfx.stroke({ width: 1, color: ELITE_RING_HIGHLIGHT, alpha: 0.88 });
+      }
+
       if (enemy.supportBuffed) {
-        enemiesGfx.circle(enemy.x, enemy.y - enemy.radius - 3.2, 2.15);
+        const buffY = enemy.isElite ? enemy.y - enemy.radius - 16.5 : enemy.y - enemy.radius - 3.2;
+        enemiesGfx.circle(enemy.x, buffY, 2.15);
         enemiesGfx.fill({ color: 0xff_e7_8a, alpha: 0.92 });
       }
     }

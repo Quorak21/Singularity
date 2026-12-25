@@ -2,6 +2,16 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #21 — Élites périodiques
+
+- Élite = version plus grosse et plus forte d’un mob de **Masse** uniquement : Chasseur ou Tireur ; Sniper, Relais et Brouilleur jamais en Élite
+- Multiplicateurs : rayon `×1,45`, PV `×4`, dégâts contact et projectile Tireur `×1,5`, vitesse `×1,1`
+- Première Élite à **1:30**, puis toutes les `90 s` avant **10:00**, `75 s` de **10:00** à **15:00**, `60 s` ensuite ; timer gelé en pause, level-up, Game Over et Victoire
+- Spawn sûr selon le rayon Élite ; report si aucune position sûre, jamais collée sur l’exo-squelette
+- Kill : gemme d’XP `×5`, XP de maîtrise armes / exo `×4`, **16 Scraps** garantis décalés de la gemme
+- Greybox : anneau or / magenta, contour net, barre de PV compacte au-dessus de l’Élite
+- Panneau dev `F2` : **Élite Chasseur** et **Élite Tireur**
+
 ## PR #20 — Review et stabilisation
 
 - Review du code jouable après timer 20 min, formations, Scraps, coffres et Condensateur
