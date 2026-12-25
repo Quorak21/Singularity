@@ -1,6 +1,6 @@
 # Singularity
 
-Jeu d’action 2D top-down à vagues, post-apo cyber. Fondation jouable (Slice 0, greybox).
+Jeu d’action 2D top-down à vagues, post-apo cyber. Run jouable de 20 min (greybox).
 
 ## Documentation
 

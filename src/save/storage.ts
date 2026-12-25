@@ -110,11 +110,13 @@ export function migrateSave(raw: unknown): SaveData {
   }
 
   const version = raw.schemaVersion;
-  if (version === SAVE_SCHEMA_VERSION || version === undefined) {
+  const numericVersion =
+    typeof version === "string" && version.trim() !== "" ? Number(version) : version;
+  if (numericVersion === SAVE_SCHEMA_VERSION || version === undefined) {
     return normalizeSaveV1(raw);
   }
 
-  if (typeof version === "number" && version < SAVE_SCHEMA_VERSION) {
+  if (typeof numericVersion === "number" && numericVersion < SAVE_SCHEMA_VERSION) {
     return normalizeSaveV1({ ...raw, schemaVersion: SAVE_SCHEMA_VERSION });
   }
 

@@ -10,10 +10,12 @@ import {
   GEM_MAGNET_FACTOR,
   GEM_MAGNET_SPEED,
   GEM_RADIUS,
+  MAX_GEMS,
+  MAX_NANOREPAIR_DROPS,
+  MAX_SCRAP_DROPS,
   CONTACT_COOLDOWN_MS,
   NANOREPAIR_DROP_CHANCE,
   NANOREPAIR_DROP_COOLDOWN_MS,
-  NANOREPAIR_HEAL,
   NANOREPAIR_LIFE_MS,
   NANOREPAIR_RADIUS,
   nanorepairHealAmount,
@@ -33,20 +35,23 @@ import {
   xpRequiredForLevel,
 } from "../data";
 import type { EnemyDef, WeaponDef } from "../data/types";
+import { clampEntityToArena, clampPointToArena } from "./arenaClamp";
 import { circleHitsSegment, circlesOverlap } from "./collision";
+import { nextEntityId } from "./ids";
 import type { MoveInput } from "./input";
 import { applyLevelUpChoice, rollLevelUpChoices } from "./levelup";
-import { clamp, distSq, normalize } from "./math";
+import { distSq, normalize } from "./math";
 import { orbitDronePosition } from "./orbit";
 import { createRng } from "./rng";
 import {
   applyJammerZoneDamage,
   dropJammerZone,
+  playerIgnoresDamage,
   playerJammerSlowFactor,
   updateJammerZones,
 } from "./jammer";
 import { tickSpawnDirector } from "./spawn";
-import { enemyHash } from "./spatial";
+import { enemyHash, hashedMaxEnemyRadius, maxAliveEnemyRadius } from "./spatial";
 import {
   enemyDamageTaken,
   enemyMoveSpeed,
@@ -77,6 +82,7 @@ import {
   grantKillMasteryXp,
   incomingPlayerDamage,
 } from "./mastery";
+import { pulseTravelLifeSeconds } from "./weaponRuntime";
 import { applyRunXp } from "./xp";
 import {
   applyRunObjectDamageToWeapon,
@@ -84,7 +90,6 @@ import {
   tryInteractScrapChest,
 } from "./chests";
 
-const MAX_ENEMY_RADIUS = 16;
 const SEPARATION_QUERY_RADIUS = 48;
 
 export { spawnEnemy, spawnEnemyNearPlayer } from "./spawn";
@@ -97,10 +102,14 @@ function requireDef<T>(table: Record<string, T>, id: string, kind: string): T {
   return def;
 }
 
-function nextId(state: GameState): number {
-  const id = state.nextId;
-  state.nextId += 1;
-  return id;
+function capOldest<T>(items: Array<T>, max: number): void {
+  if (items.length > max) {
+    items.splice(0, items.length - max);
+  }
+}
+
+function enemyQueryRadius(extra: number): number {
+  return extra + hashedMaxEnemyRadius();
 }
 
 function createWeaponRuntime(def: WeaponDef): WeaponRuntime {
@@ -224,11 +233,10 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     runXpFactor: 1,
   };
 
-  const bonuses = computeSharedBonuses(state.weaponMastery, state.chassisMastery);
-  applySharedBonusesToChassis(state, bonuses);
+  applySharedBonusesToChassis(state, state.sharedBonuses);
   applySharedBonusesToWeapon(
     startingWeapon,
-    bonuses,
+    state.sharedBonuses,
     state.weaponMastery[startingWeapon.id]?.level ?? 1,
     weaponOverclockLevel(state.weaponMastery[startingWeapon.id] ?? createDefaultWeaponMastery()),
   );
@@ -241,7 +249,7 @@ export function isRunEnded(status: GameState["status"]): boolean {
 }
 
 export function isRunFrozen(status: GameState["status"]): boolean {
-  return status === "levelup" || status === "paused" || status === "victory";
+  return status === "levelup" || status === "paused" || status === "victory" || status === "gameover";
 }
 
 export function togglePause(state: GameState): boolean {
@@ -301,7 +309,7 @@ export function jumpRunTimeToNearEnd(state: GameState): boolean {
 }
 
 function resolveRunClock(state: GameState): void {
-  if (state.timeMs < RUN_DURATION_MS) {
+  if (state.timeMs + 0.5 < RUN_DURATION_MS) {
     return;
   }
 
@@ -315,13 +323,6 @@ function resolveRunClock(state: GameState): void {
   if (state.status === "playing" || state.status === "levelup") {
     completeVictory(state);
   }
-}
-
-function clampEntityToArena(entity: { x: number; y: number; radius: number }): void {
-  const maxX = Math.max(0, ARENA.halfWidth - entity.radius);
-  const maxY = Math.max(0, ARENA.halfHeight - entity.radius);
-  entity.x = clamp(entity.x, -maxX, maxX);
-  entity.y = clamp(entity.y, -maxY, maxY);
 }
 
 export function resolveDashDirection(
@@ -403,9 +404,6 @@ function movePlayer(state: GameState, input: MoveInput, dt: number): void {
     player.y += player.dashDirY * DASH.speed * dt;
     player.dashMs = Math.max(0, player.dashMs - dt * 1000);
     pushDashTrail(state);
-    if (player.dashMs <= 0) {
-      player.dashing = false;
-    }
   } else {
     const speed = player.moveSpeed * playerJammerSlowFactor(state);
     player.x += dir.x * speed * dt;
@@ -452,7 +450,7 @@ function fireEnemyShot(state: GameState, enemy: EnemyState, def: EnemyDef): void
   const dir = normalize(state.player.x - enemy.x, state.player.y - enemy.y);
   const heading = dir.x === 0 && dir.y === 0 ? { x: 1, y: 0 } : dir;
   state.projectiles.push({
-    id: nextId(state),
+    id: nextEntityId(state),
     x: enemy.x + heading.x * (enemy.radius + 4),
     y: enemy.y + heading.y * (enemy.radius + 4),
     vx: heading.x * ranged.projectileSpeed,
@@ -516,10 +514,6 @@ function updateKiteEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt:
   }
 }
 
-function playerIgnoresDamage(state: GameState): boolean {
-  return state.invincible || state.player.dashing;
-}
-
 function applyLaserHit(state: GameState, damage: number): void {
   if (playerIgnoresDamage(state)) {
     return;
@@ -553,7 +547,7 @@ function fireSniperLaser(state: GameState, enemy: EnemyState, def: EnemyDef): vo
   const lifeMs = Math.max(120, Math.min(160, laser.beamLifeMs));
 
   state.lasers.push({
-    id: nextId(state),
+    id: nextEntityId(state),
     x1,
     y1,
     x2,
@@ -681,7 +675,6 @@ function updateJamEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt: 
 }
 
 function moveEnemies(state: GameState, dt: number): void {
-  refreshSupportAuras(state);
   for (const enemy of state.enemies) {
     const def = enemyDefOf(enemy);
     if (def.behavior === "kite") {
@@ -700,43 +693,51 @@ function moveEnemies(state: GameState, dt: number): void {
     enemy.hitFlashMs = Math.max(0, enemy.hitFlashMs - dt * 1000);
   }
 
+  refreshSupportAuras(state);
   enemyHash.rebuild(state.enemies);
+  const separationRadius = Math.max(
+    SEPARATION_QUERY_RADIUS,
+    hashedMaxEnemyRadius() * 2 * CONTACT_SEPARATION + 8,
+  );
   for (const a of state.enemies) {
     if (a.hp <= 0) {
       continue;
     }
-    const neighbors = enemyHash.query(a.x, a.y, SEPARATION_QUERY_RADIUS);
-    for (const b of neighbors) {
-      if (b.id <= a.id || b.hp <= 0) {
+    const neighbors = enemyHash.query(a.x, a.y, separationRadius);
+    for (let neighborIndex = 0; neighborIndex < neighbors.length; neighborIndex += 1) {
+      const b = neighbors[neighborIndex];
+      if (!b || b.id <= a.id || b.hp <= 0) {
         continue;
       }
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const minDist = (a.radius + b.radius) * CONTACT_SEPARATION;
       const d2 = dx * dx + dy * dy;
-      if (d2 > 0 && d2 < minDist * minDist) {
-        const dist = Math.sqrt(d2);
-        const overlap = (minDist - dist) / dist;
+      if (d2 < minDist * minDist) {
+        const dist = d2 > 1e-8 ? Math.sqrt(d2) : 0;
+        const nx = dist > 0 ? dx / dist : 1;
+        const ny = dist > 0 ? dy / dist : 0;
+        const overlap = minDist - dist;
         const aFixed = isStationaryEnemy(a);
         const bFixed = isStationaryEnemy(b);
         if (aFixed && bFixed) {
           continue;
         }
         if (aFixed) {
-          b.x += dx * overlap;
-          b.y += dy * overlap;
+          b.x += nx * overlap;
+          b.y += ny * overlap;
           continue;
         }
         if (bFixed) {
-          a.x -= dx * overlap;
-          a.y -= dy * overlap;
+          a.x -= nx * overlap;
+          a.y -= ny * overlap;
           continue;
         }
         const push = overlap * 0.5;
-        a.x -= dx * push;
-        a.y -= dy * push;
-        b.x += dx * push;
-        b.y += dy * push;
+        a.x -= nx * push;
+        a.y -= ny * push;
+        b.x += nx * push;
+        b.y += ny * push;
       }
     }
   }
@@ -784,10 +785,14 @@ function findNearestEnemy(
 }
 
 function pulseShotLifeMs(state: GameState, weapon: WeaponRuntime): number {
-  const speed = Math.max(1, weapon.projectileSpeed);
-  const spawnOffset = state.player.radius + 4;
-  const neededTravel = Math.max(0, weapon.range - spawnOffset) + MAX_ENEMY_RADIUS + weapon.projectileRadius + 8;
-  const neededLifeMs = (neededTravel / speed) * 1000;
+  const neededLifeMs =
+    pulseTravelLifeSeconds(
+      weapon.range,
+      weapon.projectileSpeed,
+      state.player.radius + 4,
+      maxAliveEnemyRadius(state.enemies),
+      weapon.projectileRadius,
+    ) * 1000;
   return Math.max(weapon.projectileLifetime * 1000, neededLifeMs);
 }
 
@@ -799,7 +804,7 @@ function firePulseShot(state: GameState, weapon: WeaponRuntime): boolean {
 
   const dir = normalize(target.x - state.player.x, target.y - state.player.y);
   state.projectiles.push({
-    id: nextId(state),
+    id: nextEntityId(state),
     x: state.player.x + dir.x * (state.player.radius + 4),
     y: state.player.y + dir.y * (state.player.radius + 4),
     vx: dir.x * weapon.projectileSpeed,
@@ -881,7 +886,7 @@ function fireOneChain(
 
   const lifeMs = Math.max(120, Math.min(180, weapon.chainLifeMs || 150));
   state.chains.push({
-    id: nextId(state),
+    id: nextEntityId(state),
     points,
     lifeMs,
     maxLifeMs: lifeMs,
@@ -979,10 +984,17 @@ function updateOrbitWeapons(state: GameState, dt: number): void {
     const droneCount = Math.max(1, Math.floor(weapon.droneCount));
     const arcTravel = Math.abs(weapon.rotationSpeed * dt) * Math.max(1, weapon.orbitRadius);
     const samples = Math.max(1, Math.ceil(arcTravel / 6));
+    enemyHash.rebuild(state.enemies);
+    const nearby = enemyHash.query(
+      state.player.x,
+      state.player.y,
+      weapon.orbitRadius + weapon.droneRadius + hashedMaxEnemyRadius() + arcTravel,
+    );
 
     for (let droneIndex = 0; droneIndex < droneCount; droneIndex += 1) {
-      for (const enemy of state.enemies) {
-        if (enemy.hp <= 0 || orbitHitOnCooldown(weapon, droneIndex, enemy.id)) {
+      for (let enemyIndex = 0; enemyIndex < nearby.length; enemyIndex += 1) {
+        const enemy = nearby[enemyIndex];
+        if (!enemy || enemy.hp <= 0 || orbitHitOnCooldown(weapon, droneIndex, enemy.id)) {
           continue;
         }
 
@@ -1036,15 +1048,6 @@ function updateOrbitWeapons(state: GameState, dt: number): void {
   resolveDeadEnemies(state);
 }
 
-function clampLootToArena(x: number, y: number, radius: number): { x: number; y: number } {
-  const maxX = Math.max(0, ARENA.halfWidth - radius);
-  const maxY = Math.max(0, ARENA.halfHeight - radius);
-  return {
-    x: clamp(x, -maxX, maxX),
-    y: clamp(y, -maxY, maxY),
-  };
-}
-
 function offsetFromGem(
   originX: number,
   originY: number,
@@ -1052,7 +1055,7 @@ function offsetFromGem(
   angle: number,
 ): { x: number; y: number } {
   const place = (heading: number): { x: number; y: number } =>
-    clampLootToArena(
+    clampPointToArena(
       originX + Math.cos(heading) * LOOT_SPREAD_PX,
       originY + Math.sin(heading) * LOOT_SPREAD_PX,
       itemRadius,
@@ -1074,14 +1077,14 @@ function maybeDropNanorepair(state: GameState, x: number, y: number): void {
   }
   const position = offsetFromGem(x, y, NANOREPAIR_RADIUS, NANOREPAIR_DROP_ANGLE);
   state.nanorepairs.push({
-    id: nextId(state),
+    id: nextEntityId(state),
     x: position.x,
     y: position.y,
-    heal: NANOREPAIR_HEAL,
     radius: NANOREPAIR_RADIUS,
     lifeMs: NANOREPAIR_LIFE_MS,
   });
   state.nanorepairDropCooldownMs = NANOREPAIR_DROP_COOLDOWN_MS;
+  capOldest(state.nanorepairs, MAX_NANOREPAIR_DROPS);
 }
 
 function maybeDropScrap(state: GameState, enemy: EnemyState): void {
@@ -1094,26 +1097,28 @@ function maybeDropScrap(state: GameState, enemy: EnemyState): void {
   }
   const position = offsetFromGem(enemy.x, enemy.y, SCRAP_RADIUS, SCRAP_DROP_ANGLE);
   state.scrapDrops.push({
-    id: nextId(state),
+    id: nextEntityId(state),
     x: position.x,
     y: position.y,
     value: drop.amount,
     radius: SCRAP_RADIUS,
     lifeMs: SCRAP_LIFE_MS,
   });
+  capOldest(state.scrapDrops, MAX_SCRAP_DROPS);
 }
 
 function killEnemy(state: GameState, enemy: EnemyState): void {
   state.kills += 1;
   grantKillMasteryXp(state, enemy.defId);
   state.gems.push({
-    id: nextId(state),
+    id: nextEntityId(state),
     x: enemy.x,
     y: enemy.y,
     value: enemy.xp,
     radius: GEM_RADIUS,
     lifeMs: GEM_LIFE_MS,
   });
+  capOldest(state.gems, MAX_GEMS);
   maybeDropNanorepair(state, enemy.x, enemy.y);
   maybeDropScrap(state, enemy);
   spawnDeathShards(state, enemy);
@@ -1190,7 +1195,7 @@ function updateProjectiles(state: GameState, dt: number): void {
     const nearby = enemyHash.query(
       projectile.x,
       projectile.y,
-      projectile.radius + MAX_ENEMY_RADIUS,
+      enemyQueryRadius(projectile.radius),
     );
     for (const enemy of nearby) {
       if (enemy.hp <= 0 || projectile.hitIds.includes(enemy.id)) {
@@ -1238,20 +1243,27 @@ function grantXp(state: GameState, amount: number): void {
   }
 }
 
-function updateGems(state: GameState, dt: number): void {
-  const remaining: GameState["gems"] = [];
+function updateMagnetLoot<T extends { x: number; y: number; radius: number; lifeMs?: number }>(
+  state: GameState,
+  items: Array<T>,
+  dt: number,
+  defaultLifeMs: number,
+  pickupPad: number,
+  onPickup: (item: T) => void,
+): Array<T> {
+  const remaining: Array<T> = [];
   const magnetRadius = state.player.pickupRadius * GEM_MAGNET_FACTOR;
 
-  for (const gem of state.gems) {
-    gem.lifeMs = (gem.lifeMs ?? GEM_LIFE_MS) - dt * 1000;
-    if (gem.lifeMs <= 0) {
+  for (const item of items) {
+    item.lifeMs = (item.lifeMs ?? defaultLifeMs) - dt * 1000;
+    if (item.lifeMs <= 0) {
       continue;
     }
-    const d2 = distSq(state.player.x, state.player.y, gem.x, gem.y);
+    const d2 = distSq(state.player.x, state.player.y, item.x, item.y);
     if (d2 <= magnetRadius * magnetRadius) {
-      const dir = normalize(state.player.x - gem.x, state.player.y - gem.y);
-      gem.x += dir.x * GEM_MAGNET_SPEED * dt;
-      gem.y += dir.y * GEM_MAGNET_SPEED * dt;
+      const dir = normalize(state.player.x - item.x, state.player.y - item.y);
+      item.x += dir.x * GEM_MAGNET_SPEED * dt;
+      item.y += dir.y * GEM_MAGNET_SPEED * dt;
     }
 
     if (
@@ -1259,104 +1271,49 @@ function updateGems(state: GameState, dt: number): void {
         state.player.x,
         state.player.y,
         state.player.radius,
-        gem.x,
-        gem.y,
-        gem.radius + 4,
+        item.x,
+        item.y,
+        item.radius + pickupPad,
       )
     ) {
-      grantXp(state, gem.value);
-      spawnGemAbsorb(state, gem.x, gem.y);
+      onPickup(item);
       continue;
     }
 
-    remaining.push(gem);
+    remaining.push(item);
   }
 
-  state.gems = remaining;
+  return remaining;
+}
+
+function updateGems(state: GameState, dt: number): void {
+  state.gems = updateMagnetLoot(state, state.gems, dt, GEM_LIFE_MS, 4, (gem) => {
+    grantXp(state, gem.value);
+    spawnGemAbsorb(state, gem.x, gem.y);
+  });
 }
 
 function updateNanorepairs(state: GameState, dt: number): void {
-  const remaining: GameState["nanorepairs"] = [];
-  const magnetRadius = state.player.pickupRadius * GEM_MAGNET_FACTOR;
-
-  for (const pack of state.nanorepairs) {
-    pack.lifeMs = (pack.lifeMs ?? NANOREPAIR_LIFE_MS) - dt * 1000;
-    if (pack.lifeMs <= 0) {
-      continue;
-    }
-    const d2 = distSq(state.player.x, state.player.y, pack.x, pack.y);
-    if (d2 <= magnetRadius * magnetRadius) {
-      const dir = normalize(state.player.x - pack.x, state.player.y - pack.y);
-      pack.x += dir.x * GEM_MAGNET_SPEED * dt;
-      pack.y += dir.y * GEM_MAGNET_SPEED * dt;
-    }
-
-    if (
-      circlesOverlap(
-        state.player.x,
-        state.player.y,
-        state.player.radius,
-        pack.x,
-        pack.y,
-        pack.radius + 4,
-      )
-    ) {
-      const bonuses = computeSharedBonuses(state.weaponMastery, state.chassisMastery);
-      const heal = nanorepairHealAmount(bonuses.nanorepairHeal);
-      const before = state.player.hp;
-      state.player.hp = Math.min(state.player.maxHp, state.player.hp + heal);
-      spawnNanorepairFx(state, Math.max(0, state.player.hp - before) || heal);
-      continue;
-    }
-
-    remaining.push(pack);
-  }
-
-  state.nanorepairs = remaining;
+  state.nanorepairs = updateMagnetLoot(state, state.nanorepairs, dt, NANOREPAIR_LIFE_MS, 4, () => {
+    const heal = nanorepairHealAmount(state.sharedBonuses.nanorepairHeal);
+    const before = state.player.hp;
+    state.player.hp = Math.min(state.player.maxHp, state.player.hp + heal);
+    spawnNanorepairFx(state, Math.max(0, state.player.hp - before));
+  });
 }
 
 function updateScraps(state: GameState, dt: number): void {
-  const remaining: GameState["scrapDrops"] = [];
-  const magnetRadius = state.player.pickupRadius * GEM_MAGNET_FACTOR;
-
-  for (const scrap of state.scrapDrops) {
-    scrap.lifeMs = (scrap.lifeMs ?? SCRAP_LIFE_MS) - dt * 1000;
-    if (scrap.lifeMs <= 0) {
-      continue;
-    }
-    const d2 = distSq(state.player.x, state.player.y, scrap.x, scrap.y);
-    if (d2 <= magnetRadius * magnetRadius) {
-      const dir = normalize(state.player.x - scrap.x, state.player.y - scrap.y);
-      scrap.x += dir.x * GEM_MAGNET_SPEED * dt;
-      scrap.y += dir.y * GEM_MAGNET_SPEED * dt;
-    }
-
-    if (
-      circlesOverlap(
-        state.player.x,
-        state.player.y,
-        state.player.radius,
-        scrap.x,
-        scrap.y,
-        scrap.radius,
-      )
-    ) {
-      state.scraps += Math.max(0, Math.floor(scrap.value));
-      spawnScrapAbsorb(state, scrap.x, scrap.y);
-      continue;
-    }
-
-    remaining.push(scrap);
-  }
-
-  state.scrapDrops = remaining;
+  state.scrapDrops = updateMagnetLoot(state, state.scrapDrops, dt, SCRAP_LIFE_MS, 0, (scrap) => {
+    state.scraps += Math.max(0, Math.floor(scrap.value));
+    spawnScrapAbsorb(state, scrap.x, scrap.y);
+  });
 }
 
 function applyPassiveRegen(state: GameState, dt: number): void {
   if (state.status !== "playing" || state.player.hp <= 0) {
     return;
   }
-  const regen = computeSharedBonuses(state.weaponMastery, state.chassisMastery).hpRegenPerSec;
+  const regen = state.sharedBonuses.hpRegenPerSec;
   if (regen <= 0) {
     return;
   }
@@ -1373,15 +1330,13 @@ function tickContactCooldowns(state: GameState, dt: number): void {
 function applyContactDamage(state: GameState, dt: number): void {
   tickContactCooldowns(state, dt);
   state.player.hitFlashMs = Math.max(0, state.player.hitFlashMs - dt * 1000);
-  if (playerIgnoresDamage(state)) {
-    return;
-  }
+  const ignoring = playerIgnoresDamage(state);
 
   enemyHash.rebuild(state.enemies);
   const nearby = enemyHash.query(
     state.player.x,
     state.player.y,
-    state.player.radius + MAX_ENEMY_RADIUS,
+    enemyQueryRadius(state.player.radius),
   );
   for (const enemy of nearby) {
     if (enemy.hp <= 0 || enemy.contactCooldownMs > 0) {
@@ -1397,8 +1352,11 @@ function applyContactDamage(state: GameState, dt: number): void {
         enemy.radius,
       )
     ) {
-      state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, enemy.contactDamage));
       enemy.contactCooldownMs = CONTACT_COOLDOWN_MS;
+      if (ignoring) {
+        continue;
+      }
+      state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, enemy.contactDamage));
       notePlayerHit(state);
       if (state.player.hp <= 0) {
         state.status = "gameover";
@@ -1455,11 +1413,12 @@ function tryEquipWeapon(state: GameState, weaponId: string): boolean {
     return false;
   }
   const runtime = createWeaponRuntime(def);
+  const startProgress = state.masteryAtRunStart[runtime.id] ?? createDefaultWeaponMastery();
   applySharedBonusesToWeapon(
     runtime,
-    computeSharedBonuses(state.weaponMastery, state.chassisMastery),
-    state.weaponMastery[runtime.id]?.level ?? 1,
-    weaponOverclockLevel(state.weaponMastery[runtime.id] ?? createDefaultWeaponMastery()),
+    state.sharedBonuses,
+    startProgress.level,
+    weaponOverclockLevel(startProgress),
   );
   applyRunObjectDamageToWeapon(state, runtime);
   state.weapons.push(runtime);
@@ -1506,10 +1465,12 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   state.timeMs += dt * 1000;
   state.player.dashCooldownMs = Math.max(0, state.player.dashCooldownMs - dt * 1000);
   state.nanorepairDropCooldownMs = Math.max(0, state.nanorepairDropCooldownMs - dt * 1000);
+  if (state.player.dashing && state.player.dashMs <= 0) {
+    state.player.dashing = false;
+  }
   tryStartDash(state, input);
   movePlayer(state, input, dt);
   moveEnemies(state, dt);
-  refreshSupportAuras(state);
   fireWeapons(state, dt);
   updateOrbitWeapons(state, dt);
   updateProjectiles(state, dt);
@@ -1524,7 +1485,6 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
     applyJammerZoneDamage(state, dt);
   }
   applyPassiveRegen(state, dt);
-  refreshSupportAuras(state);
 
   if (state.autoSpawn && state.status === "playing") {
     tickSpawnDirector(state, dt);

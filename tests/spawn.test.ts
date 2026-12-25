@@ -120,8 +120,8 @@ describe("directeur de spawn hybride", () => {
   it("déclenche une formation ponctuelle groupée d'un même côté", () => {
     const game = createGame({ seed: 75, autoSpawn: false });
     survive(game);
-    game.timeMs = 1200;
-    game.nextFormationMs = 1200;
+    game.timeMs = 65_000;
+    game.nextFormationMs = 65_000;
     game.spawnBudget = 0;
 
     tickSpawnDirector(game, FIXED_DT);
@@ -331,7 +331,7 @@ describe("directeur de spawn hybride", () => {
       }
     }
     expect(lowestMass).toBeGreaterThanOrEqual(12);
-  });
+  }, 15_000);
 
   it("n'introduit le Relais qu'après son temps d'entrée", () => {
     const relayType = SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "relay");

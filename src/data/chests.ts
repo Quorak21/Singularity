@@ -35,6 +35,7 @@ export function getScrapChestCost(openedCount: number): number {
   return Math.round((25 * 1.45 ** n) / 5) * 5;
 }
 
-export function scrapChestInteractReach(playerRadius: number, chestRadius: number): number {
-  return SCRAP_CHEST_INTERACT_RADIUS + playerRadius + chestRadius;
+export function formatScrapChestPrompt(cost: number, ready: boolean): string {
+  const amount = Math.max(0, Math.floor(cost));
+  return ready ? `[E] ${amount}` : `${amount} Scraps`;
 }

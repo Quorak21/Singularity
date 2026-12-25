@@ -234,7 +234,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const titlePanel = el("div", "panel panel-wide");
   titlePanel.append(
     el("h1", "", "Singularity"),
-    el("p", "title-subtitle", "Greybox Slice 0 — survivre dans l'usine morte."),
+    el("p", "title-subtitle", "Greybox — survivre 20 min dans l'usine morte."),
   );
   const titleChassis = el("div", "chassis-select");
   const titleActions = el("div", "title-actions");
@@ -621,8 +621,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         el("div", "pause-stat", `Dash ${formatUiNumber(state.player.dashCooldownMaxMs / 1000, 2)} s`),
         el("div", "pause-stat", `Rayon de ramassage ${formatUiNumber(state.player.pickupRadius)} px`),
         el("div", "pause-stat", `Slots ${state.maxEquippedWeapons}`),
-        el("div", "pause-stat", `Régénération ${formatHpRegen(liveSharedBonuses(state).hpRegenPerSec)}`),
-        el("div", "pause-stat", `Nanoréparation ${formatNanorepairHeal(liveSharedBonuses(state).nanorepairHeal)}`),
+        el("div", "pause-stat", `Régénération ${formatHpRegen(state.sharedBonuses.hpRegenPerSec)}`),
+        el("div", "pause-stat", `Nanoréparation ${formatNanorepairHeal(state.sharedBonuses.nanorepairHeal)}`),
       );
       if (chassisProgress) {
         chassis.append(el("div", "mastery-line", formatChassisMasteryLine(chassisProgress)));
@@ -633,7 +633,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
           el("div", "mastery-line", formatChassisHpBonus(1)),
         );
       }
-      const bonusLines = formatSharedBonuses(liveSharedBonuses(state)).filter(
+      const bonusLines = formatSharedBonuses(state.sharedBonuses).filter(
         (line) => !line.startsWith("Régénération") && !line.startsWith("Nanoréparation"),
       );
       chassis.append(

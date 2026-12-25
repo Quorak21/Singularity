@@ -9,7 +9,6 @@ import {
   JAMMER_ENEMY_ID,
   LOOT_SPREAD_MAX_PX,
   LOOT_SPREAD_MIN_PX,
-  NANOREPAIR_HEAL,
   NANOREPAIR_RADIUS,
   RELAY_ENEMY_ID,
   SCRAP_DROPS,
@@ -140,7 +139,6 @@ describe("Scraps au sol", () => {
     expect(insideArena(gem.x, gem.y, gem.radius)).toBe(true);
     expect(insideArena(scrap.x, scrap.y, scrap.radius)).toBe(true);
     expect(insideArena(pack.x, pack.y, pack.radius)).toBe(true);
-    expect(pack.heal).toBe(NANOREPAIR_HEAL);
 
     const edge = createGame({ seed: 195, autoSpawn: false });
     edge.weapons = [];

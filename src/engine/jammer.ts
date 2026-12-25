@@ -1,18 +1,13 @@
-import { ENEMIES, JAMMER_ENEMY_ID } from "../data";
+import { ENEMIES, JAMMER_ENEMY_ID, MAX_JAMMER_ZONES } from "../data";
 import type { EnemyZoneDef } from "../data/types";
 import { notePlayerHit } from "./fx";
+import { nextEntityId } from "./ids";
 import { incomingPlayerDamage } from "./mastery";
 import { distSq } from "./math";
 import type { GameState, JammerZone } from "./types";
 
 export function jammerZoneDef(): EnemyZoneDef | undefined {
   return ENEMIES[JAMMER_ENEMY_ID]?.zone;
-}
-
-function nextId(state: GameState): number {
-  const id = state.nextId;
-  state.nextId += 1;
-  return id;
 }
 
 function playerOverlapsZone(state: GameState, zone: GameState["jammerZones"][number]): boolean {
@@ -49,8 +44,11 @@ export function dropJammerZone(
   y: number,
   zoneDef: EnemyZoneDef,
 ): JammerZone {
+  if (state.jammerZones.length >= MAX_JAMMER_ZONES) {
+    state.jammerZones.shift();
+  }
   const zone: JammerZone = {
-    id: nextId(state),
+    id: nextEntityId(state),
     x,
     y,
     radius: zoneDef.radius,
@@ -85,7 +83,7 @@ export function updateJammerZones(state: GameState, dt: number): void {
   state.jammerZones = remaining;
 }
 
-function zoneIgnoresDamage(state: GameState): boolean {
+export function playerIgnoresDamage(state: GameState): boolean {
   return state.invincible || state.player.dashing;
 }
 
@@ -102,7 +100,7 @@ export function applyJammerZoneDamage(state: GameState, dt: number): boolean {
 
   let hit = false;
   while (state.jammerTickMs >= interval) {
-    if (zoneIgnoresDamage(state)) {
+    if (playerIgnoresDamage(state)) {
       state.jammerTickMs = interval;
       break;
     }

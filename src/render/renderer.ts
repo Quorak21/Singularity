@@ -16,6 +16,7 @@ import {
   SCRAP_COLOR,
   SCRAP_CORE_COLOR,
   SCRAP_HOLE_COLOR,
+  formatScrapChestPrompt,
   getScrapChestCost,
   overclockNeonAccent,
   overclockNeonStyle,
@@ -146,22 +147,20 @@ function rotatePoint(
   };
 }
 
-function hexagonPoints(x: number, y: number, radius: number): Array<number> {
-  const points: Array<number> = [];
-  for (let i = 0; i < 6; i += 1) {
-    const angle = -Math.PI / 2 + (i * Math.PI) / 3;
-    points.push(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+function fillScratchPolygon(
+  scratch: Array<number>,
+  x: number,
+  y: number,
+  radius: number,
+  sides: number,
+  rotation: number,
+): Array<number> {
+  scratch.length = 0;
+  for (let i = 0; i < sides; i += 1) {
+    const angle = rotation + (i * Math.PI * 2) / sides;
+    scratch.push(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
   }
-  return points;
-}
-
-function octagonPoints(x: number, y: number, radius: number): Array<number> {
-  const points: Array<number> = [];
-  for (let i = 0; i < 8; i += 1) {
-    const angle = -Math.PI / 8 + (i * Math.PI) / 4;
-    points.push(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
-  }
-  return points;
+  return scratch;
 }
 
 function drawDashedCircle(
@@ -575,14 +574,17 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
   };
 
   const idleChassis = requireChassis();
+  const hexScratch: Array<number> = [];
+  const octScratch: Array<number> = [];
 
-  const drawGrid = (camX: number, camY: number, viewW: number, viewH: number): void => {
+  const drawArenaGrid = (): void => {
     grid.clear();
     const size = ARENA.gridSize;
-    const left = camX - viewW / 2 - size;
-    const right = camX + viewW / 2 + size;
-    const top = camY - viewH / 2 - size;
-    const bottom = camY + viewH / 2 + size;
+    const pad = size * 2;
+    const left = -ARENA.halfWidth - pad;
+    const right = ARENA.halfWidth + pad;
+    const top = -ARENA.halfHeight - pad;
+    const bottom = ARENA.halfHeight + pad;
     const startX = Math.floor(left / size) * size;
     const startY = Math.floor(top / size) * size;
 
@@ -606,7 +608,11 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         alpha: major ? 0.55 : 0.35,
       });
     }
+    grid.rect(-ARENA.halfWidth, -ARENA.halfHeight, ARENA.halfWidth * 2, ARENA.halfHeight * 2);
+    grid.stroke({ width: 3, color: ARENA.gridMajor, alpha: 0.85 });
   };
+
+  drawArenaGrid();
 
   const draw = (state: GameState | null): void => {
     const viewW = app.screen.width;
@@ -615,9 +621,6 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     const camY = state?.player.y ?? 0;
     const shake = state ? cameraShakeOffset(state) : { x: 0, y: 0 };
     world.position.set(viewW / 2 - camX + shake.x, viewH / 2 - camY + shake.y);
-    drawGrid(camX, camY, viewW, viewH);
-    grid.rect(-ARENA.halfWidth, -ARENA.halfHeight, ARENA.halfWidth * 2, ARENA.halfHeight * 2);
-    grid.stroke({ width: 3, color: ARENA.gridMajor, alpha: 0.85 });
 
     zonesGfx.clear();
     gemsGfx.clear();
@@ -693,11 +696,11 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       if (!inView(scrap.x, scrap.y, scrap.radius)) {
         continue;
       }
-      scrapsGfx.poly(hexagonPoints(scrap.x, scrap.y, scrap.radius));
+      scrapsGfx.poly(fillScratchPolygon(hexScratch, scrap.x, scrap.y, scrap.radius, 6, -Math.PI / 2));
       scrapsGfx.fill({ color: SCRAP_COLOR, alpha: 0.96 });
-      scrapsGfx.poly(hexagonPoints(scrap.x, scrap.y, scrap.radius * 0.42));
+      scrapsGfx.poly(fillScratchPolygon(hexScratch, scrap.x, scrap.y, scrap.radius * 0.42, 6, -Math.PI / 2));
       scrapsGfx.fill({ color: SCRAP_HOLE_COLOR, alpha: 0.96 });
-      scrapsGfx.poly(hexagonPoints(scrap.x, scrap.y, scrap.radius));
+      scrapsGfx.poly(fillScratchPolygon(hexScratch, scrap.x, scrap.y, scrap.radius, 6, -Math.PI / 2));
       scrapsGfx.stroke({ width: 1.15, color: SCRAP_CORE_COLOR, alpha: 0.88 });
     }
 
@@ -730,7 +733,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       const prompt = ensureChestPromptText(chestPromptIndex);
       chestPromptIndex += 1;
       prompt.visible = true;
-      prompt.text = ready ? `[E] ${chestCost}` : `${chestCost} Scraps`;
+      prompt.text = formatScrapChestPrompt(chestCost, ready);
       prompt.x = chest.x;
       prompt.y = chest.y - chest.radius - 8;
       prompt.alpha = ready ? 0.98 : 0.48;
@@ -857,16 +860,16 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       }
 
       if (def?.shape === "octagon") {
-        enemiesGfx.poly(octagonPoints(enemy.x, enemy.y, enemy.radius));
+        enemiesGfx.poly(fillScratchPolygon(octScratch, enemy.x, enemy.y, enemy.radius, 8, -Math.PI / 8));
         enemiesGfx.fill({ color, alpha: 0.96 });
-        enemiesGfx.poly(octagonPoints(enemy.x, enemy.y, enemy.radius * 0.48));
+        enemiesGfx.poly(fillScratchPolygon(octScratch, enemy.x, enemy.y, enemy.radius * 0.48, 8, -Math.PI / 8));
         enemiesGfx.fill({ color: 0x14_2a_08, alpha: 0.94 });
         enemiesGfx.circle(enemy.x, enemy.y, enemy.radius * 0.18);
         enemiesGfx.fill({ color: 0xe8_ff_b0, alpha: 0.95 });
       } else if (def?.shape === "hexagon") {
-        enemiesGfx.poly(hexagonPoints(enemy.x, enemy.y, enemy.radius));
+        enemiesGfx.poly(fillScratchPolygon(hexScratch, enemy.x, enemy.y, enemy.radius, 6, -Math.PI / 2));
         enemiesGfx.fill({ color, alpha: 0.96 });
-        enemiesGfx.poly(hexagonPoints(enemy.x, enemy.y, enemy.radius * 0.46));
+        enemiesGfx.poly(fillScratchPolygon(hexScratch, enemy.x, enemy.y, enemy.radius * 0.46, 6, -Math.PI / 2));
         enemiesGfx.fill({ color: 0x3a_2a_08, alpha: 0.94 });
         enemiesGfx.circle(enemy.x, enemy.y, enemy.radius * 0.18);
         enemiesGfx.fill({ color: 0xff_f1_c2, alpha: 0.95 });

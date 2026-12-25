@@ -24,6 +24,7 @@ export interface KeyboardController {
   consumeEscape: () => boolean;
   resetPendingDash: () => void;
   resetPendingInteract: () => void;
+  setRunActive: (active: boolean) => void;
   dispose: () => void;
 }
 
@@ -85,6 +86,7 @@ export function createKeyboardController(target: KeyboardTarget = browserKeyboar
   let pendingInteract = false;
   let pendingPause = false;
   let pendingEscape = false;
+  let runActive = false;
 
   const onKeyDown = (event: KeyboardEventLike): void => {
     pressed.add(event.code);
@@ -108,9 +110,11 @@ export function createKeyboardController(target: KeyboardTarget = browserKeyboar
     }
 
     if (event.code === "Tab" || event.key === "Tab") {
-      event.preventDefault();
-      if (!event.repeat) {
-        pendingPause = true;
+      if (runActive) {
+        event.preventDefault();
+        if (!event.repeat) {
+          pendingPause = true;
+        }
       }
     }
 
@@ -196,6 +200,12 @@ export function createKeyboardController(target: KeyboardTarget = browserKeyboar
     },
     resetPendingInteract(): void {
       pendingInteract = false;
+    },
+    setRunActive(active: boolean): void {
+      runActive = active;
+      if (!active) {
+        pendingPause = false;
+      }
     },
     dispose(): void {
       target.removeEventListener("keydown", onKeyDown);

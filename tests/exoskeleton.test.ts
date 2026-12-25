@@ -349,7 +349,6 @@ describe("bonus partagés de Bastion", () => {
       id: 80,
       x: 0,
       y: 0,
-      heal: NANOREPAIR_HEAL,
       radius: NANOREPAIR_RADIUS,
     });
     stepGame(game, idle(), FIXED_DT);
@@ -360,7 +359,6 @@ describe("bonus partagés de Bastion", () => {
       id: 81,
       x: 0,
       y: 0,
-      heal: NANOREPAIR_HEAL,
       radius: NANOREPAIR_RADIUS,
     });
     stepGame(game, idle(), FIXED_DT);
