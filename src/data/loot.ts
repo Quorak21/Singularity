@@ -37,8 +37,8 @@ export const SCRAP_DROPS: Record<string, ScrapDropDef> = {
 };
 
 export const SCRAP_RADIUS = 7;
-export const SCRAP_LIFE_MS = 20_000;
-export const MAX_SCRAP_DROPS = 160;
+export const MAX_SCRAP_DROPS = 200;
+export const SCRAP_PILE_RADIUS_MAX = 12;
 export const MAX_NANOREPAIR_DROPS = 24;
 export const SCRAP_COLOR = 0xc4_78_32;
 export const SCRAP_CORE_COLOR = 0xf0_c1_4a;

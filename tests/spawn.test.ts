@@ -252,9 +252,9 @@ describe("directeur de spawn hybride", () => {
     expect(rich.specialistBudget).toBeCloseTo(0);
   });
 
-  it("plafonne le Sniper à maxAlive: 2", () => {
+  it("laisse le Sniper dépasser l'ancien plafond de 2", () => {
     const sniperType = SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "sniper");
-    expect(sniperType?.maxAlive).toBe(2);
+    expect(sniperType?.maxAlive).toBeUndefined();
 
     const director: SpawnDirectorDef = {
       ...SPAWN_DIRECTOR,
@@ -271,7 +271,6 @@ describe("directeur de spawn hybride", () => {
           unlockTimeMs: 0,
           spawnWeight: 1,
           spawnClass: "specialist",
-          maxAlive: 2,
         },
       ],
     };
@@ -285,7 +284,7 @@ describe("directeur de spawn hybride", () => {
       tickSpawnDirector(game, FIXED_DT, director);
     }
 
-    expect(countAlive(game, "sniper")).toBe(2);
+    expect(countAlive(game, "sniper")).toBeGreaterThan(2);
   });
 
   it("ne laisse pas le Sniper bloquer le flux de masse autour de 01:30–02:00", () => {
@@ -306,7 +305,7 @@ describe("directeur de spawn hybride", () => {
     const massAlive = countAlive(game, "scrapDrone") + countAlive(game, "shooter");
     expect(massAlive).toBeGreaterThanOrEqual(5);
     expect(massAlive).toBeGreaterThan(countAlive(game, "sniper"));
-    expect(countAlive(game, "sniper")).toBeLessThanOrEqual(2);
+    expect(countAlive(game, "sniper")).toBeGreaterThanOrEqual(0);
     expect(game.pendingSpawnId === null || game.pendingSpawnId !== "sniper").toBe(true);
 
     const live = createGame({ seed: 92, autoSpawn: true });
@@ -475,7 +474,7 @@ describe("directeur de spawn hybride", () => {
     }
     expect(jammerType.unlockTimeMs).toBe(90_000);
     expect(jammerType.spawnClass).toBe("specialist");
-    expect(jammerType.maxAlive).toBe(15);
+    expect(jammerType.maxAlive).toBeUndefined();
     expect(jammerType.budgetCost).toBe(8);
     expect(ENEMIES.jammer?.canBeElite).toBe(false);
 
@@ -518,14 +517,14 @@ describe("directeur de spawn hybride", () => {
     expect(sawJammerAfter).toBe(true);
   });
 
-  it("respecte le coût budget du Brouilleur et le plafond maxAlive: 15", () => {
+  it("respecte le coût budget du Brouilleur sans plafond maxAlive", () => {
     const jammerType = SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "jammer");
     expect(jammerType).toBeDefined();
     if (!jammerType) {
       return;
     }
     expect(jammerType.budgetCost).toBe(8);
-    expect(jammerType.maxAlive).toBe(15);
+    expect(jammerType.maxAlive).toBeUndefined();
     expect(jammerType.unlockTimeMs).toBe(90_000);
     expect(ENEMIES.jammer?.canBeElite).toBe(false);
 
@@ -542,7 +541,6 @@ describe("directeur de spawn hybride", () => {
           unlockTimeMs: 0,
           spawnWeight: 1,
           spawnClass: "specialist",
-          maxAlive: 15,
         },
       ],
     };
@@ -584,18 +582,17 @@ describe("directeur de spawn hybride", () => {
           unlockTimeMs: 0,
           spawnWeight: 1,
           spawnClass: "specialist",
-          maxAlive: 15,
         },
       ],
     };
-    const capped = createGame({ seed: 141, autoSpawn: false });
-    survive(capped);
-    capped.specialistBudget = capDirector.startingSpecialistBudget;
-    capped.timeMs = 1000;
+    const stacked = createGame({ seed: 141, autoSpawn: false });
+    survive(stacked);
+    stacked.specialistBudget = capDirector.startingSpecialistBudget;
+    stacked.timeMs = 1000;
     for (let i = 0; i < 80; i += 1) {
-      tickSpawnDirector(capped, FIXED_DT, capDirector);
+      tickSpawnDirector(stacked, FIXED_DT, capDirector);
     }
-    expect(countAlive(capped, "jammer")).toBe(15);
+    expect(countAlive(stacked, "jammer")).toBeGreaterThan(15);
   });
 
   it("ne laisse pas le Brouilleur bloquer le flux de masse", () => {
@@ -616,7 +613,7 @@ describe("directeur de spawn hybride", () => {
     const massAlive = countAlive(game, "scrapDrone") + countAlive(game, "shooter");
     expect(massAlive).toBeGreaterThanOrEqual(5);
     expect(massAlive).toBeGreaterThan(countAlive(game, "jammer"));
-    expect(countAlive(game, "jammer")).toBeLessThanOrEqual(15);
+    expect(countAlive(game, "jammer")).toBeGreaterThanOrEqual(0);
     expect(game.pendingSpawnId === null || game.pendingSpawnId !== "jammer").toBe(true);
   });
 
@@ -729,8 +726,8 @@ describe("formations 20 min", () => {
     expect(SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "sniper")?.unlockTimeMs).toBe(58_000);
     expect(SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "relay")?.unlockTimeMs).toBe(75_000);
     expect(SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "jammer")?.unlockTimeMs).toBe(90_000);
-    expect(SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "sniper")?.maxAlive).toBe(2);
-    expect(SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "jammer")?.maxAlive).toBe(15);
+    expect(SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "sniper")?.maxAlive).toBeUndefined();
+    expect(SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "jammer")?.maxAlive).toBeUndefined();
     expect(SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "relay")?.maxAlive).toBeUndefined();
   });
 
@@ -825,19 +822,21 @@ describe("formations 20 min", () => {
     expectSafeFormationSpawns(late);
   });
 
-  it("respecte les plafonds maxAlive des spécialistes dans une Escouade", () => {
+  it("laisse une Escouade ajouter un spécialiste même au-delà des anciens plafonds", () => {
     const game = createGame({ seed: 176, autoSpawn: false });
     survive(game);
     game.weapons = [];
     game.timeMs = 180_000;
-    spawnEnemyAtCap(game, "sniper", 2);
-    spawnEnemyAtCap(game, "jammer", 15);
+    spawnEnemyAtCap(game, "sniper", 3);
+    spawnEnemyAtCap(game, "jammer", 16);
 
     spawnFormationById(game, "escouade");
 
-    expect(countAlive(game, "sniper")).toBe(2);
-    expect(countAlive(game, "jammer")).toBe(15);
-    expect(countAlive(game, "relay")).toBe(1);
+    expect(countAlive(game, "sniper")).toBeGreaterThanOrEqual(3);
+    expect(countAlive(game, "jammer")).toBeGreaterThanOrEqual(16);
+    const specialists =
+      countAlive(game, "sniper") + countAlive(game, "relay") + countAlive(game, "jammer");
+    expect(specialists).toBeGreaterThanOrEqual(20);
     expectSafeFormationSpawns(game);
   });
 

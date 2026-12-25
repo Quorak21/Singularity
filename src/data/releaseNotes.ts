@@ -1,0 +1,58 @@
+export const GAME_VERSION = "0.0.23";
+
+export interface ReleaseNoteEntry {
+  title: string;
+  detail: string;
+}
+
+/** Changelog rapide des évolutions jouables récentes. */
+export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "Mini-boss Broyeur à 10:00",
+    detail: "Apparition unique à mi-run. S’il n’est pas détruit, il reste jusqu’à 20:00.",
+  },
+  {
+    title: "Élites périodiques",
+    detail: "Chasseurs et Tireurs plus gros et plus forts, avec un loot renforcé.",
+  },
+  {
+    title: "Scraps et coffres au sol",
+    detail: "Les Scraps ouvrent des coffres à l’appui de E et donnent des objets de run.",
+  },
+  {
+    title: "3 exo-squelettes, maîtrise et Overclock",
+    detail: "Prototype, Volt et Bastion, avec Hangar, paliers et Overclock infini des armes.",
+  },
+  {
+    title: "XP et Scraps sans despawn",
+    detail: "Gemmes et Scraps restent au sol. Au-delà du seuil anti-lag, les tas fusionnent sans perte.",
+  },
+  {
+    title: "Spécialistes sans plafond individuel",
+    detail: "Sniper, Relais et Brouilleur s’empilent s’ils ne sont pas détruits, dans la limite du budget et du plafond global d’ennemis.",
+  },
+];
+
+/** Roadmap grossière pour les testeurs. */
+export const ROADMAP_MILESTONES: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "Gros Boss à 20:00 et 2 paliers",
+    detail: "Boss de fin de run, puis palier 2 avec XP dégressive.",
+  },
+  {
+    title: "Obstacles et événements dynamiques",
+    detail: "Relief d’arène, tempête d’éclairs, panne des lasers, gravité changeante, tour radio.",
+  },
+  {
+    title: "Terminaux de défi et perks",
+    detail: "Défis volontaires, perks au sol et Joker.",
+  },
+  {
+    title: "Méta, Ateliers et Crédits",
+    detail: "Crédits persistants, raretés, modules, Tâches, ateliers et casier.",
+  },
+  {
+    title: "Skills actifs et objets Uniques",
+    detail: "Skills 1 / 2 / 3, signature d’exo-squelette, Uniques et Compagnon.",
+  },
+];

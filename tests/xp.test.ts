@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHASSIS, DEFAULT_CHASSIS_ID, GEM_LIFE_MS, GEM_MAGNET_FACTOR, GEM_RADIUS } from "../src/data";
+import { CHASSIS, DEFAULT_CHASSIS_ID, GEM_MAGNET_FACTOR, GEM_RADIUS, MAX_GEMS } from "../src/data";
 import { xpRequiredForLevel } from "../src/data/xpTable";
 import { FIXED_DT } from "../src/engine/loop";
 import { createGame, stepGame } from "../src/engine/simulation";
@@ -58,22 +58,48 @@ describe("aimant à XP de base", () => {
     expect(inside.gems.length === 0 || (inside.gems[0]?.x ?? insideStart) < insideStart).toBe(true);
   });
 
-  it("retire une gemme non ramassée après sa durée de vie", () => {
+  it("conserve une gemme non ramassée après plus de 5 minutes au sol", () => {
     const game = createGame({ seed: 43, autoSpawn: false });
     game.weapons = [];
+    game.player.pickupRadius = 0;
     game.gems.push({
       id: 82,
       x: 400,
       y: 0,
-      value: 1,
+      value: 7,
       radius: GEM_RADIUS,
       lifeMs: 40,
     });
-    stepGame(game, { x: 0, y: 0 }, FIXED_DT);
+    const steps = Math.ceil(301_000 / (FIXED_DT * 1000));
+    for (let i = 0; i < steps; i += 1) {
+      game.player.hp = game.player.maxHp;
+      stepGame(game, { x: 0, y: 0 }, FIXED_DT);
+    }
     expect(game.gems).toHaveLength(1);
+    expect(game.gems[0]?.value).toBe(7);
+    expect(game.xp).toBe(0);
+  });
+
+  it("fusionne les gemmes au-delà du seuil sans perdre d'XP", () => {
+    const game = createGame({ seed: 44, autoSpawn: false });
+    game.weapons = [];
+    game.player.pickupRadius = 0;
+    let total = 0;
+    for (let i = 0; i < MAX_GEMS + 17; i += 1) {
+      const value = 1 + (i % 5);
+      total += value;
+      game.gems.push({
+        id: 200 + i,
+        x: 300 + (i % 20),
+        y: 180 + Math.floor(i / 20),
+        value,
+        radius: GEM_RADIUS,
+      });
+    }
     stepGame(game, { x: 0, y: 0 }, FIXED_DT);
-    stepGame(game, { x: 0, y: 0 }, FIXED_DT);
-    expect(game.gems).toHaveLength(0);
-    expect(GEM_LIFE_MS).toBe(20_000);
+    expect(game.gems.length).toBeLessThanOrEqual(MAX_GEMS);
+    expect(game.gems.reduce((sum, gem) => sum + gem.value, 0)).toBe(total);
+    expect(game.gems.some((gem) => gem.radius > GEM_RADIUS)).toBe(true);
+    expect(game.gems.every((gem) => gem.radius <= GEM_RADIUS + 5)).toBe(true);
   });
 });

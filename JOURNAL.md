@@ -2,6 +2,14 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #23 — Déploiement, version, loot sans perte, spécialistes sans plafond
+
+- Déploiement auto vers `singularity.dokkcorp.ch` : workflow GitHub Actions sur `main` et `workflow_dispatch`, lint / typecheck / tests / build, puis `rsync` vers le VPS
+- Version officielle `0.0.<n° de PR>` : `0.0.23` ; badge discret sur l’écran titre, fenêtre Changelog + Roadmap (bouton ou Échap)
+- Gemmes d’XP et Scraps : plus de despawn, plus de plafond destructif ; fusion anti-lag au-delà de `300` gemmes / `200` paquets, valeur totale conservée
+- Nanoréparation : durée de vie **20 s** inchangée
+- Spécialistes Sniper, Relais et Brouilleur sans plafond `maxAlive` ; rythme uniquement par le budget spécialistes et `MAX_ENEMIES`
+
 ## PR #22 — Mini-boss à 10:00
 
 - Mini-boss de palier 1 **Broyeur** : gros châssis lourd, rayon `40`, `1680` PV, jamais Élite, hors budget de spawn

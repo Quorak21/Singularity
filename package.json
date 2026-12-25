@@ -1,7 +1,7 @@
 {
   "name": "singularity",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.0.23",
   "type": "module",
   "description": "Singularity — jeu d'action 2D top-down post-apo cyber",
   "scripts": {

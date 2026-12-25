@@ -262,7 +262,9 @@ async function boot(): Promise<void> {
       keyboard.setRunActive(game !== null && !isRunEnded(game.status));
 
       if (!game) {
-        if (escapePressed && ui.isMetaOpen()) {
+        if (escapePressed && ui.isNotesOpen()) {
+          ui.closeNotes();
+        } else if (escapePressed && ui.isMetaOpen()) {
           ui.showTitle(save);
         }
         return;

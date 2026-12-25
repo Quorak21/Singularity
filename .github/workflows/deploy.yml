@@ -1,0 +1,54 @@
+name: Deploy Singularity
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-singularity
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Deploy to VPS
+        env:
+          VPS_DEPLOY_KEY: ${{ secrets.VPS_DEPLOY_KEY }}
+        run: |
+          if [ -z "${VPS_DEPLOY_KEY}" ]; then
+            echo "Secret VPS_DEPLOY_KEY is empty or missing. Deployment aborted (forks cannot deploy)."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "${VPS_DEPLOY_KEY}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' '83.228.240.75 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEGcImzBjN1j1vXQVsd2psPxfjL96RgbtnrH4J/kwFO+' > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+          rsync -rlvz --delete --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r -e "ssh -i ~/.ssh/deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts -o StrictHostKeyChecking=yes" dist/ deploy-singularity@83.228.240.75:/
