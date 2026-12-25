@@ -16,12 +16,6 @@ Slice 0 jouable : exo-squelettes, armes, roster, maîtrise, Hangar, lisibilité 
 
 ## Slice 1 — Map, coffres, boss, events
 
-### PR #17 — Enrichissement des formations (20 min)
-
-- Montée du flux de fond sur 20 min
-- Formations enrichies : essaim, encerclement, escouade
-- Mix Masse + spécialistes toujours lisible à 60 FPS
-
 ### PR #18 — Scraps au sol
 
 - Drop de Scraps par les ennemis

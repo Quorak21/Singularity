@@ -12,6 +12,7 @@ import {
   skipRunTime,
   snapshotMasteryBaseline,
   spawnEnemyNearPlayer,
+  spawnFormationById,
   stepGame,
   togglePause,
   weaponsAtMasteryCap,
@@ -189,6 +190,12 @@ async function boot(): Promise<void> {
         return;
       }
       requireUi().updateHud(game);
+    },
+    onDevSpawnFormation: (formationId: string) => {
+      if (!game || game.status !== "playing") {
+        return;
+      }
+      spawnFormationById(game, formationId);
     },
     onChooseUpgrade: (upgradeId: string) => {
       if (!game) {

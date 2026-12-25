@@ -58,12 +58,12 @@ Les spécialistes rares ont un **budget lourd**. Le Sniper et le Brouilleur ont 
 
 Versions **plus grosses et plus fortes** des mobs de **Masse** (Chasseur, Tireur). Elles apparaissent **périodiquement** en run et dans les défis. Les spécialistes rares n’apparaissent jamais en Élite.
 
-La run dure **20 minutes maximum**. Elle se termine à la mort de l'exo-squelette, ou à **20:00** si l'exo-squelette est encore en vie (placeholder de clear, sans Gros Boss pour l’instant). Le mini-boss à **10:00**, les élites et l’enrichissement des formations arrivent dans les jalons suivants. Le Tireur, le Sniper, le Relais / Support, le Brouilleur / Zone et le socle du spawn hybride sont déjà jouables.
+La run dure **20 minutes maximum**. Elle se termine à la mort de l'exo-squelette, ou à **20:00** si l'exo-squelette est encore en vie (placeholder de clear, sans Gros Boss pour l’instant). Le flux de fond monte jusqu’à 20:00. Les formations ponctuelles **Essaim**, **Encerclement** et **Escouade** cassent le rythme à intervalles réguliers. Le mini-boss à **10:00** et les élites arrivent dans les jalons suivants. Le Tireur, le Sniper, le Relais / Support, le Brouilleur / Zone et le spawn hybride sont déjà jouables.
 
 ## Boucle de run (Slice 0 jouable)
 
 1. Entrer dans une arène. **Prototype** démarre avec **Impulsion**, **Volt** avec **Arc Tesla**, **Bastion** avec **Drones Orbitaux** (**1 exo-squelette = 1 arme de départ**). L'exo-squelette se déplace ; les armes agissent toutes seules.
-2. Le flux de fond fait apparaître des **Chasseurs**, puis des **Tireurs**, puis des **Snipers**, puis des **Relais**, puis des **Brouilleurs** ; une formation ponctuelle peut grouper un essaim ou une escouade.
+2. Le flux de fond fait apparaître des **Chasseurs**, puis des **Tireurs**, puis des **Snipers**, puis des **Relais**, puis des **Brouilleurs** ; une formation ponctuelle peut lancer un **Essaim**, un **Encerclement** ou une **Escouade**.
 3. Les ennemis tués droppent des **gemmes d’XP** et, rarement, une **Nanoréparation** au sol. Un loot non ramassé disparaît après **20 s**.
 4. Au level-up, le jeu se met en pause et propose 3 choix liés aux armes équipées (ou une nouvelle arme si un slot est libre).
 5. La run se termine à la mort de l'exo-squelette (Game Over) ou à **20:00** (Victoire / Run terminée). Rejouer relance avec l'exo-squelette sélectionné.
