@@ -33,6 +33,7 @@ export const ENEMY_MASTERY_XP: Record<string, number> = {
   sniper: 30,
   relay: 30,
   jammer: 30,
+  broyeur: 120,
 };
 
 export const PULSE_DAMAGE_PER_ODD = 0.03;

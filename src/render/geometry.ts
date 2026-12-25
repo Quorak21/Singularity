@@ -54,6 +54,23 @@ export function sniperTelegraphBeam(
   };
 }
 
+export function chargeCorridorPoints(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  halfWidth: number,
+): Array<number> {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  const nx = len > 1e-6 ? -dy / len : 0;
+  const ny = len > 1e-6 ? dx / len : 1;
+  const ox = nx * halfWidth;
+  const oy = ny * halfWidth;
+  return [x1 + ox, y1 + oy, x2 + ox, y2 + oy, x2 - ox, y2 - oy, x1 - ox, y1 - oy];
+}
+
 export function segmentBoundsIntersectView(
   x1: number,
   y1: number,

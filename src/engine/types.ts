@@ -227,6 +227,21 @@ export interface LaserBeam {
   color: number;
 }
 
+export type MiniBossPhase = "chase" | "chargeAim" | "chargeLock" | "charge" | "recover" | "volley";
+
+export interface MiniBossRuntime {
+  enemyId: number;
+  phase: MiniBossPhase;
+  phaseMs: number;
+  chargeDirX: number;
+  chargeDirY: number;
+  chargeOriginX: number;
+  chargeOriginY: number;
+  chargeLength: number;
+  chargeTraveled: number;
+  volleysFired: number;
+}
+
 export type JammerZonePhase = "telegraph" | "active";
 
 export interface JammerZone {
@@ -284,6 +299,8 @@ export interface GameState {
   formationCount: number;
   nextEliteMs: number;
   eliteCount: number;
+  miniBossSpawned: boolean;
+  miniBoss: MiniBossRuntime | null;
   nanorepairDropCooldownMs: number;
   nextId: number;
   autoSpawn: boolean;

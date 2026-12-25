@@ -20,6 +20,10 @@ export function formatRunTimerHud(ms: number): string {
   return `${formatTime(clampRunTimeMs(ms))} / ${formatTime(RUN_DURATION_MS)}`;
 }
 
+export function formatMiniBossHpHud(name: string, hp: number, maxHp: number): string {
+  return `${name}  ${Math.ceil(Math.max(0, hp))} / ${Math.ceil(Math.max(0, maxHp))}`;
+}
+
 export function runTimerProgress(ms: number): number {
   return clamp01(clampRunTimeMs(ms) / RUN_DURATION_MS);
 }

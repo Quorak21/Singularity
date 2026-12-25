@@ -8,12 +8,14 @@ import {
   createGameLoop,
   createKeyboardController,
   isRunEnded,
+  jumpRunTimeToMiniBossNear,
   jumpRunTimeToNearEnd,
   refreshLiveMasteryBonuses,
   skipRunTime,
   snapshotMasteryBaseline,
   spawnEliteNearPlayer,
   spawnEnemyNearPlayer,
+  spawnMiniBossNearPlayer,
   spawnFormationById,
   stepGame,
   togglePause,
@@ -175,6 +177,19 @@ async function boot(): Promise<void> {
         return;
       }
       spawnEliteNearPlayer(game, enemyId);
+    },
+    onDevSpawnMiniBoss: () => {
+      if (!game || game.status !== "playing") {
+        return;
+      }
+      spawnMiniBossNearPlayer(game);
+      requireUi().updateHud(game);
+    },
+    onDevJumpMiniBossNear: () => {
+      if (!game || !jumpRunTimeToMiniBossNear(game)) {
+        return;
+      }
+      requireUi().updateHud(game);
     },
     onDevWeaponsToCap: () => {
       applyDevMasteryCheat(weaponsAtMasteryCap);

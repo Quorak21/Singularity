@@ -7,6 +7,9 @@ import {
   ELITE_XP_MULTIPLIER,
   ENEMIES,
   MAX_ENEMIES,
+  MINI_BOSS_ENEMY_ID,
+  MINI_BOSS_RADIUS,
+  MINI_BOSS_TIME_MS,
   RELAY_ENEMY_ID,
   RUN_DURATION_MS,
   SCRAP_DRONE_ENEMY_ID,
@@ -25,6 +28,7 @@ import type {
 } from "../data/types";
 import { clampEntityToArena } from "./arenaClamp";
 import { nextEntityId } from "./ids";
+import { bindMiniBossRuntime, livingMiniBoss } from "./miniboss";
 import { isRelayEnemy } from "./support";
 import type { EnemyState, GameState } from "./types";
 
@@ -92,6 +96,9 @@ export function spawnEnemy(
   clampEntityToArena(enemy);
   enemy.aimX = enemy.x;
   enemy.aimY = enemy.y;
+  if (def.id === MINI_BOSS_ENEMY_ID) {
+    bindMiniBossRuntime(state, enemy);
+  }
   return enemy;
 }
 
@@ -490,6 +497,49 @@ export function spawnElite(state: GameState, enemyId: string, x: number, y: numb
     return null;
   }
   return spawnEnemy(state, enemyId, x, y, true);
+}
+
+export function spawnMiniBoss(state: GameState, x: number, y: number): EnemyState | null {
+  const living = livingMiniBoss(state);
+  if (living) {
+    return living;
+  }
+  if (state.enemies.length >= MAX_ENEMIES) {
+    return null;
+  }
+  const enemy = spawnEnemy(state, MINI_BOSS_ENEMY_ID, x, y, false);
+  state.miniBossSpawned = true;
+  return enemy;
+}
+
+export function spawnMiniBossNearPlayer(state: GameState): EnemyState | null {
+  const living = livingMiniBoss(state);
+  if (living) {
+    return living;
+  }
+  const radius = MINI_BOSS_RADIUS;
+  const minDist = Math.max(SPAWN_DIRECTOR.spawnDistanceMin, minPlayerGap(state, radius));
+  const maxDist = Math.max(minDist + 24, SPAWN_DIRECTOR.spawnDistanceMax);
+  const point = pickSafePositionOrNull(state, radius, minDist, maxDist);
+  if (point) {
+    return spawnMiniBoss(state, point.x, point.y);
+  }
+  const fallback = farthestSafePoint(state, radius);
+  if (!isSafeSpawn(state, fallback.x, fallback.y, radius)) {
+    return null;
+  }
+  return spawnMiniBoss(state, fallback.x, fallback.y);
+}
+
+export function maybeSpawnMiniBoss(state: GameState): boolean {
+  if (state.miniBossSpawned || state.timeMs < MINI_BOSS_TIME_MS) {
+    return false;
+  }
+  if (livingMiniBoss(state)) {
+    state.miniBossSpawned = true;
+    return false;
+  }
+  return spawnMiniBossNearPlayer(state) !== null;
 }
 
 export function spawnEliteNearPlayer(state: GameState, enemyId: string): EnemyState | null {
