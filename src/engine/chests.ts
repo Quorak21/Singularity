@@ -16,18 +16,12 @@ import {
   formatObjectPickupToast,
   getScrapChestCost,
   runObjectDamageBonus,
-  scrapChestInteractReach,
 } from "../data";
 import { circlesOverlap } from "./collision";
 import { spawnChestOpenFx, spawnRunToast } from "./fx";
+import { nextEntityId } from "./ids";
 import { distSq } from "./math";
 import type { ChestState, GameState } from "./types";
-
-function nextId(state: GameState): number {
-  const id = state.nextId;
-  state.nextId += 1;
-  return id;
-}
 
 function chestCenterLimit(): { maxX: number; maxY: number } {
   const inset = SCRAP_CHEST_WALL_MARGIN + SCRAP_CHEST_RADIUS;
@@ -107,7 +101,7 @@ function spawnChestAt(state: GameState, x: number, y: number): ChestState | null
     return null;
   }
   const chest: ChestState = {
-    id: nextId(state),
+    id: nextEntityId(state),
     x,
     y,
     radius: SCRAP_CHEST_RADIUS,
@@ -124,11 +118,19 @@ export function spawnReplacementChest(state: GameState): ChestState | null {
   return spawnChestAt(state, position.x, position.y);
 }
 
+export function ensureScrapChestCount(state: GameState): void {
+  let guard = 0;
+  while (state.chests.length < SCRAP_CHEST_COUNT && guard < SCRAP_CHEST_COUNT * 3) {
+    if (!spawnReplacementChest(state)) {
+      break;
+    }
+    guard += 1;
+  }
+}
+
 export function spawnInitialChests(state: GameState): void {
   state.chests = [];
-  for (let i = 0; i < SCRAP_CHEST_COUNT; i += 1) {
-    spawnReplacementChest(state);
-  }
+  ensureScrapChestCount(state);
 }
 
 export function isPlayerInChestRange(state: GameState, chest: ChestState): boolean {
@@ -207,7 +209,7 @@ export function tryInteractScrapChest(state: GameState, interact: boolean): bool
   state.chests = state.chests.filter((entry) => entry.id !== chest.id);
   grantChestReward(state);
   spawnChestOpenFx(state, chest.x, chest.y, SCRAP_CHEST_CORE_READY_COLOR, SCRAP_CHEST_RING_LIFE_MS);
-  spawnReplacementChest(state);
+  ensureScrapChestCount(state);
   return true;
 }
 
@@ -218,5 +220,3 @@ export function addDevScraps(state: GameState, amount = DEV_SCRAP_CHEAT_AMOUNT):
   state.scraps += Math.max(0, Math.floor(amount));
   return true;
 }
-
-export { scrapChestInteractReach };

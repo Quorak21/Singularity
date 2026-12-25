@@ -9,12 +9,17 @@ function cellKey(cx: number, cy: number): string {
 export class EnemySpatialHash {
   private readonly cells = new Map<string, Array<EnemyState>>();
   private readonly queryBuf: Array<EnemyState> = [];
+  private maxRadius = 16;
 
   rebuild(enemies: ReadonlyArray<EnemyState>): void {
     this.cells.clear();
+    let maxRadius = 0;
     for (const enemy of enemies) {
       if (enemy.hp <= 0) {
         continue;
+      }
+      if (enemy.radius > maxRadius) {
+        maxRadius = enemy.radius;
       }
       const cx = Math.floor(enemy.x / CELL_SIZE);
       const cy = Math.floor(enemy.y / CELL_SIZE);
@@ -26,6 +31,11 @@ export class EnemySpatialHash {
         this.cells.set(key, [enemy]);
       }
     }
+    this.maxRadius = maxRadius > 0 ? maxRadius : 16;
+  }
+
+  currentMaxRadius(): number {
+    return this.maxRadius;
   }
 
   query(x: number, y: number, radius: number): Array<EnemyState> {
@@ -50,3 +60,20 @@ export class EnemySpatialHash {
 }
 
 export const enemyHash = new EnemySpatialHash();
+
+export function maxAliveEnemyRadius(
+  enemies: ReadonlyArray<EnemyState>,
+  fallback = 16,
+): number {
+  let max = 0;
+  for (const enemy of enemies) {
+    if (enemy.hp > 0 && enemy.radius > max) {
+      max = enemy.radius;
+    }
+  }
+  return max > 0 ? max : fallback;
+}
+
+export function hashedMaxEnemyRadius(): number {
+  return enemyHash.currentMaxRadius();
+}

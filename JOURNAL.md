@@ -2,6 +2,18 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #20 — Review et stabilisation
+
+- Review du code jouable après timer 20 min, formations, Scraps, coffres et Condensateur
+- Bonus de maîtrise figés au début de run : une arme équipée plus tard, la régénération et la Nanoréparation n’héritent plus des niveaux gagnés pendant la run
+- Pause `Tab` : overlay reconstruit à l’ouverture seulement, bouton **Reprendre** stable ; bonus affichés = bonus réellement appliqués
+- Collisions contact / projectiles / Drones Orbitaux : rayon de requête calé sur le plus grand ennemi vivant, prêt pour les Élites
+- Formations : plus de spawn avant le déblocage ; spawn de fond annulé si aucune position sûre
+- Plafonds loot / zones Brouilleur, grille d’arène statique, pause / coffres / Game Over toujours lançables en 1 clic
+- Dash : i-frames sur toute la durée, dernière frame comprise ; contact pendant le dash pose le cooldown sans dégâts
+- Victoire à 20:00 dès 72 000 ticks ; Game Over gèle les FX ; ennemis empilés se séparent ; `schemaVersion: "1"` conservé
+- Rapport : `PR20-REVIEW.md`
+
 ## PR #19 — Coffres à Scraps
 
 - 3 coffres à Scraps simultanés, replacement sûr dans l’arène après ouverture

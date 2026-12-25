@@ -1,4 +1,4 @@
-import { LOW_HP_RATIO, RUN_DURATION_MS } from "../data";
+import { LOW_HP_RATIO, RUN_DURATION_MS, formatScrapChestPrompt } from "../data";
 
 const UI_NUMBER_EPSILON = 1e-6;
 
@@ -59,8 +59,7 @@ export function formatScrapsHud(scraps: number): string {
 }
 
 export function formatChestPrompt(cost: number, ready: boolean): string {
-  const amount = Math.max(0, Math.floor(cost));
-  return ready ? `[E] ${amount}` : `${amount} Scraps`;
+  return formatScrapChestPrompt(cost, ready);
 }
 
 export function isLowHp(hp: number, maxHp: number): boolean {

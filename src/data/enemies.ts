@@ -115,7 +115,13 @@ export const ENEMIES: Record<string, EnemyDef> = {
   },
 };
 
+export const SCRAP_DRONE_ENEMY_ID = "scrapDrone";
 export const SHOOTER_ENEMY_ID = "shooter";
 export const SNIPER_ENEMY_ID = "sniper";
 export const RELAY_ENEMY_ID = "relay";
 export const JAMMER_ENEMY_ID = "jammer";
+export const MAX_JAMMER_ZONES = 48;
+
+export const MAX_ENEMY_RADIUS = Math.max(
+  ...Object.values(ENEMIES).map((enemy) => enemy.radius),
+);

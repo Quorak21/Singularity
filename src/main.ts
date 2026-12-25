@@ -237,6 +237,8 @@ async function boot(): Promise<void> {
       const ui = requireUi();
       const escapePressed = keyboard.consumeEscape();
 
+      keyboard.setRunActive(game !== null && !isRunEnded(game.status));
+
       if (!game) {
         if (escapePressed && ui.isMetaOpen()) {
           ui.showTitle(save);
@@ -249,6 +251,7 @@ async function boot(): Promise<void> {
         keyboard.resetPendingInteract();
       }
 
+      let choseUpgrade = false;
       if (game.status === "levelup") {
         const choice = keyboard.consumeChoice();
         if (choice !== null) {
@@ -256,13 +259,17 @@ async function boot(): Promise<void> {
           if (upgrade) {
             applyUpgrade(game, upgrade.id);
             shownLevelUpKey = "";
+            choseUpgrade = true;
           }
         }
       } else {
         keyboard.consumeChoice();
       }
 
-      if (game.status === "playing") {
+      if (choseUpgrade) {
+        keyboard.resetPendingDash();
+        keyboard.resetPendingInteract();
+      } else if (game.status === "playing") {
         const move = keyboard.getMove();
         stepGame(game, { x: move.x, y: move.y, dash: dashPressed, interact: interactPressed }, dt);
       } else {
@@ -283,8 +290,10 @@ async function boot(): Promise<void> {
       }
 
       if (game.status === "paused") {
-        ui.showPause(game);
-        shownPause = true;
+        if (!shownPause) {
+          ui.showPause(game);
+          shownPause = true;
+        }
       } else if (shownPause) {
         ui.hidePause();
         shownPause = false;

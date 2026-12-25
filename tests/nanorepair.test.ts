@@ -40,7 +40,6 @@ describe("Nanoréparation au sol", () => {
     killSpawnedEnemy(dropped);
     expect(dropped.kills).toBe(1);
     expect(dropped.nanorepairs).toHaveLength(1);
-    expect(dropped.nanorepairs[0]?.heal).toBe(NANOREPAIR_HEAL);
     expect(dropped.nanorepairDropCooldownMs).toBeGreaterThan(0);
 
     const missed = createGame({ seed: 22, autoSpawn: false });
@@ -79,7 +78,6 @@ describe("Nanoréparation au sol", () => {
       id: 70,
       x: 0,
       y: 0,
-      heal: NANOREPAIR_HEAL,
       radius: NANOREPAIR_RADIUS,
     });
 
@@ -96,7 +94,6 @@ describe("Nanoréparation au sol", () => {
       id: 71,
       x: 0,
       y: 0,
-      heal: NANOREPAIR_HEAL,
       radius: NANOREPAIR_RADIUS,
     });
 
@@ -113,7 +110,6 @@ describe("Nanoréparation au sol", () => {
       id: 72,
       x: 400,
       y: 0,
-      heal: NANOREPAIR_HEAL,
       radius: NANOREPAIR_RADIUS,
       lifeMs: 40,
     });

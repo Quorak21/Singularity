@@ -1,8 +1,20 @@
 import {
+  BASTION_NANOREPAIR_PER_EVEN,
+  BASTION_REGEN_PER_ODD,
   CHASSIS,
   CHASSIS_MASTERY_MAX_LEVEL,
   CHASSIS_SELECT_ORDER,
+  DRONES_MOVE_SPEED_PER_ODD,
+  DRONES_PICKUP_PER_EVEN,
   MASTERY_MILESTONE_STEP,
+  PROTOTYPE_DASH_PER_EVEN,
+  PROTOTYPE_HP_PER_ODD,
+  PULSE_DAMAGE_PER_ODD,
+  PULSE_RANGE_PER_EVEN,
+  TESLA_RUN_XP_PER_EVEN,
+  TESLA_SPEED_PER_ODD,
+  VOLT_DR_PER_ODD,
+  VOLT_MOVE_PER_EVEN,
   WEAPONS,
   WEAPON_MASTERY_MAX_LEVEL,
   WEAPON_SELECT_ORDER,
@@ -218,13 +230,19 @@ function milestoneLevels(): Array<number> {
 function weaponMilestoneLabel(weaponId: string, milestone: number): string {
   const odd = (milestone / MASTERY_MILESTONE_STEP) % 2 === 1;
   if (weaponId === "pulse") {
-    return odd ? "Dégâts +3 %" : "Portée +3 %";
+    return odd
+      ? `Dégâts +${formatPercent(PULSE_DAMAGE_PER_ODD)}`
+      : `Portée +${formatPercent(PULSE_RANGE_PER_EVEN)}`;
   }
   if (weaponId === "teslaArc") {
-    return odd ? "Cadence +2 %" : "XP de run +3 %";
+    return odd
+      ? `Cadence +${formatPercent(TESLA_SPEED_PER_ODD)}`
+      : `XP de run +${formatPercent(TESLA_RUN_XP_PER_EVEN)}`;
   }
   if (weaponId === "orbitalDrones") {
-    return odd ? "Vitesse +2 %" : "Ramassage +4 px";
+    return odd
+      ? `Vitesse +${formatPercent(DRONES_MOVE_SPEED_PER_ODD)}`
+      : `Ramassage +${formatUiNumber(DRONES_PICKUP_PER_EVEN)} px`;
   }
   return `Palier Nv ${milestone}`;
 }
@@ -232,13 +250,19 @@ function weaponMilestoneLabel(weaponId: string, milestone: number): string {
 function chassisMilestoneLabel(chassisId: string, milestone: number): string {
   const odd = (milestone / MASTERY_MILESTONE_STEP) % 2 === 1;
   if (chassisId === "prototype") {
-    return odd ? "PV max +5" : "Dash -2 %";
+    return odd
+      ? `PV max +${formatUiNumber(PROTOTYPE_HP_PER_ODD)}`
+      : `Dash -${formatPercent(PROTOTYPE_DASH_PER_EVEN)}`;
   }
   if (chassisId === "volt") {
-    return odd ? "Réduction +3 %" : "Vitesse +2 %";
+    return odd
+      ? `Réduction +${formatPercent(VOLT_DR_PER_ODD)}`
+      : `Vitesse +${formatPercent(VOLT_MOVE_PER_EVEN)}`;
   }
   if (chassisId === "bastion") {
-    return odd ? "Régénération +0.2 PV/s" : "Nanoréparation +3 PV";
+    return odd
+      ? `Régénération +${formatUiNumber(BASTION_REGEN_PER_ODD)} PV/s`
+      : `Nanoréparation +${formatUiNumber(BASTION_NANOREPAIR_PER_EVEN)} PV`;
   }
   return `Palier Nv ${milestone}`;
 }

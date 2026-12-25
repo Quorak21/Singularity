@@ -58,6 +58,35 @@ describe("saisie clavier", () => {
     keyboard.dispose();
   });
 
+  it("n'avale Tab que pendant une run active", () => {
+    const fake = createFakeTarget();
+    const keyboard = createKeyboardController(fake.target);
+    let prevented = false;
+    fake.emit("keydown", {
+      code: "Tab",
+      key: "Tab",
+      repeat: false,
+      preventDefault(): void {
+        prevented = true;
+      },
+    });
+    expect(prevented).toBe(false);
+    expect(keyboard.consumePause()).toBe(false);
+
+    keyboard.setRunActive(true);
+    fake.emit("keydown", {
+      code: "Tab",
+      key: "Tab",
+      repeat: false,
+      preventDefault(): void {
+        prevented = true;
+      },
+    });
+    expect(prevented).toBe(true);
+    expect(keyboard.consumePause()).toBe(true);
+    keyboard.dispose();
+  });
+
   it("reset pendingInteract au blur, comme les autres inputs en attente", () => {
     const fake = createFakeTarget();
     const keyboard = createKeyboardController(fake.target);

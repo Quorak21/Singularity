@@ -66,6 +66,16 @@ describe("sauvegarde JSON versionnée", () => {
     expect(future).toEqual(createDefaultSave());
   });
 
+  it("accepte schemaVersion \"1\" sans écraser la sauvegarde", () => {
+    const migrated = migrateSave({
+      schemaVersion: "1",
+      stats: { runs: 4, kills: 11, bestTimeMs: 1500 },
+    });
+    expect(migrated.schemaVersion).toBe(1);
+    expect(migrated.stats.runs).toBe(4);
+    expect(migrated.stats.kills).toBe(11);
+  });
+
   it("migre une save sans schemaVersion vers la v1", () => {
     const migrated = migrateSave({
       stats: { runs: 2, kills: 4, bestTimeMs: 1200 },

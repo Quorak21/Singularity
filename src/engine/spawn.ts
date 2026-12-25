@@ -1,4 +1,13 @@
-import { ARENA, ENEMIES, MAX_ENEMIES, RELAY_ENEMY_ID, RUN_DURATION_MS, SPAWN_DIRECTOR } from "../data";
+import {
+  ARENA,
+  ENEMIES,
+  MAX_ENEMIES,
+  RELAY_ENEMY_ID,
+  RUN_DURATION_MS,
+  SCRAP_DRONE_ENEMY_ID,
+  SHOOTER_ENEMY_ID,
+  SPAWN_DIRECTOR,
+} from "../data";
 import type {
   EnemyDef,
   FormationDef,
@@ -8,7 +17,8 @@ import type {
   SpawnDirectorDef,
   SpawnTypeDef,
 } from "../data/types";
-import { clamp } from "./math";
+import { clampEntityToArena } from "./arenaClamp";
+import { nextEntityId } from "./ids";
 import { isRelayEnemy } from "./support";
 import type { EnemyState, GameState } from "./types";
 
@@ -33,23 +43,10 @@ function initialFireCooldownMs(def: EnemyDef): number {
   return Math.min(500, cooldown);
 }
 
-function nextId(state: GameState): number {
-  const id = state.nextId;
-  state.nextId += 1;
-  return id;
-}
-
-function clampEntityToArena(entity: { x: number; y: number; radius: number }): void {
-  const maxX = Math.max(0, ARENA.halfWidth - entity.radius);
-  const maxY = Math.max(0, ARENA.halfHeight - entity.radius);
-  entity.x = clamp(entity.x, -maxX, maxX);
-  entity.y = clamp(entity.y, -maxY, maxY);
-}
-
 export function spawnEnemy(state: GameState, defId: string, x: number, y: number): EnemyState {
   const def = requireEnemy(defId);
   const enemy: EnemyState = {
-    id: nextId(state),
+    id: nextEntityId(state),
     defId: def.id,
     x,
     y,
@@ -343,9 +340,6 @@ function pickSafePosition(
   }
 
   const fallback = farthestSafePoint(state, radius);
-  if (isSafeSpawn(state, fallback.x, fallback.y, radius)) {
-    return fallback;
-  }
   return fallback;
 }
 
@@ -377,7 +371,7 @@ function tooCloseToRelay(state: GameState, x: number, y: number, minSeparation: 
   return false;
 }
 
-function placeRelay(state: GameState): EnemyState {
+function placeRelay(state: GameState): EnemyState | null {
   const def = requireEnemy(RELAY_ENEMY_ID);
   const support = def.support;
   const minDist = support?.spawnDistanceMin ?? 320;
@@ -420,7 +414,10 @@ function placeRelay(state: GameState): EnemyState {
   }
 
   if (!isSafeSpawn(state, fallbackX, fallbackY, def.radius)) {
-    const safe = pickSafePosition(state, def.radius, minDist, maxDist);
+    const safe = pickSafePositionOrNull(state, def.radius, minDist, maxDist);
+    if (!safe) {
+      return null;
+    }
     fallbackX = safe.x;
     fallbackY = safe.y;
   }
@@ -432,27 +429,39 @@ function placeEnemyAtSafeDistance(
   enemyId: string,
   minDist: number,
   maxDist: number,
-): EnemyState {
+): EnemyState | null {
   if (enemyId === RELAY_ENEMY_ID) {
     return placeRelay(state);
   }
   const def = requireEnemy(enemyId);
-  const point = pickSafePosition(state, def.radius, minDist, maxDist);
+  const point = pickSafePositionOrNull(state, def.radius, minDist, maxDist);
+  if (!point) {
+    return null;
+  }
   return spawnEnemy(state, enemyId, point.x, point.y);
 }
 
 export function spawnEnemyNearPlayer(state: GameState, enemyId: string): EnemyState {
   if (enemyId === RELAY_ENEMY_ID) {
-    return placeRelay(state);
+    const relay = placeRelay(state);
+    if (relay) {
+      return relay;
+    }
+  } else {
+    const def = requireEnemy(enemyId);
+    const safeDist = Math.max(168, minPlayerGap(state, def.radius));
+    const placed = placeEnemyAtSafeDistance(state, enemyId, safeDist, safeDist + 24);
+    if (placed) {
+      return placed;
+    }
   }
-
   const def = requireEnemy(enemyId);
-  const safeDist = Math.max(168, minPlayerGap(state, def.radius));
-  return placeEnemyAtSafeDistance(state, enemyId, safeDist, safeDist + 24);
+  const fallback = farthestSafePoint(state, def.radius);
+  return spawnEnemy(state, enemyId, fallback.x, fallback.y);
 }
 
-function placePickedEnemy(state: GameState, director: SpawnDirectorDef, enemyId: string): void {
-  placeEnemyAtSafeDistance(state, enemyId, director.spawnDistanceMin, director.spawnDistanceMax);
+function placePickedEnemy(state: GameState, director: SpawnDirectorDef, enemyId: string): boolean {
+  return placeEnemyAtSafeDistance(state, enemyId, director.spawnDistanceMin, director.spawnDistanceMax) !== null;
 }
 
 function buyMassEnemies(state: GameState, director: SpawnDirectorDef): void {
@@ -486,7 +495,9 @@ function buyMassEnemies(state: GameState, director: SpawnDirectorDef): void {
     }
 
     if (state.spawnBudget >= pending.budgetCost) {
-      placePickedEnemy(state, director, pending.enemyId);
+      if (!placePickedEnemy(state, director, pending.enemyId)) {
+        return;
+      }
       state.spawnBudget -= pending.budgetCost;
       state.pendingSpawnId = null;
       state.massWaitSpawned = false;
@@ -505,7 +516,9 @@ function buyMassEnemies(state: GameState, director: SpawnDirectorDef): void {
     if (!fallback) {
       return;
     }
-    placePickedEnemy(state, director, fallback.enemyId);
+    if (!placePickedEnemy(state, director, fallback.enemyId)) {
+      return;
+    }
     state.spawnBudget -= fallback.budgetCost;
     state.massWaitSpawned = true;
     purchases += 1;
@@ -522,7 +535,9 @@ function buySpecialists(state: GameState, director: SpawnDirectorDef): void {
     if (!picked) {
       return;
     }
-    placePickedEnemy(state, director, picked.enemyId);
+    if (!placePickedEnemy(state, director, picked.enemyId)) {
+      return;
+    }
     state.specialistBudget -= picked.budgetCost;
     purchases += 1;
   }
@@ -538,18 +553,18 @@ function formationTypesReady(state: GameState, director: SpawnDirectorDef, forma
     return false;
   }
   if (formationShooterCount(formation, state.timeMs) > 0) {
-    const shooter = typeById(director, "shooter");
+    const shooter = typeById(director, SHOOTER_ENEMY_ID);
     if (shooter && !typeUnlocked(shooter, state.timeMs)) {
       return false;
     }
   }
-  return ENEMIES.scrapDrone !== undefined;
+  return ENEMIES[SCRAP_DRONE_ENEMY_ID] !== undefined;
 }
 
 function pickFormation(state: GameState, director: SpawnDirectorDef): FormationDef | null {
   const available = director.formations.filter((formation) => formationTypesReady(state, director, formation));
   if (available.length === 0) {
-    return director.formations[0] ?? null;
+    return null;
   }
   return state.rng.pick(available);
 }
@@ -620,7 +635,7 @@ function spawnClusterFormation(
   if (!origin) {
     return 0;
   }
-  return spawnClusterMembers(state, director, "scrapDrone", hunterCount, origin.x, origin.y);
+  return spawnClusterMembers(state, director, SCRAP_DRONE_ENEMY_ID, hunterCount, origin.x, origin.y);
 }
 
 function spawnRingFormation(
@@ -629,25 +644,25 @@ function spawnRingFormation(
   formation: FormationDef,
   hunterCount: number,
 ): number {
-  const def = requireEnemy("scrapDrone");
+  const def = requireEnemy(SCRAP_DRONE_ENEMY_ID);
   const ringRadius = Math.max(formation.ringRadius ?? director.spawnDistanceMin, minPlayerGap(state, def.radius));
   const startAngle = state.rng.range(0, Math.PI * 2);
   let spawned = 0;
 
   for (let i = 0; i < hunterCount; i += 1) {
-    if (!canPlaceEnemy(state, "scrapDrone", director)) {
+    if (!canPlaceEnemy(state, SCRAP_DRONE_ENEMY_ID, director)) {
       return spawned;
     }
     const angle = startAngle + (i / Math.max(1, hunterCount)) * Math.PI * 2;
     const x = state.player.x + Math.cos(angle) * ringRadius;
     const y = state.player.y + Math.sin(angle) * ringRadius;
-    if (trySpawnSafeEnemy(state, "scrapDrone", x, y)) {
+    if (trySpawnSafeEnemy(state, SCRAP_DRONE_ENEMY_ID, x, y)) {
       spawned += 1;
       continue;
     }
 
     const resampled = pickSafePositionOrNull(state, def.radius, ringRadius, ringRadius + 36);
-    if (resampled && trySpawnSafeEnemy(state, "scrapDrone", resampled.x, resampled.y)) {
+    if (resampled && trySpawnSafeEnemy(state, SCRAP_DRONE_ENEMY_ID, resampled.x, resampled.y)) {
       spawned += 1;
     }
   }
@@ -674,7 +689,7 @@ function spawnSquadFormation(
   let spawned = spawnClusterMembers(
     state,
     director,
-    "scrapDrone",
+    SCRAP_DRONE_ENEMY_ID,
     formationHunterCount(formation, state.timeMs),
     origin.x,
     origin.y,
@@ -682,7 +697,7 @@ function spawnSquadFormation(
   spawned += spawnClusterMembers(
     state,
     director,
-    "shooter",
+    SHOOTER_ENEMY_ID,
     formationShooterCount(formation, state.timeMs),
     origin.x,
     origin.y,

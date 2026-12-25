@@ -126,7 +126,6 @@ export interface NanorepairState {
   id: number;
   x: number;
   y: number;
-  heal: number;
   radius: number;
   lifeMs?: number;
 }

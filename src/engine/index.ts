@@ -23,6 +23,7 @@ export {
 export {
   applyJammerZoneDamage,
   dropJammerZone,
+  playerIgnoresDamage,
   playerJammerSlowFactor,
   updateJammerZones,
 } from "./jammer";

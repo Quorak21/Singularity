@@ -24,6 +24,7 @@ import {
   SCRAP_CHEST_RING_LIFE_MS,
   SCRAP_COLOR,
 } from "../data";
+import { nextEntityId } from "./ids";
 import type {
   CameraShakeState,
   CombatPopup,
@@ -52,9 +53,7 @@ export function formatExoMasteryPopup(): string {
 }
 
 function nextFxId(state: GameState): number {
-  const id = state.nextId;
-  state.nextId += 1;
-  return id;
+  return nextEntityId(state);
 }
 
 function recycleOrCreate<T>(pool: Array<T>, cap: number, create: () => T): T {
@@ -229,7 +228,9 @@ export function spawnNanorepairFx(state: GameState, heal: number): void {
     NANOREPAIR_RING_LIFE_MS,
     NANOREPAIR_COLOR,
   );
-  spawnPopup(state, state.player.x, state.player.y - state.player.radius, heal, "heal");
+  if (heal > 0) {
+    spawnPopup(state, state.player.x, state.player.y - state.player.radius, heal, "heal");
+  }
 }
 
 export function spawnDashRipple(state: GameState): void {

@@ -21,12 +21,12 @@ export interface ChassisMasteryProgress {
   level: number;
 }
 
-const PROTOTYPE_HP_PER_ODD = 5;
-const PROTOTYPE_DASH_PER_EVEN = 0.02;
-const VOLT_DR_PER_ODD = 0.03;
-const VOLT_MOVE_PER_EVEN = 0.02;
-const BASTION_REGEN_PER_ODD = 0.2;
-const BASTION_NANOREPAIR_PER_EVEN = 3;
+export const PROTOTYPE_HP_PER_ODD = 5;
+export const PROTOTYPE_DASH_PER_EVEN = 0.02;
+export const VOLT_DR_PER_ODD = 0.03;
+export const VOLT_MOVE_PER_EVEN = 0.02;
+export const BASTION_REGEN_PER_ODD = 0.2;
+export const BASTION_NANOREPAIR_PER_EVEN = 3;
 
 export interface ChassisSharedBonuses {
   maxHp: number;
@@ -49,14 +49,6 @@ export interface ChassisRunBonusInput {
   dashCooldownReduction: number;
 }
 
-export const EMPTY_CHASSIS_SHARED_BONUSES: ChassisSharedBonuses = {
-  maxHp: 0,
-  dashCooldownReduction: 0,
-  damageReduction: 0,
-  moveSpeed: 0,
-  hpRegenPerSec: 0,
-  nanorepairHeal: 0,
-};
 
 export function createDefaultChassisMastery(): ChassisMasteryProgress {
   return { xp: 0, level: 1 };

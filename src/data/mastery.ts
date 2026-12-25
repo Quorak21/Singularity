@@ -26,20 +26,6 @@ export interface SharedAccountBonuses {
   nanorepairHeal: number;
 }
 
-export const EMPTY_SHARED_BONUSES: SharedAccountBonuses = {
-  weaponDamage: 0,
-  weaponRange: 0,
-  attackSpeed: 0,
-  runXp: 0,
-  moveSpeed: 0,
-  pickupRadius: 0,
-  maxHp: 0,
-  dashCooldownReduction: 0,
-  damageReduction: 0,
-  hpRegenPerSec: 0,
-  nanorepairHeal: 0,
-};
-
 /** XP de maîtrise par kill, selon l'archétype. */
 export const ENEMY_MASTERY_XP: Record<string, number> = {
   scrapDrone: 8,
@@ -49,12 +35,12 @@ export const ENEMY_MASTERY_XP: Record<string, number> = {
   jammer: 30,
 };
 
-const PULSE_DAMAGE_PER_ODD = 0.03;
-const PULSE_RANGE_PER_EVEN = 0.03;
-const TESLA_SPEED_PER_ODD = 0.02;
-const TESLA_RUN_XP_PER_EVEN = 0.03;
-const DRONES_MOVE_SPEED_PER_ODD = 0.02;
-const DRONES_PICKUP_PER_EVEN = 4;
+export const PULSE_DAMAGE_PER_ODD = 0.03;
+export const PULSE_RANGE_PER_EVEN = 0.03;
+export const TESLA_SPEED_PER_ODD = 0.02;
+export const TESLA_RUN_XP_PER_EVEN = 0.03;
+export const DRONES_MOVE_SPEED_PER_ODD = 0.02;
+export const DRONES_PICKUP_PER_EVEN = 4;
 const WEAPON_MASTERY_DAMAGE_AT_CAP = 0.5;
 
 /** XP de maîtrise pour passer du niveau `level` au suivant. */

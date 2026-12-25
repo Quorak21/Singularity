@@ -1,4 +1,4 @@
-export { ARENA, CONTACT_COOLDOWN_MS, CONTACT_SEPARATION, HIT_FLASH_MS, MAX_ENEMIES } from "./arena";
+export { ARENA, CONTACT_COOLDOWN_MS, CONTACT_SEPARATION, MAX_ENEMIES } from "./arena";
 export {
   CAMERA_SHAKE_MAX_PX,
   CAMERA_SHAKE_MS,
@@ -26,7 +26,6 @@ export {
   CHASSIS_MASTERY_HP_AT_CAP,
   CHASSIS_MASTERY_HP_PER_LEVEL,
   CHASSIS_MASTERY_MAX_LEVEL,
-  EMPTY_CHASSIS_SHARED_BONUSES,
   EXOSKELETON_BASE_SLOT_CAP,
   EXOSKELETON_SLOT_LEVEL_STEP,
   getExoskeletonSlotCap,
@@ -34,6 +33,12 @@ export {
   chassisEffectiveMaxHp,
   chassisEffectiveMoveSpeed,
   chassisEffectiveRunStats,
+  BASTION_NANOREPAIR_PER_EVEN,
+  BASTION_REGEN_PER_ODD,
+  PROTOTYPE_DASH_PER_EVEN,
+  PROTOTYPE_HP_PER_ODD,
+  VOLT_DR_PER_ODD,
+  VOLT_MOVE_PER_EVEN,
   chassisMasteryHpBonus,
   clampChassisMastery,
   computeChassisSharedBonuses,
@@ -62,14 +67,17 @@ export {
   SCRAP_CHEST_RING_LIFE_MS,
   SCRAP_CHEST_TOAST_LIFE_MS,
   SCRAP_CHEST_WALL_MARGIN,
+  formatScrapChestPrompt,
   getScrapChestCost,
-  scrapChestInteractReach,
 } from "./chests";
 export { DASH } from "./dash";
 export {
   ENEMIES,
   JAMMER_ENEMY_ID,
+  MAX_ENEMY_RADIUS,
+  MAX_JAMMER_ZONES,
   RELAY_ENEMY_ID,
+  SCRAP_DRONE_ENEMY_ID,
   SHOOTER_ENEMY_ID,
   SNIPER_ENEMY_ID,
 } from "./enemies";
@@ -87,6 +95,8 @@ export {
   NANOREPAIR_DROP_CHANCE,
   NANOREPAIR_DROP_COOLDOWN_MS,
   NANOREPAIR_HEAL,
+  MAX_NANOREPAIR_DROPS,
+  MAX_SCRAP_DROPS,
   NANOREPAIR_LIFE_MS,
   NANOREPAIR_RADIUS,
   nanorepairHealAmount,
@@ -105,9 +115,14 @@ export {
 } from "./loot";
 export type { ScrapDropDef } from "./loot";
 export {
-  EMPTY_SHARED_BONUSES,
+  DRONES_MOVE_SPEED_PER_ODD,
+  DRONES_PICKUP_PER_EVEN,
   ENEMY_MASTERY_XP,
   MASTERY_MILESTONE_STEP,
+  PULSE_DAMAGE_PER_ODD,
+  PULSE_RANGE_PER_EVEN,
+  TESLA_RUN_XP_PER_EVEN,
+  TESLA_SPEED_PER_ODD,
   WEAPON_MASTERY_DAMAGE_PER_LEVEL,
   WEAPON_MASTERY_MAX_LEVEL,
   clampWeaponMastery,
@@ -200,5 +215,6 @@ export {
   GEM_MAGNET_FACTOR,
   GEM_MAGNET_SPEED,
   GEM_RADIUS,
+  MAX_GEMS,
   xpRequiredForLevel,
 } from "./xpTable";
