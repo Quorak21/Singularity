@@ -6,7 +6,16 @@ import {
 } from "../data";
 import type { GameState } from "../engine/types";
 import type { SaveData } from "../save/schema";
-import { clamp01, formatHpHud, formatRunXpHud, formatTime, formatUiNumber, isLowHp } from "./format";
+import {
+  clamp01,
+  formatHpHud,
+  formatRunTimerHud,
+  formatRunXpHud,
+  formatTime,
+  formatUiNumber,
+  isLowHp,
+  runTimerProgress,
+} from "./format";
 import {
   chassisMasteryProgressRatio,
   formatChassisHpBonus,
@@ -42,6 +51,8 @@ export interface UiHandlers {
   onDevWeaponsToCap?: () => void;
   onDevAddOverclock?: (levels: number) => void;
   onDevChassisToCap?: () => void;
+  onDevSkipRunTime?: () => void;
+  onDevJumpNearEnd?: () => void;
 }
 
 export interface GameUi {
@@ -56,6 +67,7 @@ export interface GameUi {
   showPause: (state: GameState) => void;
   hidePause: () => void;
   showGameOver: (state: GameState, save: SaveData) => void;
+  showVictory: (state: GameState, save: SaveData) => void;
   setDevPanelOpen: (open: boolean) => void;
   isDevPanelOpen: () => boolean;
   getSelectedChassisId: () => string;
@@ -135,13 +147,19 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   xpBlock.append(xpHead, xpBar);
   hudLeft.append(hpBlock, xpBlock);
 
+  const timerBlock = el("div", "hud-timer-block");
+  const timer = el("div", "hud-timer", "00:00 / 20:00");
+  const timerBar = el("div", "bar run-timer");
+  const timerFill = el("span");
+  const timerMark = el("i", "hud-timer-mark");
+  timerBar.append(timerFill, timerMark);
+  timerBlock.append(timer, timerBar);
   const metaHud = el("div", "hud-meta");
-  const timer = el("div", "hud-timer", "00:00");
   const kills = el("div", "hud-kills", "Kills 0");
-  metaHud.append(timer, kills);
+  metaHud.append(kills);
   const invincibleBadge = el("div", "dev-badge hidden", "DEV · INVINCIBLE");
   const hudPauseHint = el("div", "hud-hint", "Tab · Pause");
-  hud.append(hudLeft, metaHud, invincibleBadge, hudPauseHint);
+  hud.append(hudLeft, timerBlock, metaHud, invincibleBadge, hudPauseHint);
 
   const devPanel = el("div", "dev-panel hidden");
   if (import.meta.env.DEV) {
@@ -168,7 +186,16 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     exoCapBtn.type = "button";
     exoCapBtn.addEventListener("click", () => handlers.onDevChassisToCap?.());
     masteryList.append(capBtn, oc1Btn, oc10Btn, exoCapBtn);
-    devPanel.append(devTitle, devList, masteryTitle, masteryList);
+    const timeTitle = el("div", "dev-panel-title", "DEV · TEMPS");
+    const timeList = el("div", "dev-panel-list");
+    const skipTimeBtn = el("button", "dev-spawn interactive", "+2 min");
+    skipTimeBtn.type = "button";
+    skipTimeBtn.addEventListener("click", () => handlers.onDevSkipRunTime?.());
+    const nearEndBtn = el("button", "dev-spawn interactive", "Aller à 19:50");
+    nearEndBtn.type = "button";
+    nearEndBtn.addEventListener("click", () => handlers.onDevJumpNearEnd?.());
+    timeList.append(skipTimeBtn, nearEndBtn);
+    devPanel.append(devTitle, devList, masteryTitle, masteryList, timeTitle, timeList);
   }
 
   const title = el("div", "overlay interactive");
@@ -246,14 +273,15 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
 
   const gameOver = el("div", "overlay interactive hidden");
   const overPanel = el("div", "panel panel-wide panel-gameover");
-  overPanel.append(el("h2", "", "Exo-squelette hors service"));
+  const overTitle = el("h2", "", "Exo-squelette hors service");
+  overPanel.append(overTitle);
   const overStats = el("div", "stats-line");
   const overMastery = el("div", "mastery-list gameover-mastery");
   const overPersist = el("p", "", "");
   const replayBtn = el("button", "primary interactive", "Rejouer");
   replayBtn.type = "button";
   replayBtn.addEventListener("click", handlers.onReplay);
-  const menuBtn = el("button", "primary interactive", "Menu");
+  const menuBtn = el("button", "primary interactive", "Menu titre");
   menuBtn.type = "button";
   menuBtn.addEventListener("click", handlers.onMenu);
   const overActions = el("div", "overlay-actions");
@@ -429,6 +457,28 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     }
   });
 
+  const renderRunEnd = (state: GameState, save: SaveData, victory: boolean): void => {
+    setHidden(levelUp, true);
+    setHidden(pause, true);
+    setHidden(devPanel, true);
+    setHidden(gameOver, false);
+    overPanel.classList.toggle("victory", victory);
+    overTitle.textContent = victory ? "Victoire · Run terminée (20:00)" : "Exo-squelette hors service";
+    overStats.replaceChildren(
+      el("div", "", `Temps ${formatTime(state.timeMs)}`),
+      el("div", "", `Kills ${state.kills}`),
+      el("div", "", `Niveau ${state.level}`),
+    );
+    overMastery.replaceChildren();
+    for (const line of gameOverChassisLines(state)) {
+      overMastery.append(el("div", "mastery-line", line));
+    }
+    for (const line of gameOverMasteryLines(state)) {
+      overMastery.append(el("div", "mastery-line", line));
+    }
+    overPersist.textContent = `Compte — Runs ${save.stats.runs} · Kills ${save.stats.kills} · Meilleur ${formatTime(save.stats.bestTimeMs)}`;
+  };
+
   return {
     showTitle: renderTitle,
     showMeta: renderMeta,
@@ -452,7 +502,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     updateHud(state: GameState): void {
       const hpText = formatHpHud(state.player.hp, state.player.maxHp);
       const xpText = formatRunXpHud(state.level, state.xp, state.xpToNext);
-      const timerText = formatTime(state.timeMs);
+      const timerText = formatRunTimerHud(state.timeMs);
+      const timerProgress = runTimerProgress(state.timeMs);
       const killsText = `Kills ${state.kills}`;
       const dashMax = Math.max(1, state.player.dashCooldownMaxMs);
       const dashReady = !state.player.dashing && state.player.dashCooldownMs <= 0;
@@ -462,6 +513,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         hpText,
         xpText,
         timerText,
+        timerProgress.toFixed(3),
         killsText,
         dashCharge.toFixed(3),
         dashReady ? "1" : "0",
@@ -480,6 +532,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       xpValue.textContent = xpText;
       xpFill.style.width = `${clamp01(state.xp / state.xpToNext) * 100}%`;
       timer.textContent = timerText;
+      timerFill.style.width = `${timerProgress * 100}%`;
       kills.textContent = killsText;
       dashFill.style.width = `${dashCharge * 100}%`;
       dashBar.classList.toggle("ready", dashReady);
@@ -581,23 +634,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       setHidden(pause, true);
     },
     showGameOver(state: GameState, save: SaveData): void {
-      setHidden(levelUp, true);
-      setHidden(pause, true);
-      setHidden(devPanel, true);
-      setHidden(gameOver, false);
-      overStats.replaceChildren(
-        el("div", "", `Temps ${formatTime(state.timeMs)}`),
-        el("div", "", `Kills ${state.kills}`),
-        el("div", "", `Niveau ${state.level}`),
-      );
-      overMastery.replaceChildren();
-      for (const line of gameOverChassisLines(state)) {
-        overMastery.append(el("div", "mastery-line", line));
-      }
-      for (const line of gameOverMasteryLines(state)) {
-        overMastery.append(el("div", "mastery-line", line));
-      }
-      overPersist.textContent = `Compte — Runs ${save.stats.runs} · Kills ${save.stats.kills} · Meilleur ${formatTime(save.stats.bestTimeMs)}`;
+      renderRunEnd(state, save, false);
+    },
+    showVictory(state: GameState, save: SaveData): void {
+      renderRunEnd(state, save, true);
     },
     setDevPanelOpen(open: boolean): void {
       if (!import.meta.env.DEV) {

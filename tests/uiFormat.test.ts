@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { chassisEffectiveRunStats, computeSharedBonuses } from "../src/data";
 import { createGame } from "../src/engine/simulation";
 import { applyRunXp } from "../src/engine/xp";
-import { formatHpHud, formatRunXpHud, formatUiNumber, isLowHp } from "../src/ui/format";
+import { formatHpHud, formatRunTimerHud, formatRunXpHud, formatUiNumber, isLowHp } from "../src/ui/format";
 import {
   formatHpRegen,
   formatNanorepairHeal,
@@ -28,6 +28,11 @@ describe("formatage UI des nombres", () => {
     expect(result.xp).toBe(gained);
     expect(formatRunXpHud(result.level, result.xp, result.xpToNext)).toBe("Niv. 1  3 / 10");
     expect(formatRunXpHud(1, 3.4499999999999997, 10)).toBe("Niv. 1  3 / 10");
+  });
+
+  it("plafonne le timer de run à 20:00 dans le HUD", () => {
+    expect(formatRunTimerHud(65_000)).toBe("01:05 / 20:00");
+    expect(formatRunTimerHud(1_200_000 + 2500)).toBe("20:00 / 20:00");
   });
 
   it("formate les PV du HUD et détecte le seuil bas sous 25 %", () => {

@@ -7,7 +7,7 @@ function idle() {
 }
 
 describe("pause Tab", () => {
-  it("bascule playing ↔ paused et ignore titre logique, level-up et game over", () => {
+  it("bascule playing ↔ paused et ignore titre logique, level-up, game over et victoire", () => {
     const game = createGame({ seed: 21, autoSpawn: false });
     expect(togglePause(game)).toBe(true);
     expect(game.status).toBe("paused");
@@ -24,6 +24,11 @@ describe("pause Tab", () => {
     over.status = "gameover";
     expect(togglePause(over)).toBe(false);
     expect(over.status).toBe("gameover");
+
+    const victory = createGame({ seed: 24, autoSpawn: false });
+    victory.status = "victory";
+    expect(togglePause(victory)).toBe(false);
+    expect(victory.status).toBe("victory");
   });
 
   it("gèle simulation, timers et FX comme le level-up", () => {

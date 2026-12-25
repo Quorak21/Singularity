@@ -54,6 +54,13 @@ export {
   SHOOTER_ENEMY_ID,
   SNIPER_ENEMY_ID,
 } from "./enemies";
+export {
+  DEV_RUN_NEAR_END_MS,
+  DEV_RUN_TIME_SKIP_MS,
+  MINI_BOSS_TIME_MS,
+  RUN_DURATION_MS,
+  RUN_TIME_CAP_BUFFER_MS,
+} from "./run";
 export { SPAWN_DIRECTOR } from "./spawn";
 export {
   NANOREPAIR_COLOR,

@@ -6,7 +6,10 @@ import {
   createGame,
   createGameLoop,
   createKeyboardController,
+  isRunEnded,
+  jumpRunTimeToNearEnd,
   refreshLiveMasteryBonuses,
+  skipRunTime,
   snapshotMasteryBaseline,
   spawnEnemyNearPlayer,
   stepGame,
@@ -33,9 +36,9 @@ const mountUi = uiMount;
 async function boot(): Promise<void> {
   let save: SaveData = loadSave();
   let game: GameState | null = null;
-  let recordedGameOver = false;
+  let recordedRunEnd = false;
   let shownLevelUpKey = "";
-  let shownGameOver = false;
+  let shownRunEnd = false;
   let shownPause = false;
   const uiBox: { current: GameUi | undefined } = { current: undefined };
 
@@ -51,10 +54,10 @@ async function boot(): Promise<void> {
   };
 
   const persistRun = (state: GameState): void => {
-    if (recordedGameOver) {
+    if (recordedRunEnd) {
       return;
     }
-    recordedGameOver = true;
+    recordedRunEnd = true;
     save = applyRunResult(save, { kills: state.kills, timeMs: state.timeMs });
     save = applyRunMastery(save, state.weaponMastery, state.chassisMastery);
     try {
@@ -65,8 +68,8 @@ async function boot(): Promise<void> {
   };
 
   const startRun = (): void => {
-    recordedGameOver = false;
-    shownGameOver = false;
+    recordedRunEnd = false;
+    shownRunEnd = false;
     shownLevelUpKey = "";
     shownPause = false;
     game = createGame({
@@ -94,7 +97,7 @@ async function boot(): Promise<void> {
   const applyDevMasteryCheat = (
     mutate: (weapons: SaveData["weapons"]) => SaveData["weapons"],
   ): void => {
-    if (game?.status === "gameover") {
+    if (game && isRunEnded(game.status)) {
       return;
     }
     const source = game ? game.weaponMastery : save.weapons;
@@ -119,7 +122,7 @@ async function boot(): Promise<void> {
   };
 
   const applyDevChassisCheat = (): void => {
-    if (game?.status === "gameover") {
+    if (game && isRunEnded(game.status)) {
       return;
     }
     const source = game ? game.chassisMastery : save.chassis;
@@ -148,7 +151,7 @@ async function boot(): Promise<void> {
     onReplay: startRun,
     onMenu: () => {
       game = null;
-      shownGameOver = false;
+      shownRunEnd = false;
       shownLevelUpKey = "";
       shownPause = false;
       requireUi().showTitle(save);
@@ -171,6 +174,22 @@ async function boot(): Promise<void> {
       applyDevMasteryCheat((weapons) => addOverclockLevelsToWeapons(weapons, levels));
     },
     onDevChassisToCap: applyDevChassisCheat,
+    onDevSkipRunTime: () => {
+      if (!game || !skipRunTime(game)) {
+        return;
+      }
+      const ui = requireUi();
+      ui.updateHud(game);
+      if (isRunEnded(game.status)) {
+        ui.setDevPanelOpen(false);
+      }
+    },
+    onDevJumpNearEnd: () => {
+      if (!game || !jumpRunTimeToNearEnd(game)) {
+        return;
+      }
+      requireUi().updateHud(game);
+    },
     onChooseUpgrade: (upgradeId: string) => {
       if (!game) {
         return;
@@ -249,11 +268,15 @@ async function boot(): Promise<void> {
         shownPause = false;
       }
 
-      if (game.status === "gameover") {
+      if (isRunEnded(game.status)) {
         persistRun(game);
-        if (!shownGameOver) {
-          ui.showGameOver(game, save);
-          shownGameOver = true;
+        if (!shownRunEnd) {
+          if (game.status === "victory") {
+            ui.showVictory(game, save);
+          } else {
+            ui.showGameOver(game, save);
+          }
+          shownRunEnd = true;
         }
       }
 
@@ -285,7 +308,7 @@ async function boot(): Promise<void> {
           return;
         }
         const ui = requireUi();
-        if (game?.status === "gameover") {
+        if (game && isRunEnded(game.status)) {
           ui.setDevPanelOpen(false);
           return;
         }

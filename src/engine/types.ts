@@ -4,7 +4,7 @@ import type { OverclockVisualTier } from "../data/overclock";
 import type { LevelUpChoice, WeaponKind } from "../data/types";
 import type { Rng } from "./rng";
 
-export type RunStatus = "playing" | "paused" | "levelup" | "gameover";
+export type RunStatus = "playing" | "paused" | "levelup" | "gameover" | "victory";
 
 export interface DashTrailPoint {
   x: number;

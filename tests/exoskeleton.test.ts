@@ -309,7 +309,7 @@ describe("bonus partagés de Bastion", () => {
     expect(game.player.hp).toBe(0);
   });
 
-  it("gèle la régénération pendant paused, levelup et gameover", () => {
+  it("gèle la régénération pendant paused, levelup, gameover et victory", () => {
     const game = createGame({
       seed: 314,
       autoSpawn: false,
@@ -328,6 +328,10 @@ describe("bonus partagés de Bastion", () => {
     expect(game.player.hp).toBe(40);
 
     game.status = "gameover";
+    stepGame(game, idle(), 1);
+    expect(game.player.hp).toBe(40);
+
+    game.status = "victory";
     stepGame(game, idle(), 1);
     expect(game.player.hp).toBe(40);
   });
