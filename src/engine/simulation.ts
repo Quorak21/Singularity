@@ -9,9 +9,9 @@ import {
   ELITE_FIRST_SPAWN_MS,
   ELITE_GUARANTEED_SCRAPS,
   ENEMIES,
-  GEM_LIFE_MS,
   GEM_MAGNET_FACTOR,
   GEM_MAGNET_SPEED,
+  GEM_PILE_RADIUS_MAX,
   GEM_RADIUS,
   MAX_GEMS,
   MAX_NANOREPAIR_DROPS,
@@ -31,7 +31,7 @@ import {
   LOOT_SPREAD_PX,
   NANOREPAIR_DROP_ANGLE,
   SCRAP_DROP_ANGLE,
-  SCRAP_LIFE_MS,
+  SCRAP_PILE_RADIUS_MAX,
   SCRAP_RADIUS,
   scrapDropForEnemy,
   DEV_MINI_BOSS_NEAR_MS,
@@ -129,6 +129,44 @@ function requireDef<T>(table: Record<string, T>, id: string, kind: string): T {
 function capOldest<T>(items: Array<T>, max: number): void {
   if (items.length > max) {
     items.splice(0, items.length - max);
+  }
+}
+
+function lootPileRadius(baseRadius: number, maxRadius: number, value: number): number {
+  const extra = Math.min(maxRadius - baseRadius, Math.log2(1 + Math.max(0, value)) * 0.28);
+  return baseRadius + Math.max(0, extra);
+}
+
+function mergeOldestLoot<T extends { x: number; y: number; value: number; radius: number }>(
+  items: Array<T>,
+  max: number,
+  baseRadius: number,
+  maxRadius: number,
+): void {
+  while (items.length > max) {
+    const extra = items.shift();
+    if (!extra) {
+      return;
+    }
+    let target = items[0];
+    if (!target) {
+      items.push(extra);
+      return;
+    }
+    let bestD2 = distSq(extra.x, extra.y, target.x, target.y);
+    for (let i = 1; i < items.length; i += 1) {
+      const candidate = items[i];
+      if (!candidate) {
+        continue;
+      }
+      const d2 = distSq(extra.x, extra.y, candidate.x, candidate.y);
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        target = candidate;
+      }
+    }
+    target.value += extra.value;
+    target.radius = lootPileRadius(baseRadius, maxRadius, target.value);
   }
 }
 
@@ -1142,9 +1180,8 @@ function dropScrapPickup(
     y: position.y,
     value,
     radius: SCRAP_RADIUS,
-    lifeMs: SCRAP_LIFE_MS,
   });
-  capOldest(state.scrapDrops, MAX_SCRAP_DROPS);
+  mergeOldestLoot(state.scrapDrops, MAX_SCRAP_DROPS, SCRAP_RADIUS, SCRAP_PILE_RADIUS_MAX);
 }
 
 function dropMiniBossScraps(state: GameState, enemy: EnemyState): void {
@@ -1183,9 +1220,8 @@ function killEnemy(state: GameState, enemy: EnemyState): void {
     y: enemy.y,
     value: enemy.xp,
     radius: GEM_RADIUS,
-    lifeMs: GEM_LIFE_MS,
   });
-  capOldest(state.gems, MAX_GEMS);
+  mergeOldestLoot(state.gems, MAX_GEMS, GEM_RADIUS, GEM_PILE_RADIUS_MAX);
   maybeDropNanorepair(state, enemy.x, enemy.y);
   maybeDropScrap(state, enemy);
   spawnDeathShards(state, enemy);
@@ -1319,17 +1355,19 @@ function updateMagnetLoot<T extends { x: number; y: number; radius: number; life
   state: GameState,
   items: Array<T>,
   dt: number,
-  defaultLifeMs: number,
   pickupPad: number,
   onPickup: (item: T) => void,
+  expireLifeMs?: number,
 ): Array<T> {
   const remaining: Array<T> = [];
   const magnetRadius = state.player.pickupRadius * GEM_MAGNET_FACTOR;
 
   for (const item of items) {
-    item.lifeMs = (item.lifeMs ?? defaultLifeMs) - dt * 1000;
-    if (item.lifeMs <= 0) {
-      continue;
+    if (expireLifeMs !== undefined) {
+      item.lifeMs = (item.lifeMs ?? expireLifeMs) - dt * 1000;
+      if (item.lifeMs <= 0) {
+        continue;
+      }
     }
     const d2 = distSq(state.player.x, state.player.y, item.x, item.y);
     if (d2 <= magnetRadius * magnetRadius) {
@@ -1359,26 +1397,35 @@ function updateMagnetLoot<T extends { x: number; y: number; radius: number; life
 }
 
 function updateGems(state: GameState, dt: number): void {
-  state.gems = updateMagnetLoot(state, state.gems, dt, GEM_LIFE_MS, 4, (gem) => {
+  state.gems = updateMagnetLoot(state, state.gems, dt, 4, (gem) => {
     grantXp(state, gem.value);
     spawnGemAbsorb(state, gem.x, gem.y);
   });
+  mergeOldestLoot(state.gems, MAX_GEMS, GEM_RADIUS, GEM_PILE_RADIUS_MAX);
 }
 
 function updateNanorepairs(state: GameState, dt: number): void {
-  state.nanorepairs = updateMagnetLoot(state, state.nanorepairs, dt, NANOREPAIR_LIFE_MS, 4, () => {
-    const heal = nanorepairHealAmount(state.sharedBonuses.nanorepairHeal);
-    const before = state.player.hp;
-    state.player.hp = Math.min(state.player.maxHp, state.player.hp + heal);
-    spawnNanorepairFx(state, Math.max(0, state.player.hp - before));
-  });
+  state.nanorepairs = updateMagnetLoot(
+    state,
+    state.nanorepairs,
+    dt,
+    4,
+    () => {
+      const heal = nanorepairHealAmount(state.sharedBonuses.nanorepairHeal);
+      const before = state.player.hp;
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + heal);
+      spawnNanorepairFx(state, Math.max(0, state.player.hp - before));
+    },
+    NANOREPAIR_LIFE_MS,
+  );
 }
 
 function updateScraps(state: GameState, dt: number): void {
-  state.scrapDrops = updateMagnetLoot(state, state.scrapDrops, dt, SCRAP_LIFE_MS, 0, (scrap) => {
+  state.scrapDrops = updateMagnetLoot(state, state.scrapDrops, dt, 0, (scrap) => {
     state.scraps += Math.max(0, Math.floor(scrap.value));
     spawnScrapAbsorb(state, scrap.x, scrap.y);
   });
+  mergeOldestLoot(state.scrapDrops, MAX_SCRAP_DROPS, SCRAP_RADIUS, SCRAP_PILE_RADIUS_MAX);
 }
 
 function applyPassiveRegen(state: GameState, dt: number): void {

@@ -12,7 +12,7 @@ import {
   NANOREPAIR_RADIUS,
   RELAY_ENEMY_ID,
   SCRAP_DROPS,
-  SCRAP_LIFE_MS,
+  MAX_SCRAP_DROPS,
   SCRAP_RADIUS,
   SHOOTER_ENEMY_ID,
   SNIPER_ENEMY_ID,
@@ -68,7 +68,7 @@ describe("Scraps au sol", () => {
     expect(SCRAP_DROPS.relay).toEqual({ chance: 0.75, amount: 8 });
     expect(SCRAP_DROPS.jammer).toEqual({ chance: 0.75, amount: 8 });
     expect(scrapDropForEnemy("scrapDrone")?.amount).toBe(2);
-    expect(SCRAP_LIFE_MS).toBe(20_000);
+    expect(MAX_SCRAP_DROPS).toBe(200);
     expect(formatScrapsHud(12.8)).toBe("Scraps 12");
     expect(formatScrapsHud(-3)).toBe("Scraps 0");
   });
@@ -90,7 +90,6 @@ describe("Scraps au sol", () => {
       expect(dropped.scrapDrops).toHaveLength(1);
       expect(dropped.scrapDrops[0]?.value).toBe(entry.amount);
       expect(dropped.scrapDrops[0]?.radius).toBe(SCRAP_RADIUS);
-      expect(dropped.scrapDrops[0]?.lifeMs).toBeGreaterThan(19_000);
 
       const missed = createGame({ seed: 181, autoSpawn: false });
       missed.weapons = [];
@@ -257,9 +256,10 @@ describe("Scraps au sol", () => {
     expect(far.scraps).toBe(0);
   });
 
-  it("retire un Scrap non ramassé après 20 s", () => {
+  it("conserve un Scrap non ramassé après plus de 5 minutes au sol", () => {
     const game = createGame({ seed: 187, autoSpawn: false });
     game.weapons = [];
+    game.player.pickupRadius = 0;
     game.scrapDrops.push({
       id: 85,
       x: 400,
@@ -268,15 +268,40 @@ describe("Scraps au sol", () => {
       radius: SCRAP_RADIUS,
       lifeMs: 40,
     });
-    stepGame(game, idle(), FIXED_DT);
+    const steps = Math.ceil(301_000 / (FIXED_DT * 1000));
+    for (let i = 0; i < steps; i += 1) {
+      game.player.hp = game.player.maxHp;
+      stepGame(game, idle(), FIXED_DT);
+    }
     expect(game.scrapDrops).toHaveLength(1);
-    stepGame(game, idle(), FIXED_DT);
-    stepGame(game, idle(), FIXED_DT);
-    expect(game.scrapDrops).toHaveLength(0);
+    expect(game.scrapDrops[0]?.value).toBe(2);
     expect(game.scraps).toBe(0);
   });
 
-  it("gèle durée de vie et aimant en pause, level-up, Game Over et Victoire", () => {
+  it("fusionne les Scraps au-delà du seuil sans perdre de valeur", () => {
+    const game = createGame({ seed: 196, autoSpawn: false });
+    game.weapons = [];
+    game.player.pickupRadius = 0;
+    let total = 0;
+    for (let i = 0; i < MAX_SCRAP_DROPS + 13; i += 1) {
+      const value = 2 + (i % 4);
+      total += value;
+      game.scrapDrops.push({
+        id: 300 + i,
+        x: 320 + (i % 16),
+        y: 200 + Math.floor(i / 16),
+        value,
+        radius: SCRAP_RADIUS,
+      });
+    }
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.scrapDrops.length).toBeLessThanOrEqual(MAX_SCRAP_DROPS);
+    expect(game.scrapDrops.reduce((sum, scrap) => sum + scrap.value, 0)).toBe(total);
+    expect(game.scrapDrops.some((scrap) => scrap.radius > SCRAP_RADIUS)).toBe(true);
+    expect(game.scraps).toBe(0);
+  });
+
+  it("gèle l'aimant en pause, level-up, Game Over et Victoire", () => {
     const paused = createGame({ seed: 188, autoSpawn: false });
     paused.weapons = [];
     paused.scrapDrops.push({
@@ -285,11 +310,9 @@ describe("Scraps au sol", () => {
       y: 0,
       value: 2,
       radius: SCRAP_RADIUS,
-      lifeMs: 800,
     });
     expect(togglePause(paused)).toBe(true);
     stepGame(paused, idle(), FIXED_DT);
-    expect(paused.scrapDrops[0]?.lifeMs).toBe(800);
     expect(paused.scrapDrops[0]?.x).toBe(20);
     expect(paused.scraps).toBe(0);
 
@@ -304,10 +327,8 @@ describe("Scraps au sol", () => {
       y: 0,
       value: 2,
       radius: SCRAP_RADIUS,
-      lifeMs: 800,
     });
     stepGame(leveling, idle(), FIXED_DT);
-    expect(leveling.scrapDrops[0]?.lifeMs).toBe(800);
     expect(leveling.scrapDrops[0]?.x).toBe(20);
     expect(leveling.scraps).toBe(0);
 
@@ -320,10 +341,8 @@ describe("Scraps au sol", () => {
       y: 0,
       value: 2,
       radius: SCRAP_RADIUS,
-      lifeMs: 800,
     });
     stepGame(over, idle(), FIXED_DT);
-    expect(over.scrapDrops[0]?.lifeMs).toBe(800);
     expect(over.scrapDrops[0]?.x).toBe(20);
 
     const victory = createGame({ seed: 191, autoSpawn: false });
@@ -335,10 +354,8 @@ describe("Scraps au sol", () => {
       y: 0,
       value: 2,
       radius: SCRAP_RADIUS,
-      lifeMs: 800,
     });
     stepGame(victory, idle(), FIXED_DT);
-    expect(victory.scrapDrops[0]?.lifeMs).toBe(800);
     expect(victory.scrapDrops[0]?.x).toBe(20);
   });
 

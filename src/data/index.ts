@@ -155,6 +155,8 @@ export {
   RUN_TIME_CAP_BUFFER_MS,
 } from "./run";
 export { SPAWN_DIRECTOR } from "./spawn";
+export { CHANGELOG, GAME_VERSION, ROADMAP_MILESTONES } from "./releaseNotes";
+export type { ReleaseNoteEntry } from "./releaseNotes";
 export {
   NANOREPAIR_COLOR,
   NANOREPAIR_CORE_COLOR,
@@ -175,7 +177,7 @@ export {
   SCRAP_CORE_COLOR,
   SCRAP_DROPS,
   SCRAP_HOLE_COLOR,
-  SCRAP_LIFE_MS,
+  SCRAP_PILE_RADIUS_MAX,
   SCRAP_RADIUS,
   scrapDropForEnemy,
 } from "./loot";
@@ -277,9 +279,9 @@ export {
   WEAPONS,
 } from "./weapons";
 export {
-  GEM_LIFE_MS,
   GEM_MAGNET_FACTOR,
   GEM_MAGNET_SPEED,
+  GEM_PILE_RADIUS_MAX,
   GEM_RADIUS,
   MAX_GEMS,
   xpRequiredForLevel,

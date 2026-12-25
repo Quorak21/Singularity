@@ -48,7 +48,6 @@ export const SPAWN_DIRECTOR: SpawnDirectorDef = {
       unlockTimeMs: 58_000,
       spawnWeight: 1,
       spawnClass: "specialist",
-      maxAlive: 2,
     },
     {
       enemyId: "relay",
@@ -63,7 +62,6 @@ export const SPAWN_DIRECTOR: SpawnDirectorDef = {
       unlockTimeMs: 90_000,
       spawnWeight: 1,
       spawnClass: "specialist",
-      maxAlive: 15,
     },
   ],
   formations: [

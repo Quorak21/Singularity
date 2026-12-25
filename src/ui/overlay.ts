@@ -1,10 +1,13 @@
 import {
+  CHANGELOG,
   CHASSIS,
   DEFAULT_CHASSIS_ID,
   ENEMIES,
+  GAME_VERSION,
   MINI_BOSS_ENEMY_ID,
   MINI_BOSS_NAME,
   OBJECTS,
+  ROADMAP_MILESTONES,
   SCRAP_DRONE_ENEMY_ID,
   SHOOTER_ENEMY_ID,
   SPAWN_DIRECTOR,
@@ -75,6 +78,8 @@ export interface GameUi {
   showMeta: (save: SaveData) => void;
   refreshMenu: (save: SaveData) => void;
   isMetaOpen: () => boolean;
+  isNotesOpen: () => boolean;
+  closeNotes: () => void;
   showRun: () => void;
   updateHud: (state: GameState) => void;
   showLevelUp: (state: GameState) => void;
@@ -296,7 +301,38 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   });
   startBtn.addEventListener("click", disarmReset);
   titlePanel.append(titleChassis, titleActions, titleStats, resetBtn);
-  title.append(titlePanel);
+  const versionBadge = el("button", "version-badge interactive", `v${GAME_VERSION}`);
+  versionBadge.type = "button";
+  versionBadge.setAttribute("aria-label", `Notes de version ${GAME_VERSION}`);
+  title.append(titlePanel, versionBadge);
+
+  const notesScreen = el("div", "overlay interactive hidden");
+  const notesPanel = el("div", "panel panel-notes");
+  const notesHeader = el("div", "notes-header");
+  notesHeader.append(
+    el("h2", "", `Singularity v${GAME_VERSION}`),
+    el("p", "", "Changelog rapide et roadmap pour les tests."),
+  );
+  const notesBody = el("div", "notes-body");
+  const changelogBlock = el("div", "notes-section");
+  changelogBlock.append(el("div", "hud-label", "Changelog"));
+  for (const entry of CHANGELOG) {
+    const row = el("div", "notes-row");
+    row.append(el("strong", "", entry.title), el("span", "", entry.detail));
+    changelogBlock.append(row);
+  }
+  const roadmapBlock = el("div", "notes-section");
+  roadmapBlock.append(el("div", "hud-label", "Roadmap"));
+  for (const entry of ROADMAP_MILESTONES) {
+    const row = el("div", "notes-row");
+    row.append(el("strong", "", entry.title), el("span", "", entry.detail));
+    roadmapBlock.append(row);
+  }
+  notesBody.append(changelogBlock, roadmapBlock);
+  const closeNotesBtn = el("button", "primary interactive", "Fermer");
+  closeNotesBtn.type = "button";
+  notesPanel.append(notesHeader, notesBody, closeNotesBtn);
+  notesScreen.append(notesPanel);
 
   const metaScreen = el("div", "overlay interactive hidden");
   const metaPanel = el("div", "panel panel-meta");
@@ -352,7 +388,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   overPanel.append(overStats, overMastery, overPersist, overActions);
   gameOver.append(overPanel);
 
-  host.append(hud, title, metaScreen, levelUp, pause, gameOver);
+  host.append(hud, title, metaScreen, notesScreen, levelUp, pause, gameOver);
   if (import.meta.env.DEV) {
     host.append(devPanel);
   }
@@ -362,6 +398,17 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   let lastSave: SaveData | null = null;
   let metaTab: MetaTab = "weapons";
   let metaOpen = false;
+  let notesOpen = false;
+
+  const closeNotes = (): void => {
+    notesOpen = false;
+    setHidden(notesScreen, true);
+  };
+
+  const openNotes = (): void => {
+    notesOpen = true;
+    setHidden(notesScreen, false);
+  };
 
   const hideRunOverlays = (): void => {
     setHidden(levelUp, true);
@@ -372,6 +419,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const hideMenus = (): void => {
     setHidden(title, true);
     setHidden(metaScreen, true);
+    closeNotes();
     metaOpen = false;
   };
 
@@ -384,6 +432,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     hideMenus();
     setHidden(title, false);
     setHidden(hud, true);
+    closeNotes();
     hideRunOverlays();
     setHidden(devPanel, true);
     setHidden(invincibleBadge, true);
@@ -491,6 +540,17 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     metaBody.append(summary);
   };
 
+  versionBadge.addEventListener("click", () => {
+    openNotes();
+  });
+  closeNotesBtn.addEventListener("click", () => {
+    closeNotes();
+  });
+  notesScreen.addEventListener("click", (event) => {
+    if (event.target === notesScreen) {
+      closeNotes();
+    }
+  });
   metaBtn.addEventListener("click", () => {
     if (lastSave) {
       renderMeta(lastSave);
@@ -556,6 +616,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     isMetaOpen(): boolean {
       return metaOpen;
     },
+    isNotesOpen(): boolean {
+      return notesOpen;
+    },
+    closeNotes,
     showRun(): void {
       disarmReset();
       lastHudKey = "";

@@ -39,7 +39,7 @@ Le directeur de spawn combine trois couches, configurables dans `src/data/` :
 - **Arrivée rapide des types** : le Tireur entre dès ~30–40 s pour que le mix Chasseur + Tireur soit lisible tout de suite. Le Sniper entre vers ~1 min. Le Relais entre vers ~1 min 15. Le Brouilleur entre vers ~1 min 30.
 - **Formations ponctuelles** : essaim, encerclement, escouade, à intervalles réguliers, pour casser la monotonie du flux.
 
-Les spécialistes rares ont un **budget lourd**. Le Sniper et le Brouilleur ont un **plafond simultané** (`maxAlive`). Le Relais n’a pas de plafond : s’il n’est pas détruit, de nouveaux pylônes continuent d’apparaître. Les Élites périodiques s’ajoutent à ce rythme. Mini-boss à **10:00**, Gros Boss à **20:00**.
+Les spécialistes rares ont un **budget lourd**. Sniper, Relais et Brouilleur n’ont pas de plafond `maxAlive` : s’ils ne sont pas détruits, ils s’empilent, dans la limite du budget spécialistes et du plafond global d’ennemis. Les Élites périodiques s’ajoutent à ce rythme. Mini-boss à **10:00**, Gros Boss à **20:00**.
 
 ### Roster de base (5 archétypes)
 
@@ -50,9 +50,9 @@ Les spécialistes rares ont un **budget lourd**. Le Sniper et le Brouilleur ont 
 
 **Spécialistes rares** (budget lourd, jamais en Élite) :
 
-- **Laser / Sniper** — trait de visée puis tir rapide en ligne. Plafond simultané `maxAlive`.
+- **Laser / Sniper** — trait de visée puis tir rapide en ligne. Sans plafond `maxAlive`.
 - **Relais / Support** — pylône fixe, aura de soutien non cumulable (`-25 %` dégâts subis, `+15 %` vitesse) ; cible prioritaire. Un Relais ne se buffe pas lui-même ni un autre Relais. Sans plafond `maxAlive`.
-- **Brouilleur / Zone** — octogone vert lime, mi-distance. Dépose des zones d’énergie temporaires au sol (télégraphe court puis phase active) : `8` PV toutes les `500 ms` et ralentissement `-25 %` non cumulable. Les dégâts de zone respectent le dash et le mode invincible de développement. Coût `8`, plafond `maxAlive: 15`.
+- **Brouilleur / Zone** — octogone vert lime, mi-distance. Dépose des zones d’énergie temporaires au sol (télégraphe court puis phase active) : `8` PV toutes les `500 ms` et ralentissement `-25 %` non cumulable. Les dégâts de zone respectent le dash et le mode invincible de développement. Coût `8`, sans plafond `maxAlive`.
 
 ### Élites
 
@@ -64,7 +64,7 @@ La run dure **20 minutes maximum**. Elle se termine à la mort de l'exo-squelett
 
 1. Entrer dans une arène. **Prototype** démarre avec **Impulsion**, **Volt** avec **Arc Tesla**, **Bastion** avec **Drones Orbitaux** (**1 exo-squelette = 1 arme de départ**). L'exo-squelette se déplace ; les armes agissent toutes seules.
 2. Le flux de fond fait apparaître des **Chasseurs**, puis des **Tireurs**, puis des **Snipers**, puis des **Relais**, puis des **Brouilleurs** ; une formation ponctuelle peut lancer un **Essaim**, un **Encerclement** ou une **Escouade**.
-3. Les ennemis tués droppent des **gemmes d’XP**, parfois des **Scraps**, et, rarement, une **Nanoréparation** au sol. Un loot non ramassé disparaît après **20 s**.
+3. Les ennemis tués droppent des **gemmes d’XP**, parfois des **Scraps**, et, rarement, une **Nanoréparation** au sol. Les gemmes et les Scraps restent au sol jusqu’au ramassage ; au-delà du seuil anti-lag, les tas fusionnent sans perte de valeur. La Nanoréparation disparaît après **20 s**.
 4. Au level-up, le jeu se met en pause et propose 3 choix liés aux armes équipées (ou une nouvelle arme si un slot est libre).
 5. La run se termine à la mort de l'exo-squelette (Game Over) ou à **20:00** (Victoire / Run terminée). Rejouer relance avec l'exo-squelette sélectionné.
 6. Les stats de run alimentent la sauvegarde persistante.
@@ -196,7 +196,7 @@ Objectif : pousser le joueur vers le palier le plus haut qu’il peut tenir, san
 
 Droppés par les ennemis et les mini-boss. Servent à ouvrir des **coffres à Scraps** de Singularity, au coût croissant. L’ouverture est volontaire : le joueur appuie sur **E** à portée du coffre. Les coffres donnent des **objets**. Les Scraps ne persistent pas hors run. Le premier objet de coffre est le **Condensateur** : `+2` dégâts bruts sur toutes les armes, cumulable en run.
 
-Drops actuels : Chasseur `35 %` → `2` Scraps, Tireur `50 %` → `4`, Sniper / Relais / Brouilleur `75 %` → `8`. Aimant et ramassage au contact du corps, même durée de vie de **20 s** que les gemmes.
+Drops actuels : Chasseur `35 %` → `2` Scraps, Tireur `50 %` → `4`, Sniper / Relais / Brouilleur `75 %` → `8`. Aimant et ramassage au contact du corps. Les Scraps restent au sol jusqu’au ramassage, comme les gemmes d’XP.
 
 ### Crédits (persistants hors-run)
 
