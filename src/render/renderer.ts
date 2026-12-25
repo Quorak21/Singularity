@@ -1,16 +1,28 @@
-import { Application, Container, Graphics } from "pixi.js";
+import { Application, Container, Graphics, Text } from "pixi.js";
 import {
   ARENA,
   CHASSIS,
   DEFAULT_CHASSIS_ID,
   ENEMIES,
+  HIT_TINT_MS,
+  MAX_COMBAT_POPUPS,
   NANOREPAIR_COLOR,
   NANOREPAIR_CORE_COLOR,
   overclockNeonAccent,
   overclockNeonStyle,
 } from "../data";
+import { cameraShakeOffset, formatExoMasteryPopup, formatFxNumber } from "../engine/fx";
 import { orbitDronePosition } from "../engine/orbit";
-import type { ChainBolt, GameState, JammerZone, LaserBeam, ProjectileState } from "../engine/types";
+import type {
+  ChainBolt,
+  CombatPopup,
+  DeathShard,
+  FxBurst,
+  GameState,
+  JammerZone,
+  LaserBeam,
+  ProjectileState,
+} from "../engine/types";
 
 export interface GameRenderer {
   draw: (state: GameState | null) => void;
@@ -234,6 +246,130 @@ function neonPulse(timeMs: number, enabled: boolean): number {
   return enabled ? 0.78 + 0.22 * Math.sin(timeMs / 90) : 1;
 }
 
+function mixRgb(from: number, to: number, t: number): number {
+  const clamped = Math.max(0, Math.min(1, t));
+  const fr = (from >> 16) & 255;
+  const fg = (from >> 8) & 255;
+  const fb = from & 255;
+  const tr = (to >> 16) & 255;
+  const tg = (to >> 8) & 255;
+  const tb = to & 255;
+  const r = Math.round(fr + (tr - fr) * clamped);
+  const g = Math.round(fg + (tg - fg) * clamped);
+  const b = Math.round(fb + (tb - fb) * clamped);
+  return (r << 16) | (g << 8) | b;
+}
+
+function lightenRgb(color: number, amount: number): number {
+  return mixRgb(color, 0xff_ff_ff, amount);
+}
+
+function hitFade(flashMs: number): number {
+  if (flashMs <= 0) {
+    return 0;
+  }
+  return Math.min(1, flashMs / HIT_TINT_MS);
+}
+
+function enemyHitColor(base: number, flashMs: number): number {
+  const fade = hitFade(flashMs);
+  if (fade <= 0) {
+    return base;
+  }
+  return mixRgb(base, lightenRgb(base, 0.38), 0.42 * fade);
+}
+
+function playerHitColor(base: number, flashMs: number): number {
+  const fade = hitFade(flashMs);
+  if (fade <= 0) {
+    return base;
+  }
+  return mixRgb(base, 0xc4_3a_52, 0.48 * fade);
+}
+
+function drawFxRing(gfx: Graphics, burst: FxBurst): void {
+  const life = Math.max(1, burst.maxLifeMs);
+  const t = 1 - burst.lifeMs / life;
+  const fade = Math.max(0, 1 - t);
+  if (burst.kind === "pickup") {
+    gfx.circle(burst.x, burst.y, burst.radius + t * 5);
+    gfx.fill({ color: burst.color, alpha: 0.22 * fade });
+    return;
+  }
+  if (burst.kind === "nanorepair") {
+    gfx.circle(burst.x, burst.y, burst.radius + t * 18);
+    gfx.stroke({ width: 2, color: burst.color, alpha: 0.55 * fade });
+    return;
+  }
+  if (burst.kind === "levelup") {
+    gfx.circle(burst.x, burst.y, burst.radius + t * 26);
+    gfx.stroke({ width: 2.1, color: burst.color, alpha: 0.62 * fade });
+    gfx.circle(burst.x, burst.y, burst.radius + t * 18);
+    gfx.stroke({ width: 1.2, color: 0xe8_fb_ff, alpha: 0.28 * fade });
+    return;
+  }
+  if (burst.kind === "exoMastery") {
+    gfx.circle(burst.x, burst.y, burst.radius + t * 32);
+    gfx.stroke({ width: 2.7, color: burst.color, alpha: 0.72 * fade });
+    gfx.circle(burst.x, burst.y, burst.radius + t * 22);
+    gfx.stroke({ width: 1.35, color: 0xff_e7_b0, alpha: 0.34 * fade });
+    return;
+  }
+  if (burst.kind === "dash") {
+    const radius = burst.radius + t * 20;
+    gfx.circle(burst.x, burst.y, radius);
+    gfx.stroke({ width: 1.8, color: burst.color, alpha: 0.5 * fade });
+    const dirLen = Math.hypot(burst.dirX, burst.dirY);
+    if (dirLen > 1e-6) {
+      const dx = burst.dirX / dirLen;
+      const dy = burst.dirY / dirLen;
+      gfx.moveTo(burst.x + dx * (radius - 2), burst.y + dy * (radius - 2));
+      gfx.lineTo(burst.x + dx * (radius + 11), burst.y + dy * (radius + 11));
+      gfx.stroke({ width: 1.6, color: burst.color, alpha: 0.55 * fade });
+    }
+    return;
+  }
+  gfx.circle(burst.x, burst.y, burst.radius + t * 10);
+  gfx.stroke({ width: 1.5, color: burst.color, alpha: 0.35 * fade });
+}
+
+function drawDeathShard(gfx: Graphics, shard: DeathShard): void {
+  const fade = Math.max(0, shard.lifeMs / Math.max(1, shard.maxLifeMs));
+  const size = shard.size;
+  gfx.poly([
+    shard.x,
+    shard.y - size,
+    shard.x + size * 0.72,
+    shard.y,
+    shard.x,
+    shard.y + size,
+    shard.x - size * 0.72,
+    shard.y,
+  ]);
+  gfx.fill({ color: shard.color, alpha: 0.82 * fade });
+}
+
+function popupLabel(popup: CombatPopup): string {
+  const amount = formatFxNumber(popup.value);
+  if (popup.kind === "heal") {
+    return `+${amount} PV`;
+  }
+  if (popup.kind === "exo") {
+    return formatExoMasteryPopup();
+  }
+  return amount;
+}
+
+function popupFill(popup: CombatPopup): number {
+  if (popup.kind === "heal") {
+    return 0x7d_ff_9a;
+  }
+  if (popup.kind === "exo") {
+    return 0xff_c1_4a;
+  }
+  return 0xff_e8_c8;
+}
+
 function drawPlayerPulseShot(
   gfx: {
     circle: (x: number, y: number, radius: number) => void;
@@ -344,8 +480,41 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
   const enemiesGfx = new Graphics();
   const playerGfx = new Graphics();
   const fxGfx = new Graphics();
-  world.addChild(grid, zonesGfx, gemsGfx, nanorepairsGfx, projectilesGfx, enemiesGfx, playerGfx, fxGfx);
+  const popupLayer = new Container();
+  const popupTexts: Array<Text> = [];
+  world.addChild(
+    grid,
+    zonesGfx,
+    gemsGfx,
+    nanorepairsGfx,
+    projectilesGfx,
+    enemiesGfx,
+    playerGfx,
+    fxGfx,
+    popupLayer,
+  );
   app.stage.addChild(world);
+
+  const ensurePopupText = (index: number): Text => {
+    const existing = popupTexts[index];
+    if (existing) {
+      return existing;
+    }
+    const label = new Text({
+      text: "",
+      style: {
+        fontFamily: "Share Tech Mono, ui-monospace, monospace",
+        fontSize: 13,
+        fontWeight: "700",
+        fill: 0xff_e8_c8,
+        stroke: { color: 0x07_09_0d, width: 3 },
+      },
+    });
+    label.anchor.set(0.5, 1);
+    popupLayer.addChild(label);
+    popupTexts[index] = label;
+    return label;
+  };
 
   const idleChassis = requireChassis();
 
@@ -386,7 +555,8 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     const viewH = app.screen.height;
     const camX = state?.player.x ?? 0;
     const camY = state?.player.y ?? 0;
-    world.position.set(viewW / 2 - camX, viewH / 2 - camY);
+    const shake = state ? cameraShakeOffset(state) : { x: 0, y: 0 };
+    world.position.set(viewW / 2 - camX + shake.x, viewH / 2 - camY + shake.y);
     drawGrid(camX, camY, viewW, viewH);
     grid.rect(-ARENA.halfWidth, -ARENA.halfHeight, ARENA.halfWidth * 2, ARENA.halfHeight * 2);
     grid.stroke({ width: 3, color: ARENA.gridMajor, alpha: 0.85 });
@@ -398,6 +568,9 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     enemiesGfx.clear();
     playerGfx.clear();
     fxGfx.clear();
+    for (const label of popupTexts) {
+      label.visible = false;
+    }
 
     if (!state) {
       playerGfx.circle(0, 0, idleChassis.radius + 6);
@@ -525,8 +698,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         continue;
       }
       const def = ENEMIES[enemy.defId];
-      const flash = enemy.hitFlashMs > 0;
-      const color = flash ? 0xff_ff_ff : (def?.color ?? 0xff_4d_6d);
+      const color = enemyHitColor(def?.color ?? 0xff_4d_6d, enemy.hitFlashMs);
       const telegraphing = enemy.telegraphMs > 0;
       const telegraphMax = def?.ranged?.telegraphMs ?? def?.laser?.telegraphMs ?? 400;
       const telegraphT = telegraphing ? 1 - enemy.telegraphMs / Math.max(1, telegraphMax) : 0;
@@ -662,14 +834,15 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       playerGfx.fill({ color: chassis.accent, alpha: 0.18 + 0.22 * fade });
     }
 
-    const dashPulse = player.dashing ? 0.72 + 0.28 * Math.sin(state.timeMs / 28) : 1;
-    const playerColor = player.hitFlashMs > 0 ? 0xff_ff_ff : player.dashing ? 0xb8_f7_ff : chassis.color;
+    const playerColor = player.dashing
+      ? 0xb8_f7_ff
+      : playerHitColor(chassis.color, player.hitFlashMs);
     const outlinePad = chassis.shape === "circle" ? 5 : 6;
     drawChassisBody(playerGfx, chassis.shape, player.x, player.y, player.radius + outlinePad);
     playerGfx.stroke({
       width: player.dashing ? 3 : 2,
       color: player.dashing ? 0xe8_fb_ff : chassis.color,
-      alpha: player.dashing ? 0.55 + 0.3 * dashPulse : chassis.shape === "circle" ? 0.35 : 0.45,
+      alpha: player.dashing ? 0.72 : chassis.shape === "circle" ? 0.35 : 0.45,
     });
     drawChassisBody(playerGfx, chassis.shape, player.x, player.y, player.radius);
     playerGfx.fill({ color: playerColor, alpha: chassis.shape === "diamond" ? 0.96 : 0.95 });
@@ -711,7 +884,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         player.y,
         player.radius + (chassis.shape === "circle" ? 10 : 11),
       );
-      playerGfx.stroke({ width: 2, color: 0x7a_f0_ff, alpha: 0.45 + 0.35 * dashPulse });
+      playerGfx.stroke({ width: 2, color: 0x7a_f0_ff, alpha: 0.62 });
     } else if (player.hitFlashMs > 0) {
       drawChassisBody(
         playerGfx,
@@ -720,7 +893,11 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         player.y,
         player.radius + (chassis.shape === "circle" ? 8 : 9),
       );
-      playerGfx.stroke({ width: 2, color: 0xff_c1_4a, alpha: 0.7 });
+      playerGfx.stroke({
+        width: 2,
+        color: 0xc4_3a_52,
+        alpha: 0.28 + 0.32 * hitFade(player.hitFlashMs),
+      });
     }
 
     for (const weapon of state.weapons) {
@@ -785,14 +962,37 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     }
 
     for (const burst of state.fx) {
-      if (!inView(burst.x, burst.y, burst.radius + 20)) {
+      if (!inView(burst.x, burst.y, burst.radius + 48)) {
         continue;
       }
-      const t = 1 - burst.lifeMs / burst.maxLifeMs;
-      const radius = burst.radius + t * 16;
-      const color = burst.kind === "death" ? 0xff_4d_6d : burst.kind === "pickup" ? 0x5d_ff_b0 : 0xff_ff_ff;
-      fxGfx.circle(burst.x, burst.y, radius);
-      fxGfx.stroke({ width: 2, color, alpha: 1 - t });
+      drawFxRing(fxGfx, burst);
+    }
+
+    for (const shard of state.shards) {
+      if (!inView(shard.x, shard.y, shard.size + 8)) {
+        continue;
+      }
+      drawDeathShard(fxGfx, shard);
+    }
+
+    const popupCount = Math.min(state.popups.length, MAX_COMBAT_POPUPS);
+    for (let i = 0; i < popupCount; i += 1) {
+      const popup = state.popups[i];
+      if (!popup || !inView(popup.x, popup.y, 18)) {
+        continue;
+      }
+      const label = ensurePopupText(i);
+      const fade = Math.max(0, popup.lifeMs / Math.max(1, popup.maxLifeMs));
+      const exoCue = popup.kind === "exo";
+      label.visible = true;
+      label.text = popupLabel(popup);
+      label.x = popup.x;
+      label.y = popup.y;
+      label.alpha = exoCue ? 0.35 + 0.65 * fade : 0.25 + 0.75 * fade;
+      label.style.fontSize = exoCue ? 20 : 13;
+      label.style.fontWeight = "700";
+      label.style.stroke = { color: 0x07_09_0d, width: exoCue ? 4.5 : 3 };
+      label.style.fill = exoCue ? 0xff_e7_a0 : popupFill(popup);
     }
   };
 

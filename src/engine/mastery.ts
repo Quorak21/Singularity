@@ -26,6 +26,7 @@ import {
   weaponOverclockLevel,
 } from "../data/overclock";
 import { WEAPON_SELECT_ORDER } from "../data/weapons";
+import { spawnExoMasteryLevelFx } from "./fx";
 import type { GameState, WeaponRuntime } from "./types";
 import { syncProjectileLifetime } from "./weaponRuntime";
 
@@ -245,6 +246,9 @@ export function grantKillMasteryXp(state: GameState, enemyId: string): void {
   const chassisGained = Math.max(0, gained - overflow);
   if (chassisGained > 0) {
     state.chassisMasteryXpGained += chassisGained;
+  }
+  if (chassisResult.levelsGained > 0) {
+    spawnExoMasteryLevelFx(state, chassisResult.progress.level);
   }
 }
 

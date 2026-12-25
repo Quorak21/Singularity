@@ -12,5 +12,5 @@ export const ARENA: ArenaDef = {
 
 export const MAX_ENEMIES = 220;
 export const CONTACT_COOLDOWN_MS = 650;
-export const HIT_FLASH_MS = 90;
+export { HIT_TINT_MS as HIT_FLASH_MS } from "./fx";
 export const CONTACT_SEPARATION = 0.85;

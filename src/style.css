@@ -68,34 +68,91 @@ body,
 
 .hud {
   position: absolute;
-  top: 16px;
-  left: 16px;
-  right: 16px;
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
+  inset: 0;
+  pointer-events: none;
   font-family: var(--font-mono);
   letter-spacing: 0.04em;
 }
 
+.hud-left {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: min(720px, calc(100% - 220px));
+}
+
 .hud-block {
-  min-width: 220px;
-  padding: 10px 12px;
+  min-width: 156px;
+  padding: 7px 9px;
   background: var(--panel);
   border: 1px solid var(--line);
 }
 
+.hud-vitals {
+  min-width: 168px;
+}
+
+.hud-progress {
+  min-width: 148px;
+}
+
+.hud-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.hud-row-dash {
+  margin-top: 6px;
+}
+
 .hud-label {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
   text-transform: uppercase;
 }
 
+.hud-value {
+  font-size: 13px;
+  color: var(--text);
+}
+
 .bar {
-  margin-top: 6px;
-  height: 10px;
+  margin-top: 5px;
+  height: 8px;
   background: rgba(255, 255, 255, 0.08);
   overflow: hidden;
+}
+
+.bar.hp.low {
+  box-shadow: 0 0 8px rgba(255, 77, 109, 0.28);
+  animation: hp-low-glow 2.6s ease-in-out infinite;
+}
+
+.bar.hp.low > span {
+  background: #ff6b82;
+}
+
+@keyframes hp-low-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 4px rgba(255, 77, 109, 0.18);
+    border-color: transparent;
+  }
+  50% {
+    box-shadow: 0 0 10px rgba(255, 77, 109, 0.34);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar.hp.low {
+    animation: none;
+    box-shadow: 0 0 8px rgba(255, 77, 109, 0.28);
+  }
 }
 
 .bar > span {
@@ -136,24 +193,35 @@ body,
   background: var(--text);
 }
 
-.hud-weapons {
-  min-width: 180px;
+.hud-meta {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 7px 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-size: 16px;
 }
 
-.hud-weapons-value {
-  margin-top: 4px;
-  font-size: 15px;
+.hud-timer {
   color: var(--text);
 }
 
-.hud-meta {
-  display: flex;
-  gap: 18px;
-  align-items: center;
-  padding: 10px 12px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  font-size: 18px;
+.hud-kills {
+  color: var(--muted);
+}
+
+.hud-hint {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  opacity: 0.62;
 }
 
 .overlay {
@@ -161,32 +229,54 @@ body,
   inset: 0;
   display: grid;
   place-items: center;
+  padding: 20px;
   background: rgba(4, 7, 10, 0.62);
 }
 
 .panel {
-  width: min(720px, calc(100% - 32px));
-  max-height: calc(100% - 32px);
+  width: min(720px, 100%);
+  max-height: min(760px, calc(100vh - 40px));
   overflow: auto;
-  padding: 28px;
+  padding: 24px 26px;
   background: var(--panel);
   border: 1px solid var(--line);
   box-shadow: 0 0 40px rgba(62, 224, 255, 0.08);
 }
 
-.panel-wide {
-  width: min(820px, calc(100% - 32px));
+.panel-wide,
+.panel-pause,
+.panel-gameover {
+  width: min(820px, 100%);
+}
+
+.panel-levelup {
+  width: min(760px, 100%);
 }
 
 .panel-meta {
-  width: min(1080px, calc(100% - 32px));
+  width: min(1080px, 100%);
 }
 
-.panel-gameover {
+.panel-gameover,
+.panel-pause,
+.panel-meta {
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 32px);
+  max-height: min(760px, calc(100vh - 40px));
   overflow: hidden;
+}
+
+.panel-pause .pause-body,
+.panel-meta .meta-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.overlay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .gameover-mastery {
@@ -208,10 +298,14 @@ body,
   color: var(--cyan);
 }
 
+.panel h2 {
+  font-size: 28px;
+}
+
 .panel p {
-  margin: 0 0 18px;
+  margin: 0 0 16px;
   color: var(--muted);
-  font-size: 18px;
+  font-size: 17px;
 }
 
 .title-subtitle {
@@ -573,7 +667,9 @@ button.reset-save.armed {
 }
 
 .dev-badge {
-  align-self: center;
+  position: absolute;
+  top: 52px;
+  right: 12px;
   padding: 6px 10px;
   background: rgba(8, 14, 20, 0.72);
   border: 1px solid rgba(240, 193, 74, 0.45);
@@ -629,8 +725,15 @@ button.reset-save.armed {
 }
 
 @media (max-width: 720px) {
-  .hud {
-    flex-direction: column;
+  .hud-left {
+    max-width: calc(100% - 24px);
+    right: 12px;
+  }
+
+  .hud-meta {
+    top: auto;
+    bottom: 36px;
+    right: 12px;
   }
 
   .upgrade-grid,
@@ -641,5 +744,29 @@ button.reset-save.armed {
 
   .panel h1 {
     font-size: 36px;
+  }
+
+  .panel,
+  .panel-wide,
+  .panel-pause,
+  .panel-gameover,
+  .panel-levelup,
+  .panel-meta {
+    padding: 18px;
+  }
+}
+
+@media (max-height: 800px) {
+  .panel,
+  .panel-pause,
+  .panel-gameover,
+  .panel-meta,
+  .panel-levelup {
+    max-height: calc(100vh - 32px);
+  }
+
+  .upgrade-card {
+    min-height: 120px;
+    padding: 12px;
   }
 }

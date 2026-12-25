@@ -84,13 +84,31 @@ describe("simulation Slice 0", () => {
       maxLifeMs: 200,
       kind: "hit",
       radius: 10,
+      color: 0xff_4d_6d,
+      dirX: 0,
+      dirY: 0,
     });
+    game.popups.push({
+      id: 8,
+      x: 4,
+      y: -6,
+      value: 16,
+      lifeMs: 400,
+      maxLifeMs: 450,
+      kind: "damage",
+    });
+    game.cameraShake.remainingMs = 90;
+    game.cameraShake.amplitude = 3.5;
     game.gems.push({ id: 99, x: 0, y: 0, value: 10, radius: 6 });
     stepGame(game, idle(), FIXED_DT);
     expect(game.status).toBe("levelup");
     const frozen = game.fx[0]?.lifeMs;
+    const frozenPopup = game.popups[0]?.lifeMs;
+    const frozenShake = game.cameraShake.remainingMs;
     expect(frozen).toBeDefined();
     stepGame(game, idle(), FIXED_DT);
     expect(game.fx[0]?.lifeMs).toBe(frozen);
+    expect(game.popups[0]?.lifeMs).toBe(frozenPopup);
+    expect(game.cameraShake.remainingMs).toBe(frozenShake);
   });
 });
