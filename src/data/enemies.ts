@@ -1,3 +1,4 @@
+import { BIG_BOSS_DEF, BIG_BOSS_ENEMY_ID } from "./boss";
 import { ELITE_RADIUS_MULTIPLIER } from "./elites";
 import { MINI_BOSS_DEF, MINI_BOSS_ENEMY_ID } from "./miniboss";
 import type { EnemyDef } from "./types";
@@ -116,6 +117,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     },
   },
   [MINI_BOSS_ENEMY_ID]: MINI_BOSS_DEF,
+  [BIG_BOSS_ENEMY_ID]: BIG_BOSS_DEF,
 };
 
 export const SCRAP_DRONE_ENEMY_ID = "scrapDrone";

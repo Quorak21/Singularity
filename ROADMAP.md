@@ -16,12 +16,6 @@ Slice 0 jouable : exo-squelettes, armes, roster, maîtrise, Hangar, lisibilité 
 
 ## Slice 1 — Map, coffres, boss, events
 
-### PR #24 — Gros Boss à 20:00
-
-- Gros Boss de fin de run
-- Si le mini-boss vit encore : Mini-boss + Gros Boss en même temps
-- Tout loot de run (Crédits, XP persistante, mods) reste acquis à la mort
-
 ### PR #25 — 2 paliers + XP dégressive
 
 - 2 paliers de difficulté, déblocage du palier 2 après le Gros Boss de palier 1

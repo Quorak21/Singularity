@@ -16,6 +16,7 @@ import {
   spawnEliteNearPlayer,
   spawnEnemyNearPlayer,
   spawnMiniBossNearPlayer,
+  spawnBigBossNearPlayer,
   spawnFormationById,
   stepGame,
   togglePause,
@@ -183,6 +184,13 @@ async function boot(): Promise<void> {
         return;
       }
       spawnMiniBossNearPlayer(game);
+      requireUi().updateHud(game);
+    },
+    onDevSpawnBigBoss: () => {
+      if (!game || game.status !== "playing") {
+        return;
+      }
+      spawnBigBossNearPlayer(game);
       requireUi().updateHud(game);
     },
     onDevJumpMiniBossNear: () => {

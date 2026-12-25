@@ -148,8 +148,9 @@ describe("Mini-boss Broyeur", () => {
 
     game.timeMs = RUN_DURATION_MS - 1;
     stepGame(game, idle(), FIXED_DT);
-    expect(game.status).toBe("victory");
+    expect(game.status).toBe("playing");
     expect(game.enemies.some((enemy) => enemy.id === boss.id)).toBe(true);
+    expect(game.bigBossSpawned).toBe(true);
   });
 
   it("télégraphie un couloir de longueur fixe, le verrouille, puis charge en clampant l'arène", () => {

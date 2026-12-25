@@ -16,6 +16,12 @@ import {
   MAX_GEMS,
   MAX_NANOREPAIR_DROPS,
   MAX_SCRAP_DROPS,
+  BIG_BOSS_KNOCKBACK_FACTOR,
+  BIG_BOSS_PROJECTILE_ARENA_PAD,
+  BIG_BOSS_SCRAP_PACKETS,
+  BIG_BOSS_SCRAPS_PER_PACKET,
+  BIG_BOSS_TOAST,
+  BIG_BOSS_TOAST_LIFE_MS,
   MINI_BOSS_KNOCKBACK_FACTOR,
   MINI_BOSS_PROJECTILE_ARENA_PAD,
   MINI_BOSS_SCRAP_PACKETS,
@@ -60,8 +66,16 @@ import {
   playerJammerSlowFactor,
   updateJammerZones,
 } from "./jammer";
+import {
+  isBigBossEnemy,
+  isBigBossPlanted,
+  livingBigBoss,
+  syncBigBossRuntime,
+  updateBigBoss,
+  updateOrbitalStrikes,
+} from "./boss";
 import { isMiniBossEnemy, isMiniBossPlanted, syncMiniBossRuntime, updateMiniBoss } from "./miniboss";
-import { maybeSpawnMiniBoss, tickSpawnDirector } from "./spawn";
+import { maybeSpawnBigBoss, maybeSpawnMiniBoss, tickSpawnDirector } from "./spawn";
 import { enemyHash, hashedMaxEnemyRadius, maxAliveEnemyRadius } from "./spatial";
 import {
   enemyDamageTaken,
@@ -111,12 +125,15 @@ export {
   spawnEnemyNearPlayer,
   spawnMiniBoss,
   spawnMiniBossNearPlayer,
+  spawnBigBoss,
+  spawnBigBossNearPlayer,
 } from "./spawn";
 export {
   livingMiniBoss,
   miniBossChargeCorridor,
   miniBossCorridorFromRuntime,
 } from "./miniboss";
+export { bigBossLaserBeams, livingBigBoss } from "./boss";
 
 function requireDef<T>(table: Record<string, T>, id: string, kind: string): T {
   const def = table[id];
@@ -283,6 +300,9 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     eliteCount: 0,
     miniBossSpawned: false,
     miniBoss: null,
+    bigBossSpawned: false,
+    bigBoss: null,
+    orbitalStrikes: [],
     nanorepairDropCooldownMs: 0,
     nextId: 1,
     autoSpawn: options.autoSpawn ?? true,
@@ -336,9 +356,21 @@ function resetCameraShake(state: GameState): void {
 }
 
 function completeVictory(state: GameState): void {
-  state.timeMs = RUN_DURATION_MS;
   state.status = "victory";
   resetCameraShake(state);
+}
+
+function maybeCompleteBigBossVictory(state: GameState): void {
+  if (state.status !== "playing" && state.status !== "levelup") {
+    return;
+  }
+  if (state.player.hp <= 0) {
+    return;
+  }
+  if (!state.bigBossSpawned || livingBigBoss(state)) {
+    return;
+  }
+  completeVictory(state);
 }
 
 function canAdjustRunTime(state: GameState): boolean {
@@ -358,7 +390,9 @@ export function skipRunTime(state: GameState, deltaMs = DEV_RUN_TIME_SKIP_MS): b
       resetCameraShake(state);
       return true;
     }
-    completeVictory(state);
+    state.timeMs = Math.max(state.timeMs, RUN_DURATION_MS);
+    maybeSpawnBigBoss(state);
+    maybeCompleteBigBossVictory(state);
     return true;
   }
 
@@ -383,20 +417,20 @@ export function jumpRunTimeToMiniBossNear(state: GameState): boolean {
 }
 
 function resolveRunClock(state: GameState): void {
-  if (state.timeMs + 0.5 < RUN_DURATION_MS) {
-    return;
-  }
-
-  state.timeMs = RUN_DURATION_MS;
   if (state.player.hp <= 0 || state.status === "gameover") {
     state.status = "gameover";
     resetCameraShake(state);
     return;
   }
 
-  if (state.status === "playing" || state.status === "levelup") {
-    completeVictory(state);
+  if (state.timeMs + 0.5 >= RUN_DURATION_MS) {
+    if (state.timeMs < RUN_DURATION_MS) {
+      state.timeMs = RUN_DURATION_MS;
+    }
+    maybeSpawnBigBoss(state);
   }
+
+  maybeCompleteBigBossVictory(state);
 }
 
 export function resolveDashDirection(
@@ -757,7 +791,7 @@ function moveEnemies(state: GameState, dt: number): void {
       updateSnipeEnemy(state, enemy, def, dt);
     } else if (def.behavior === "jam") {
       updateJamEnemy(state, enemy, def, dt);
-    } else if (def.behavior !== "support" && def.behavior !== "miniboss") {
+    } else if (def.behavior !== "support" && def.behavior !== "miniboss" && def.behavior !== "boss") {
       const dir = normalize(state.player.x - enemy.x, state.player.y - enemy.y);
       const speed = enemyMoveSpeed(state, enemy);
       enemy.x += dir.x * speed * dt;
@@ -768,6 +802,7 @@ function moveEnemies(state: GameState, dt: number): void {
   }
 
   updateMiniBoss(state, dt);
+  updateBigBoss(state, dt);
 
   refreshSupportAuras(state);
   enemyHash.rebuild(state.enemies);
@@ -794,8 +829,8 @@ function moveEnemies(state: GameState, dt: number): void {
         const nx = dist > 0 ? dx / dist : 1;
         const ny = dist > 0 ? dy / dist : 0;
         const overlap = minDist - dist;
-        const aFixed = isStationaryEnemy(a) || isMiniBossPlanted(state, a);
-        const bFixed = isStationaryEnemy(b) || isMiniBossPlanted(state, b);
+        const aFixed = isStationaryEnemy(a) || isMiniBossPlanted(state, a) || isBigBossPlanted(state, a);
+        const bFixed = isStationaryEnemy(b) || isMiniBossPlanted(state, b) || isBigBossPlanted(state, b);
         if (aFixed && bFixed) {
           continue;
         }
@@ -1032,7 +1067,11 @@ function applyOrbitKnockback(
   if (amount <= 0 || enemy.hp <= 0 || isStationaryEnemy(enemy)) {
     return;
   }
-  const knockback = isMiniBossEnemy(enemy) ? amount * MINI_BOSS_KNOCKBACK_FACTOR : amount;
+  const knockback = isMiniBossEnemy(enemy)
+    ? amount * MINI_BOSS_KNOCKBACK_FACTOR
+    : isBigBossEnemy(enemy)
+      ? amount * BIG_BOSS_KNOCKBACK_FACTOR
+      : amount;
   if (knockback <= 0) {
     return;
   }
@@ -1192,9 +1231,21 @@ function dropMiniBossScraps(state: GameState, enemy: EnemyState): void {
   }
 }
 
+function dropBigBossScraps(state: GameState, enemy: EnemyState): void {
+  const packets = Math.max(1, BIG_BOSS_SCRAP_PACKETS);
+  for (let i = 0; i < packets; i += 1) {
+    const angle = SCRAP_DROP_ANGLE + (i * Math.PI * 2) / packets;
+    dropScrapPickup(state, enemy, BIG_BOSS_SCRAPS_PER_PACKET, angle);
+  }
+}
+
 function maybeDropScrap(state: GameState, enemy: EnemyState): void {
   if (isMiniBossEnemy(enemy)) {
     dropMiniBossScraps(state, enemy);
+    return;
+  }
+  if (isBigBossEnemy(enemy)) {
+    dropBigBossScraps(state, enemy);
     return;
   }
   if (enemy.isElite) {
@@ -1229,6 +1280,11 @@ function killEnemy(state: GameState, enemy: EnemyState): void {
     spawnRunToast(state, enemy.x, enemy.y - enemy.radius - 12, MINI_BOSS_TOAST, MINI_BOSS_TOAST_LIFE_MS);
     state.miniBoss = null;
   }
+  if (isBigBossEnemy(enemy)) {
+    spawnRunToast(state, enemy.x, enemy.y - enemy.radius - 12, BIG_BOSS_TOAST, BIG_BOSS_TOAST_LIFE_MS);
+    state.bigBoss = null;
+    state.orbitalStrikes = [];
+  }
 }
 
 function resolveDeadEnemies(state: GameState): void {
@@ -1243,10 +1299,12 @@ function resolveDeadEnemies(state: GameState): void {
   state.enemies = survivors;
   refreshSupportAuras(state);
   syncMiniBossRuntime(state);
+  syncBigBossRuntime(state);
+  maybeCompleteBigBossVictory(state);
 }
 
 function projectileOutOfArena(projectile: GameState["projectiles"][number]): boolean {
-  const pad = MINI_BOSS_PROJECTILE_ARENA_PAD;
+  const pad = Math.max(MINI_BOSS_PROJECTILE_ARENA_PAD, BIG_BOSS_PROJECTILE_ARENA_PAD);
   return (
     projectile.x < -ARENA.halfWidth - pad ||
     projectile.x > ARENA.halfWidth + pad ||
@@ -1574,6 +1632,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
     updateChains(state, dt);
     updateLasers(state, dt);
     updateJammerZones(state, dt);
+    updateOrbitalStrikes(state, dt);
     updateDashTrail(state, dt);
   }
 
@@ -1609,6 +1668,9 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
     tickSpawnDirector(state, dt);
     maybeSpawnMiniBoss(state);
     refreshSupportAuras(state);
+  }
+  if (state.status === "playing") {
+    maybeSpawnBigBoss(state);
   }
 
   if (state.status === "playing") {

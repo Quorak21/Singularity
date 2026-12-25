@@ -217,7 +217,7 @@ describe("PR 20 — review et stabilisation", () => {
     expect(game.player.hp).toBeLessThan(hp);
   });
 
-  it("déclenche la victoire après 72 000 ticks depuis 0:00", () => {
+  it("fait apparaître le Noyau Oméga après 72 000 ticks depuis 0:00, sans victoire automatique", () => {
     const game = createGame({ seed: 2009, autoSpawn: false });
     game.weapons = [];
     game.player.hp = 10_000;
@@ -225,8 +225,9 @@ describe("PR 20 — review et stabilisation", () => {
     for (let i = 0; i < 72_000; i += 1) {
       stepGame(game, idle(), FIXED_DT);
     }
-    expect(game.status).toBe("victory");
-    expect(game.timeMs).toBe(1_200_000);
+    expect(game.status).toBe("playing");
+    expect(game.timeMs).toBeGreaterThanOrEqual(1_200_000);
+    expect(game.bigBossSpawned).toBe(true);
   });
 
   it("sépare deux ennemis empilés au même point", () => {

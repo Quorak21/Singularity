@@ -1,4 +1,6 @@
 import {
+  BIG_BOSS_ENEMY_ID,
+  BIG_BOSS_NAME,
   CHANGELOG,
   CHASSIS,
   DEFAULT_CHASSIS_ID,
@@ -14,12 +16,14 @@ import {
   formatRunObjectLine,
   weaponOverclockLevel,
 } from "../data";
+import { livingBigBoss } from "../engine/boss";
 import { livingMiniBoss } from "../engine/miniboss";
 import type { GameState } from "../engine/types";
 import type { SaveData } from "../save/schema";
 import {
   clamp01,
   formatHpHud,
+  formatBigBossHpHud,
   formatMiniBossHpHud,
   formatRunTimerHud,
   formatRunXpHud,
@@ -63,6 +67,7 @@ export interface UiHandlers {
   onDevSpawnEnemy?: (enemyId: string) => void;
   onDevSpawnElite?: (enemyId: string) => void;
   onDevSpawnMiniBoss?: () => void;
+  onDevSpawnBigBoss?: () => void;
   onDevJumpMiniBossNear?: () => void;
   onDevWeaponsToCap?: () => void;
   onDevAddOverclock?: (levels: number) => void;
@@ -179,7 +184,13 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const miniBossFill = el("span");
   miniBossBar.append(miniBossFill);
   miniBossHud.append(miniBossLabel, miniBossBar);
-  timerBlock.append(timer, timerBar, miniBossHud);
+  const bigBossHud = el("div", "hud-bigboss hidden");
+  const bigBossLabel = el("div", "hud-bigboss-label", BIG_BOSS_NAME);
+  const bigBossBar = el("div", "bar bigboss");
+  const bigBossFill = el("span");
+  bigBossBar.append(bigBossFill);
+  bigBossHud.append(bigBossLabel, bigBossBar);
+  timerBlock.append(timer, timerBar, miniBossHud, bigBossHud);
   const metaHud = el("div", "hud-meta");
   const kills = el("div", "hud-kills", "Kills 0");
   const scraps = el("div", "hud-scraps", "Scraps 0");
@@ -195,7 +206,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     const masteryTitle = el("div", "dev-panel-title", "DEV · MAÎTRISE / OVERCLOCK");
     const masteryList = el("div", "dev-panel-list");
     for (const def of Object.values(ENEMIES)) {
-      if (def.id === MINI_BOSS_ENEMY_ID) {
+      if (def.id === MINI_BOSS_ENEMY_ID || def.id === BIG_BOSS_ENEMY_ID) {
         continue;
       }
       const button = el("button", "dev-spawn interactive", def.name);
@@ -212,7 +223,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     const miniBossBtn = el("button", "dev-spawn interactive", "Spawn Mini-boss");
     miniBossBtn.type = "button";
     miniBossBtn.addEventListener("click", () => handlers.onDevSpawnMiniBoss?.());
-    devList.append(eliteHunterBtn, eliteShooterBtn, miniBossBtn);
+    const bigBossBtn = el("button", "dev-spawn interactive", "Spawn Gros Boss");
+    bigBossBtn.type = "button";
+    bigBossBtn.addEventListener("click", () => handlers.onDevSpawnBigBoss?.());
+    devList.append(eliteHunterBtn, eliteShooterBtn, miniBossBtn, bigBossBtn);
     const capBtn = el("button", "dev-spawn interactive", "Armes → Nv 100");
     capBtn.type = "button";
     capBtn.addEventListener("click", () => handlers.onDevWeaponsToCap?.());
@@ -313,16 +327,20 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     el("h2", "", `Singularity v${GAME_VERSION}`),
     el("p", "", "Changelog rapide et roadmap pour les tests."),
   );
+  const notesTabs = el("div", "notes-tabs");
+  const changelogTabBtn = el("button", "notes-tab interactive selected", "Changelog");
+  const roadmapTabBtn = el("button", "notes-tab interactive", "Roadmap");
+  changelogTabBtn.type = "button";
+  roadmapTabBtn.type = "button";
+  notesTabs.append(changelogTabBtn, roadmapTabBtn);
   const notesBody = el("div", "notes-body");
   const changelogBlock = el("div", "notes-section");
-  changelogBlock.append(el("div", "hud-label", "Changelog"));
   for (const entry of CHANGELOG) {
     const row = el("div", "notes-row");
     row.append(el("strong", "", entry.title), el("span", "", entry.detail));
     changelogBlock.append(row);
   }
-  const roadmapBlock = el("div", "notes-section");
-  roadmapBlock.append(el("div", "hud-label", "Roadmap"));
+  const roadmapBlock = el("div", "notes-section hidden");
   for (const entry of ROADMAP_MILESTONES) {
     const row = el("div", "notes-row");
     row.append(el("strong", "", entry.title), el("span", "", entry.detail));
@@ -331,7 +349,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   notesBody.append(changelogBlock, roadmapBlock);
   const closeNotesBtn = el("button", "primary interactive", "Fermer");
   closeNotesBtn.type = "button";
-  notesPanel.append(notesHeader, notesBody, closeNotesBtn);
+  notesPanel.append(notesHeader, notesTabs, notesBody, closeNotesBtn);
   notesScreen.append(notesPanel);
 
   const metaScreen = el("div", "overlay interactive hidden");
@@ -400,6 +418,13 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   let metaOpen = false;
   let notesOpen = false;
 
+  const setNotesTab = (tab: "changelog" | "roadmap"): void => {
+    changelogTabBtn.classList.toggle("selected", tab === "changelog");
+    roadmapTabBtn.classList.toggle("selected", tab === "roadmap");
+    setHidden(changelogBlock, tab !== "changelog");
+    setHidden(roadmapBlock, tab !== "roadmap");
+  };
+
   const closeNotes = (): void => {
     notesOpen = false;
     setHidden(notesScreen, true);
@@ -407,8 +432,16 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
 
   const openNotes = (): void => {
     notesOpen = true;
+    setNotesTab("changelog");
     setHidden(notesScreen, false);
   };
+
+  changelogTabBtn.addEventListener("click", () => {
+    setNotesTab("changelog");
+  });
+  roadmapTabBtn.addEventListener("click", () => {
+    setNotesTab("roadmap");
+  });
 
   const hideRunOverlays = (): void => {
     setHidden(levelUp, true);
@@ -586,7 +619,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     setHidden(devPanel, true);
     setHidden(gameOver, false);
     overPanel.classList.toggle("victory", victory);
-    overTitle.textContent = victory ? "Victoire · Run terminée (20:00)" : "Exo-squelette hors service";
+    overTitle.textContent = victory ? "Victoire · Noyau Oméga détruit" : "Exo-squelette hors service";
     overStats.replaceChildren(
       el("div", "", `Temps ${formatTime(state.timeMs)}`),
       el("div", "", `Kills ${state.kills}`),
@@ -643,6 +676,12 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         ? formatMiniBossHpHud(MINI_BOSS_NAME, miniBoss.hp, miniBoss.maxHp)
         : "";
       const miniBossRatio = miniBoss && miniBoss.maxHp > 0 ? clamp01(miniBoss.hp / miniBoss.maxHp) : 0;
+      const bigBoss = livingBigBoss(state);
+      const bigBossPhase2 = Boolean(bigBoss && bigBoss.maxHp > 0 && bigBoss.hp / bigBoss.maxHp < 0.5);
+      const bigBossText = bigBoss
+        ? formatBigBossHpHud(BIG_BOSS_NAME, bigBoss.hp, bigBoss.maxHp, bigBossPhase2)
+        : "";
+      const bigBossRatio = bigBoss && bigBoss.maxHp > 0 ? clamp01(bigBoss.hp / bigBoss.maxHp) : 0;
       const hudKey = [
         hpText,
         xpText,
@@ -657,6 +696,9 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         state.invincible ? "1" : "0",
         miniBossText,
         miniBossRatio.toFixed(3),
+        bigBossText,
+        bigBossRatio.toFixed(3),
+        bigBossPhase2 ? "1" : "0",
       ].join("|");
       if (hudKey === lastHudKey) {
         return;
@@ -682,6 +724,15 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         setHidden(miniBossHud, false);
       } else {
         setHidden(miniBossHud, true);
+      }
+      if (bigBoss) {
+        bigBossLabel.textContent = bigBossText;
+        bigBossFill.style.width = `${bigBossRatio * 100}%`;
+        bigBossHud.classList.toggle("phase2", bigBossPhase2);
+        setHidden(bigBossHud, false);
+      } else {
+        bigBossHud.classList.remove("phase2");
+        setHidden(bigBossHud, true);
       }
     },
     showLevelUp(state: GameState): void {

@@ -58,7 +58,7 @@ Les spécialistes rares ont un **budget lourd**. Sniper, Relais et Brouilleur n�
 
 Versions **plus grosses et plus fortes** des mobs de **Masse** (Chasseur, Tireur). Elles apparaissent **périodiquement** en run et dans les défis. Les spécialistes rares n’apparaissent jamais en Élite.
 
-La run dure **20 minutes maximum**. Elle se termine à la mort de l'exo-squelette, ou à **20:00** si l'exo-squelette est encore en vie (placeholder de clear, sans Gros Boss pour l’instant). Le flux de fond monte jusqu’à 20:00. Les formations ponctuelles **Essaim**, **Encerclement** et **Escouade** cassent le rythme à intervalles réguliers. Le mini-boss à **10:00** arrive dans le jalon suivant. Le Tireur, le Sniper, le Relais / Support, le Brouilleur / Zone, le spawn hybride et les Élites périodiques sont déjà jouables.
+La run dure **20 minutes** avant l’arrivée du Gros Boss. Elle se termine à la mort de l'exo-squelette, ou à la destruction du **Noyau Oméga** apparu à **20:00**. Si le mini-boss vit encore, les deux boss restent sur la map. Le flux de fond monte jusqu’à 20:00. Les formations ponctuelles **Essaim**, **Encerclement** et **Escouade** cassent le rythme à intervalles réguliers. Le Tireur, le Sniper, le Relais / Support, le Brouilleur / Zone, le spawn hybride, les Élites périodiques et le mini-boss **Broyeur** sont déjà jouables.
 
 ## Boucle de run (Slice 0 jouable)
 
@@ -66,7 +66,7 @@ La run dure **20 minutes maximum**. Elle se termine à la mort de l'exo-squelett
 2. Le flux de fond fait apparaître des **Chasseurs**, puis des **Tireurs**, puis des **Snipers**, puis des **Relais**, puis des **Brouilleurs** ; une formation ponctuelle peut lancer un **Essaim**, un **Encerclement** ou une **Escouade**.
 3. Les ennemis tués droppent des **gemmes d’XP**, parfois des **Scraps**, et, rarement, une **Nanoréparation** au sol. Les gemmes et les Scraps restent au sol jusqu’au ramassage ; au-delà du seuil anti-lag, les tas fusionnent sans perte de valeur. La Nanoréparation disparaît après **20 s**.
 4. Au level-up, le jeu se met en pause et propose 3 choix liés aux armes équipées (ou une nouvelle arme si un slot est libre).
-5. La run se termine à la mort de l'exo-squelette (Game Over) ou à **20:00** (Victoire / Run terminée). Rejouer relance avec l'exo-squelette sélectionné.
+5. La run se termine à la mort de l'exo-squelette (Game Over) ou à la destruction du **Noyau Oméga** (Victoire). Rejouer relance avec l'exo-squelette sélectionné.
 6. Les stats de run alimentent la sauvegarde persistante.
 
 Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement, avec invulnérabilité pendant toute la durée du dash. Chaque ennemi a un cooldown de contact de `650 ms` ; plusieurs ennemis au contact infligent chacun leurs dégâts. Les projectiles, lasers et zones ne sont pas bloqués par un hit de contact récent. **Tab** : pause et stats live (niveau persistant des armes équipées). **E** : ouvrir un coffre à Scraps à portée, uniquement si le coût actuel est payable. L'écran titre ouvre le **Hangar** (armes, exo-squelettes, bonus partagés) ; **Échap** ou **Retour** ramène au titre.
