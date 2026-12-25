@@ -16,17 +16,6 @@ Slice 0 jouable : exo-squelettes, armes, roster, maîtrise, Hangar, lisibilité 
 
 ## Slice 1 — Map, coffres, boss, events
 
-### PR #20 — Review et stabilisation
-
-- Review du code jouable après timer 20 min, formations, Scraps, coffres et premier objet
-- Correctifs : erreurs, failles de gameplay, code redondant ou mort, perf
-- Run toujours lançable en 1 clic dans le navigateur
-
-### PR #21 — Élites périodiques
-
-- Élite = version plus grosse et plus forte d’un mob de **Masse** (Chasseur ou Tireur)
-- Apparition périodique en run
-
 ### PR #22 — Mini-boss à 10:00
 
 - Spawn du mini-boss de palier à 10:00

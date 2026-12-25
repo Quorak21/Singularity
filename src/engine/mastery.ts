@@ -8,6 +8,7 @@ import {
   createDefaultChassisMasteryMap,
 } from "../data/chassisMastery";
 import type { ChassisMasteryProgress } from "../data/chassisMastery";
+import { ELITE_MASTERY_XP_MULTIPLIER } from "../data/elites";
 import {
   WEAPON_MASTERY_MAX_LEVEL,
   clampWeaponMastery,
@@ -217,8 +218,9 @@ export function incomingPlayerDamage(state: GameState, rawDamage: number): numbe
   return Math.max(0, rawDamage) * (1 - reduction);
 }
 
-export function grantKillMasteryXp(state: GameState, enemyId: string): void {
-  const gained = masteryXpForEnemy(enemyId);
+export function grantKillMasteryXp(state: GameState, enemyId: string, elite = false): void {
+  const base = masteryXpForEnemy(enemyId);
+  const gained = elite ? base * ELITE_MASTERY_XP_MULTIPLIER : base;
   if (gained <= 0) {
     return;
   }

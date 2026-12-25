@@ -73,9 +73,12 @@ export { syncProjectileLifetime } from "./weaponRuntime";
 export {
   budgetPerSecond,
   countAlive,
+  enemySpawnRadius,
   formationHunterCount,
   formationIntervalMs,
   formationShooterCount,
+  spawnElite,
+  spawnEliteNearPlayer,
   spawnEnemyNearPlayer,
   spawnFormation,
   spawnFormationById,

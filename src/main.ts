@@ -12,6 +12,7 @@ import {
   refreshLiveMasteryBonuses,
   skipRunTime,
   snapshotMasteryBaseline,
+  spawnEliteNearPlayer,
   spawnEnemyNearPlayer,
   spawnFormationById,
   stepGame,
@@ -168,6 +169,12 @@ async function boot(): Promise<void> {
         return;
       }
       spawnEnemyNearPlayer(game, enemyId);
+    },
+    onDevSpawnElite: (enemyId: string) => {
+      if (!game || game.status !== "playing") {
+        return;
+      }
+      spawnEliteNearPlayer(game, enemyId);
     },
     onDevWeaponsToCap: () => {
       applyDevMasteryCheat(weaponsAtMasteryCap);

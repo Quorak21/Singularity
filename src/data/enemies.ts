@@ -1,3 +1,4 @@
+import { ELITE_RADIUS_MULTIPLIER } from "./elites";
 import type { EnemyDef } from "./types";
 
 export const ENEMIES: Record<string, EnemyDef> = {
@@ -123,5 +124,7 @@ export const JAMMER_ENEMY_ID = "jammer";
 export const MAX_JAMMER_ZONES = 48;
 
 export const MAX_ENEMY_RADIUS = Math.max(
-  ...Object.values(ENEMIES).map((enemy) => enemy.radius),
+  ...Object.values(ENEMIES).map((enemy) =>
+    enemy.canBeElite ? enemy.radius * ELITE_RADIUS_MULTIPLIER : enemy.radius,
+  ),
 );

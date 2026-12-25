@@ -5,6 +5,9 @@ import {
   DASH,
   DEFAULT_CHASSIS_ID,
   DEFAULT_WEAPON_ID,
+  ELITE_DAMAGE_MULTIPLIER,
+  ELITE_FIRST_SPAWN_MS,
+  ELITE_GUARANTEED_SCRAPS,
   ENEMIES,
   GEM_LIFE_MS,
   GEM_MAGNET_FACTOR,
@@ -92,7 +95,7 @@ import {
 
 const SEPARATION_QUERY_RADIUS = 48;
 
-export { spawnEnemy, spawnEnemyNearPlayer } from "./spawn";
+export { spawnElite, spawnEliteNearPlayer, spawnEnemy, spawnEnemyNearPlayer } from "./spawn";
 
 function requireDef<T>(table: Record<string, T>, id: string, kind: string): T {
   const def = table[id];
@@ -217,6 +220,8 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     massWaitSpawned: false,
     nextFormationMs: SPAWN_DIRECTOR.formationFirstMs,
     formationCount: 0,
+    nextEliteMs: ELITE_FIRST_SPAWN_MS,
+    eliteCount: 0,
     nanorepairDropCooldownMs: 0,
     nextId: 1,
     autoSpawn: options.autoSpawn ?? true,
@@ -455,7 +460,7 @@ function fireEnemyShot(state: GameState, enemy: EnemyState, def: EnemyDef): void
     y: enemy.y + heading.y * (enemy.radius + 4),
     vx: heading.x * ranged.projectileSpeed,
     vy: heading.y * ranged.projectileSpeed,
-    damage: ranged.projectileDamage,
+    damage: ranged.projectileDamage * (enemy.isElite ? ELITE_DAMAGE_MULTIPLIER : 1),
     radius: ranged.projectileRadius,
     lifeMs: ranged.projectileLifetime * 1000,
     color: ranged.projectileColor,
@@ -1087,7 +1092,24 @@ function maybeDropNanorepair(state: GameState, x: number, y: number): void {
   capOldest(state.nanorepairs, MAX_NANOREPAIR_DROPS);
 }
 
+function dropScrapPickup(state: GameState, enemy: EnemyState, value: number): void {
+  const position = offsetFromGem(enemy.x, enemy.y, SCRAP_RADIUS, SCRAP_DROP_ANGLE);
+  state.scrapDrops.push({
+    id: nextEntityId(state),
+    x: position.x,
+    y: position.y,
+    value,
+    radius: SCRAP_RADIUS,
+    lifeMs: SCRAP_LIFE_MS,
+  });
+  capOldest(state.scrapDrops, MAX_SCRAP_DROPS);
+}
+
 function maybeDropScrap(state: GameState, enemy: EnemyState): void {
+  if (enemy.isElite) {
+    dropScrapPickup(state, enemy, ELITE_GUARANTEED_SCRAPS);
+    return;
+  }
   const drop = scrapDropForEnemy(enemy.defId);
   if (!drop) {
     return;
@@ -1095,21 +1117,12 @@ function maybeDropScrap(state: GameState, enemy: EnemyState): void {
   if (state.rng.next() >= drop.chance) {
     return;
   }
-  const position = offsetFromGem(enemy.x, enemy.y, SCRAP_RADIUS, SCRAP_DROP_ANGLE);
-  state.scrapDrops.push({
-    id: nextEntityId(state),
-    x: position.x,
-    y: position.y,
-    value: drop.amount,
-    radius: SCRAP_RADIUS,
-    lifeMs: SCRAP_LIFE_MS,
-  });
-  capOldest(state.scrapDrops, MAX_SCRAP_DROPS);
+  dropScrapPickup(state, enemy, drop.amount);
 }
 
 function killEnemy(state: GameState, enemy: EnemyState): void {
   state.kills += 1;
-  grantKillMasteryXp(state, enemy.defId);
+  grantKillMasteryXp(state, enemy.defId, enemy.isElite);
   state.gems.push({
     id: nextEntityId(state),
     x: enemy.x,

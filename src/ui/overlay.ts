@@ -3,6 +3,8 @@ import {
   DEFAULT_CHASSIS_ID,
   ENEMIES,
   OBJECTS,
+  SCRAP_DRONE_ENEMY_ID,
+  SHOOTER_ENEMY_ID,
   SPAWN_DIRECTOR,
   formatRunObjectLine,
   weaponOverclockLevel,
@@ -52,6 +54,7 @@ export interface UiHandlers {
   onResume: () => void;
   onResetSave: () => void;
   onDevSpawnEnemy?: (enemyId: string) => void;
+  onDevSpawnElite?: (enemyId: string) => void;
   onDevWeaponsToCap?: () => void;
   onDevAddOverclock?: (levels: number) => void;
   onDevChassisToCap?: () => void;
@@ -180,6 +183,13 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       button.addEventListener("click", () => handlers.onDevSpawnEnemy?.(def.id));
       devList.append(button);
     }
+    const eliteHunterBtn = el("button", "dev-spawn interactive", "Élite Chasseur");
+    eliteHunterBtn.type = "button";
+    eliteHunterBtn.addEventListener("click", () => handlers.onDevSpawnElite?.(SCRAP_DRONE_ENEMY_ID));
+    const eliteShooterBtn = el("button", "dev-spawn interactive", "Élite Tireur");
+    eliteShooterBtn.type = "button";
+    eliteShooterBtn.addEventListener("click", () => handlers.onDevSpawnElite?.(SHOOTER_ENEMY_ID));
+    devList.append(eliteHunterBtn, eliteShooterBtn);
     const capBtn = el("button", "dev-spawn interactive", "Armes → Nv 100");
     capBtn.type = "button";
     capBtn.addEventListener("click", () => handlers.onDevWeaponsToCap?.());

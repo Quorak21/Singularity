@@ -58,7 +58,7 @@ Les spécialistes rares ont un **budget lourd**. Le Sniper et le Brouilleur ont 
 
 Versions **plus grosses et plus fortes** des mobs de **Masse** (Chasseur, Tireur). Elles apparaissent **périodiquement** en run et dans les défis. Les spécialistes rares n’apparaissent jamais en Élite.
 
-La run dure **20 minutes maximum**. Elle se termine à la mort de l'exo-squelette, ou à **20:00** si l'exo-squelette est encore en vie (placeholder de clear, sans Gros Boss pour l’instant). Le flux de fond monte jusqu’à 20:00. Les formations ponctuelles **Essaim**, **Encerclement** et **Escouade** cassent le rythme à intervalles réguliers. Le mini-boss à **10:00** et les élites arrivent dans les jalons suivants. Le Tireur, le Sniper, le Relais / Support, le Brouilleur / Zone et le spawn hybride sont déjà jouables.
+La run dure **20 minutes maximum**. Elle se termine à la mort de l'exo-squelette, ou à **20:00** si l'exo-squelette est encore en vie (placeholder de clear, sans Gros Boss pour l’instant). Le flux de fond monte jusqu’à 20:00. Les formations ponctuelles **Essaim**, **Encerclement** et **Escouade** cassent le rythme à intervalles réguliers. Le mini-boss à **10:00** arrive dans le jalon suivant. Le Tireur, le Sniper, le Relais / Support, le Brouilleur / Zone, le spawn hybride et les Élites périodiques sont déjà jouables.
 
 ## Boucle de run (Slice 0 jouable)
 

@@ -3,6 +3,13 @@ import {
   ARENA,
   CHASSIS,
   DEFAULT_CHASSIS_ID,
+  ELITE_HP_BAR_BACK,
+  ELITE_HP_BAR_FILL,
+  ELITE_HP_BAR_HEIGHT,
+  ELITE_HP_BAR_WIDTH,
+  ELITE_RING_GOLD,
+  ELITE_RING_HIGHLIGHT,
+  ELITE_RING_MAGENTA,
   ENEMIES,
   HIT_TINT_MS,
   MAX_COMBAT_POPUPS,
@@ -24,6 +31,11 @@ import {
 import { isPlayerInChestRange } from "../engine/chests";
 import { cameraShakeOffset, formatExoMasteryPopup, formatFxNumber } from "../engine/fx";
 import { orbitDronePosition } from "../engine/orbit";
+import {
+  regularPolygonPoints,
+  segmentBoundsIntersectView,
+  sniperTelegraphBeam,
+} from "./geometry";
 import type {
   ChainBolt,
   CombatPopup,
@@ -145,22 +157,6 @@ function rotatePoint(
     x: originX + localX * cos - localY * sin,
     y: originY + localX * sin + localY * cos,
   };
-}
-
-function fillScratchPolygon(
-  scratch: Array<number>,
-  x: number,
-  y: number,
-  radius: number,
-  sides: number,
-  rotation: number,
-): Array<number> {
-  scratch.length = 0;
-  for (let i = 0; i < sides; i += 1) {
-    const angle = rotation + (i * Math.PI * 2) / sides;
-    scratch.push(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
-  }
-  return scratch;
 }
 
 function drawDashedCircle(
@@ -574,8 +570,6 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
   };
 
   const idleChassis = requireChassis();
-  const hexScratch: Array<number> = [];
-  const octScratch: Array<number> = [];
 
   const drawArenaGrid = (): void => {
     grid.clear();
@@ -654,6 +648,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     const viewRight = camX + viewW / 2 + pad;
     const viewTop = camY - viewH / 2 - pad;
     const viewBottom = camY + viewH / 2 + pad;
+    const view = { left: viewLeft, right: viewRight, top: viewTop, bottom: viewBottom };
     const inView = (x: number, y: number, radius: number): boolean =>
       x + radius >= viewLeft && x - radius <= viewRight && y + radius >= viewTop && y - radius <= viewBottom;
 
@@ -696,11 +691,11 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       if (!inView(scrap.x, scrap.y, scrap.radius)) {
         continue;
       }
-      scrapsGfx.poly(fillScratchPolygon(hexScratch, scrap.x, scrap.y, scrap.radius, 6, -Math.PI / 2));
+      scrapsGfx.poly(regularPolygonPoints(scrap.x, scrap.y, scrap.radius, 6, -Math.PI / 2));
       scrapsGfx.fill({ color: SCRAP_COLOR, alpha: 0.96 });
-      scrapsGfx.poly(fillScratchPolygon(hexScratch, scrap.x, scrap.y, scrap.radius * 0.42, 6, -Math.PI / 2));
+      scrapsGfx.poly(regularPolygonPoints(scrap.x, scrap.y, scrap.radius * 0.42, 6, -Math.PI / 2));
       scrapsGfx.fill({ color: SCRAP_HOLE_COLOR, alpha: 0.96 });
-      scrapsGfx.poly(fillScratchPolygon(hexScratch, scrap.x, scrap.y, scrap.radius, 6, -Math.PI / 2));
+      scrapsGfx.poly(regularPolygonPoints(scrap.x, scrap.y, scrap.radius, 6, -Math.PI / 2));
       scrapsGfx.stroke({ width: 1.15, color: SCRAP_CORE_COLOR, alpha: 0.88 });
     }
 
@@ -810,44 +805,48 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     }
 
     for (const enemy of state.enemies) {
-      const telegraphVisible =
-        enemy.telegraphMs > 0 && inView(enemy.aimX, enemy.aimY, 96);
-      if (!inView(enemy.x, enemy.y, enemy.radius + 24) && !telegraphVisible) {
+      const def = ENEMIES[enemy.defId];
+      const laser = def?.laser;
+      const telegraphing = enemy.telegraphMs > 0;
+      const telegraphBeam =
+        laser && telegraphing
+          ? sniperTelegraphBeam(
+              enemy.x,
+              enemy.y,
+              enemy.aimX,
+              enemy.aimY,
+              state.player.x,
+              state.player.y,
+              laser.beamLength,
+            )
+          : null;
+      const telegraphVisible = telegraphBeam
+        ? segmentBoundsIntersectView(
+            telegraphBeam.x1,
+            telegraphBeam.y1,
+            telegraphBeam.x2,
+            telegraphBeam.y2,
+            Math.max(8, (laser?.beamWidth ?? 7) + 4),
+            view,
+          )
+        : telegraphing && inView(enemy.aimX, enemy.aimY, 96);
+      const cullPad = enemy.isElite ? enemy.radius + 36 : enemy.radius + 24;
+      if (!inView(enemy.x, enemy.y, cullPad) && !telegraphVisible) {
         continue;
       }
-      const def = ENEMIES[enemy.defId];
       const color = enemyHitColor(def?.color ?? 0xff_4d_6d, enemy.hitFlashMs);
-      const telegraphing = enemy.telegraphMs > 0;
       const telegraphMax = def?.ranged?.telegraphMs ?? def?.laser?.telegraphMs ?? 400;
       const telegraphT = telegraphing ? 1 - enemy.telegraphMs / Math.max(1, telegraphMax) : 0;
-      const laser = def?.laser;
 
-      if (laser && telegraphing) {
+      if (laser && telegraphing && telegraphBeam) {
         const locked = enemy.aimLocked;
-        const flashLock = locked && enemy.telegraphMs <= 120;
-        enemiesGfx.moveTo(enemy.x, enemy.y);
-        enemiesGfx.lineTo(enemy.aimX, enemy.aimY);
+        enemiesGfx.moveTo(telegraphBeam.x1, telegraphBeam.y1);
+        enemiesGfx.lineTo(telegraphBeam.x2, telegraphBeam.y2);
         enemiesGfx.stroke({
-          width: flashLock ? 3.1 : locked ? 2.2 : 1.35,
-          color: flashLock ? 0xff_f4_f6 : laser.aimColor,
-          alpha: flashLock ? 0.98 : locked ? 0.92 : 0.78,
+          width: locked ? 2.2 : 1.35,
+          color: laser.aimColor,
+          alpha: locked ? 0.92 : 0.78,
         });
-        const aimDx = enemy.aimX - enemy.x;
-        const aimDy = enemy.aimY - enemy.y;
-        const aimLen = Math.hypot(aimDx, aimDy);
-        if (aimLen > 1) {
-          const extend = 86;
-          enemiesGfx.moveTo(enemy.aimX, enemy.aimY);
-          enemiesGfx.lineTo(
-            enemy.aimX + (aimDx / aimLen) * extend,
-            enemy.aimY + (aimDy / aimLen) * extend,
-          );
-          enemiesGfx.stroke({
-            width: flashLock ? 2.4 : locked ? 1.7 : 1.15,
-            color: flashLock ? 0xff_f4_f6 : laser.aimColor,
-            alpha: flashLock ? 0.9 : locked ? 0.7 : 0.5,
-          });
-        }
       } else if (telegraphing) {
         enemiesGfx.circle(enemy.x, enemy.y, enemy.radius + 8 + telegraphT * 10);
         enemiesGfx.stroke({
@@ -859,17 +858,24 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         enemiesGfx.fill({ color: 0xff_fb_d6, alpha: 0.55 + 0.4 * telegraphT });
       }
 
+      if (enemy.isElite) {
+        enemiesGfx.circle(enemy.x, enemy.y, enemy.radius + 7.2);
+        enemiesGfx.stroke({ width: 2.4, color: ELITE_RING_MAGENTA, alpha: 0.92 });
+        enemiesGfx.circle(enemy.x, enemy.y, enemy.radius + 4.4);
+        enemiesGfx.stroke({ width: 2.1, color: ELITE_RING_GOLD, alpha: 0.96 });
+      }
+
       if (def?.shape === "octagon") {
-        enemiesGfx.poly(fillScratchPolygon(octScratch, enemy.x, enemy.y, enemy.radius, 8, -Math.PI / 8));
+        enemiesGfx.poly(regularPolygonPoints(enemy.x, enemy.y, enemy.radius, 8, -Math.PI / 8));
         enemiesGfx.fill({ color, alpha: 0.96 });
-        enemiesGfx.poly(fillScratchPolygon(octScratch, enemy.x, enemy.y, enemy.radius * 0.48, 8, -Math.PI / 8));
+        enemiesGfx.poly(regularPolygonPoints(enemy.x, enemy.y, enemy.radius * 0.48, 8, -Math.PI / 8));
         enemiesGfx.fill({ color: 0x14_2a_08, alpha: 0.94 });
         enemiesGfx.circle(enemy.x, enemy.y, enemy.radius * 0.18);
         enemiesGfx.fill({ color: 0xe8_ff_b0, alpha: 0.95 });
       } else if (def?.shape === "hexagon") {
-        enemiesGfx.poly(fillScratchPolygon(hexScratch, enemy.x, enemy.y, enemy.radius, 6, -Math.PI / 2));
+        enemiesGfx.poly(regularPolygonPoints(enemy.x, enemy.y, enemy.radius, 6, -Math.PI / 2));
         enemiesGfx.fill({ color, alpha: 0.96 });
-        enemiesGfx.poly(fillScratchPolygon(hexScratch, enemy.x, enemy.y, enemy.radius * 0.46, 6, -Math.PI / 2));
+        enemiesGfx.poly(regularPolygonPoints(enemy.x, enemy.y, enemy.radius * 0.46, 6, -Math.PI / 2));
         enemiesGfx.fill({ color: 0x3a_2a_08, alpha: 0.94 });
         enemiesGfx.circle(enemy.x, enemy.y, enemy.radius * 0.18);
         enemiesGfx.fill({ color: 0xff_f1_c2, alpha: 0.95 });
@@ -937,8 +943,49 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         enemiesGfx.fill({ color: 0x1a_0b_10, alpha: 0.9 });
       }
 
+      if (enemy.isElite) {
+        if (def?.shape === "diamond") {
+          enemiesGfx.poly([
+            enemy.x,
+            enemy.y - enemy.radius,
+            enemy.x + enemy.radius,
+            enemy.y,
+            enemy.x,
+            enemy.y + enemy.radius,
+            enemy.x - enemy.radius,
+            enemy.y,
+          ]);
+          enemiesGfx.stroke({ width: 1.7, color: ELITE_RING_HIGHLIGHT, alpha: 0.95 });
+        } else {
+          enemiesGfx.poly([
+            enemy.x,
+            enemy.y - enemy.radius,
+            enemy.x + enemy.radius,
+            enemy.y + enemy.radius * 0.75,
+            enemy.x - enemy.radius,
+            enemy.y + enemy.radius * 0.75,
+          ]);
+          enemiesGfx.stroke({ width: 1.7, color: ELITE_RING_HIGHLIGHT, alpha: 0.95 });
+        }
+
+        const barW = ELITE_HP_BAR_WIDTH;
+        const barH = ELITE_HP_BAR_HEIGHT;
+        const barX = enemy.x - barW / 2;
+        const barY = enemy.y - enemy.radius - 11;
+        const ratio = enemy.maxHp > 0 ? Math.max(0, Math.min(1, enemy.hp / enemy.maxHp)) : 0;
+        enemiesGfx.rect(barX, barY, barW, barH);
+        enemiesGfx.fill({ color: ELITE_HP_BAR_BACK, alpha: 0.92 });
+        if (ratio > 0) {
+          enemiesGfx.rect(barX, barY, barW * ratio, barH);
+          enemiesGfx.fill({ color: ELITE_HP_BAR_FILL, alpha: 0.96 });
+        }
+        enemiesGfx.rect(barX, barY, barW, barH);
+        enemiesGfx.stroke({ width: 1, color: ELITE_RING_HIGHLIGHT, alpha: 0.88 });
+      }
+
       if (enemy.supportBuffed) {
-        enemiesGfx.circle(enemy.x, enemy.y - enemy.radius - 3.2, 2.15);
+        const buffY = enemy.isElite ? enemy.y - enemy.radius - 16.5 : enemy.y - enemy.radius - 3.2;
+        enemiesGfx.circle(enemy.x, buffY, 2.15);
         enemiesGfx.fill({ color: 0xff_e7_8a, alpha: 0.92 });
       }
     }

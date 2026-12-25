@@ -1,5 +1,10 @@
 import {
   ARENA,
+  ELITE_DAMAGE_MULTIPLIER,
+  ELITE_HP_MULTIPLIER,
+  ELITE_RADIUS_MULTIPLIER,
+  ELITE_SPEED_MULTIPLIER,
+  ELITE_XP_MULTIPLIER,
   ENEMIES,
   MAX_ENEMIES,
   RELAY_ENEMY_ID,
@@ -7,6 +12,7 @@ import {
   SCRAP_DRONE_ENEMY_ID,
   SHOOTER_ENEMY_ID,
   SPAWN_DIRECTOR,
+  eliteIntervalMs,
 } from "../data";
 import type {
   EnemyDef,
@@ -43,19 +49,35 @@ function initialFireCooldownMs(def: EnemyDef): number {
   return Math.min(500, cooldown);
 }
 
-export function spawnEnemy(state: GameState, defId: string, x: number, y: number): EnemyState {
+export function enemySpawnRadius(defId: string, elite = false): number {
   const def = requireEnemy(defId);
+  if (elite && def.canBeElite) {
+    return def.radius * ELITE_RADIUS_MULTIPLIER;
+  }
+  return def.radius;
+}
+
+export function spawnEnemy(
+  state: GameState,
+  defId: string,
+  x: number,
+  y: number,
+  elite = false,
+): EnemyState {
+  const def = requireEnemy(defId);
+  const asElite = elite && def.canBeElite;
+  const hp = asElite ? def.maxHp * ELITE_HP_MULTIPLIER : def.maxHp;
   const enemy: EnemyState = {
     id: nextEntityId(state),
     defId: def.id,
     x,
     y,
-    hp: def.maxHp,
-    maxHp: def.maxHp,
-    moveSpeed: def.moveSpeed,
-    contactDamage: def.contactDamage,
-    radius: def.radius,
-    xp: def.xp,
+    hp,
+    maxHp: hp,
+    moveSpeed: asElite ? def.moveSpeed * ELITE_SPEED_MULTIPLIER : def.moveSpeed,
+    contactDamage: asElite ? def.contactDamage * ELITE_DAMAGE_MULTIPLIER : def.contactDamage,
+    radius: asElite ? def.radius * ELITE_RADIUS_MULTIPLIER : def.radius,
+    xp: asElite ? def.xp * ELITE_XP_MULTIPLIER : def.xp,
     contactCooldownMs: 0,
     hitFlashMs: 0,
     telegraphMs: 0,
@@ -64,6 +86,7 @@ export function spawnEnemy(state: GameState, defId: string, x: number, y: number
     aimY: y,
     aimLocked: false,
     supportBuffed: false,
+    isElite: asElite,
   };
   state.enemies.push(enemy);
   clampEntityToArena(enemy);
@@ -429,16 +452,17 @@ function placeEnemyAtSafeDistance(
   enemyId: string,
   minDist: number,
   maxDist: number,
+  elite = false,
 ): EnemyState | null {
   if (enemyId === RELAY_ENEMY_ID) {
     return placeRelay(state);
   }
-  const def = requireEnemy(enemyId);
-  const point = pickSafePositionOrNull(state, def.radius, minDist, maxDist);
+  const radius = enemySpawnRadius(enemyId, elite);
+  const point = pickSafePositionOrNull(state, radius, minDist, maxDist);
   if (!point) {
     return null;
   }
-  return spawnEnemy(state, enemyId, point.x, point.y);
+  return spawnEnemy(state, enemyId, point.x, point.y, elite);
 }
 
 export function spawnEnemyNearPlayer(state: GameState, enemyId: string): EnemyState {
@@ -458,6 +482,77 @@ export function spawnEnemyNearPlayer(state: GameState, enemyId: string): EnemySt
   const def = requireEnemy(enemyId);
   const fallback = farthestSafePoint(state, def.radius);
   return spawnEnemy(state, enemyId, fallback.x, fallback.y);
+}
+
+export function spawnElite(state: GameState, enemyId: string, x: number, y: number): EnemyState | null {
+  const def = requireEnemy(enemyId);
+  if (!def.canBeElite) {
+    return null;
+  }
+  return spawnEnemy(state, enemyId, x, y, true);
+}
+
+export function spawnEliteNearPlayer(state: GameState, enemyId: string): EnemyState | null {
+  const def = requireEnemy(enemyId);
+  if (!def.canBeElite) {
+    return null;
+  }
+  const radius = enemySpawnRadius(enemyId, true);
+  const safeDist = Math.max(168, minPlayerGap(state, radius));
+  const placed = placeEnemyAtSafeDistance(state, enemyId, safeDist, safeDist + 24, true);
+  if (placed) {
+    return placed;
+  }
+  const fallback = farthestSafePoint(state, radius);
+  return spawnEnemy(state, enemyId, fallback.x, fallback.y, true);
+}
+
+function eligibleEliteIds(state: GameState, director: SpawnDirectorDef): Array<string> {
+  const ids: Array<string> = [];
+  for (const entry of director.types) {
+    if (entry.spawnClass !== "mass" || !typeUnlocked(entry, state.timeMs)) {
+      continue;
+    }
+    const def = ENEMIES[entry.enemyId];
+    if (!def?.canBeElite) {
+      continue;
+    }
+    ids.push(entry.enemyId);
+  }
+  return ids;
+}
+
+function trySpawnPeriodicElite(state: GameState, director: SpawnDirectorDef): boolean {
+  if (state.enemies.length >= MAX_ENEMIES) {
+    return false;
+  }
+  const eligible = eligibleEliteIds(state, director);
+  if (eligible.length === 0) {
+    return false;
+  }
+  const enemyId = state.rng.pick(eligible);
+  const placed = placeEnemyAtSafeDistance(
+    state,
+    enemyId,
+    director.spawnDistanceMin,
+    director.spawnDistanceMax,
+    true,
+  );
+  if (!placed) {
+    return false;
+  }
+  state.eliteCount += 1;
+  return true;
+}
+
+function maybeSpawnElite(state: GameState, director: SpawnDirectorDef): void {
+  if (state.timeMs < state.nextEliteMs) {
+    return;
+  }
+  if (!trySpawnPeriodicElite(state, director)) {
+    return;
+  }
+  state.nextEliteMs = state.timeMs + eliteIntervalMs(state.timeMs);
 }
 
 function placePickedEnemy(state: GameState, director: SpawnDirectorDef, enemyId: string): boolean {
@@ -770,4 +865,5 @@ export function tickSpawnDirector(
   );
   buyBackgroundEnemies(state, director);
   maybeSpawnFormation(state, director);
+  maybeSpawnElite(state, director);
 }
