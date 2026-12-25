@@ -2,6 +2,8 @@ import {
   CHASSIS,
   DEFAULT_CHASSIS_ID,
   ENEMIES,
+  MINI_BOSS_ENEMY_ID,
+  MINI_BOSS_NAME,
   OBJECTS,
   SCRAP_DRONE_ENEMY_ID,
   SHOOTER_ENEMY_ID,
@@ -9,11 +11,13 @@ import {
   formatRunObjectLine,
   weaponOverclockLevel,
 } from "../data";
+import { livingMiniBoss } from "../engine/miniboss";
 import type { GameState } from "../engine/types";
 import type { SaveData } from "../save/schema";
 import {
   clamp01,
   formatHpHud,
+  formatMiniBossHpHud,
   formatRunTimerHud,
   formatRunXpHud,
   formatScrapsHud,
@@ -55,6 +59,8 @@ export interface UiHandlers {
   onResetSave: () => void;
   onDevSpawnEnemy?: (enemyId: string) => void;
   onDevSpawnElite?: (enemyId: string) => void;
+  onDevSpawnMiniBoss?: () => void;
+  onDevJumpMiniBossNear?: () => void;
   onDevWeaponsToCap?: () => void;
   onDevAddOverclock?: (levels: number) => void;
   onDevChassisToCap?: () => void;
@@ -162,7 +168,13 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const timerFill = el("span");
   const timerMark = el("i", "hud-timer-mark");
   timerBar.append(timerFill, timerMark);
-  timerBlock.append(timer, timerBar);
+  const miniBossHud = el("div", "hud-miniboss hidden");
+  const miniBossLabel = el("div", "hud-miniboss-label", MINI_BOSS_NAME);
+  const miniBossBar = el("div", "bar miniboss");
+  const miniBossFill = el("span");
+  miniBossBar.append(miniBossFill);
+  miniBossHud.append(miniBossLabel, miniBossBar);
+  timerBlock.append(timer, timerBar, miniBossHud);
   const metaHud = el("div", "hud-meta");
   const kills = el("div", "hud-kills", "Kills 0");
   const scraps = el("div", "hud-scraps", "Scraps 0");
@@ -178,6 +190,9 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     const masteryTitle = el("div", "dev-panel-title", "DEV · MAÎTRISE / OVERCLOCK");
     const masteryList = el("div", "dev-panel-list");
     for (const def of Object.values(ENEMIES)) {
+      if (def.id === MINI_BOSS_ENEMY_ID) {
+        continue;
+      }
       const button = el("button", "dev-spawn interactive", def.name);
       button.type = "button";
       button.addEventListener("click", () => handlers.onDevSpawnEnemy?.(def.id));
@@ -189,7 +204,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     const eliteShooterBtn = el("button", "dev-spawn interactive", "Élite Tireur");
     eliteShooterBtn.type = "button";
     eliteShooterBtn.addEventListener("click", () => handlers.onDevSpawnElite?.(SHOOTER_ENEMY_ID));
-    devList.append(eliteHunterBtn, eliteShooterBtn);
+    const miniBossBtn = el("button", "dev-spawn interactive", "Spawn Mini-boss");
+    miniBossBtn.type = "button";
+    miniBossBtn.addEventListener("click", () => handlers.onDevSpawnMiniBoss?.());
+    devList.append(eliteHunterBtn, eliteShooterBtn, miniBossBtn);
     const capBtn = el("button", "dev-spawn interactive", "Armes → Nv 100");
     capBtn.type = "button";
     capBtn.addEventListener("click", () => handlers.onDevWeaponsToCap?.());
@@ -208,10 +226,13 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     const skipTimeBtn = el("button", "dev-spawn interactive", "+2 min");
     skipTimeBtn.type = "button";
     skipTimeBtn.addEventListener("click", () => handlers.onDevSkipRunTime?.());
+    const miniBossNearBtn = el("button", "dev-spawn interactive", "Aller à 09:50");
+    miniBossNearBtn.type = "button";
+    miniBossNearBtn.addEventListener("click", () => handlers.onDevJumpMiniBossNear?.());
     const nearEndBtn = el("button", "dev-spawn interactive", "Aller à 19:50");
     nearEndBtn.type = "button";
     nearEndBtn.addEventListener("click", () => handlers.onDevJumpNearEnd?.());
-    timeList.append(skipTimeBtn, nearEndBtn);
+    timeList.append(skipTimeBtn, miniBossNearBtn, nearEndBtn);
     const scrapTitle = el("div", "dev-panel-title", "DEV · SCRAPS");
     const scrapList = el("div", "dev-panel-list");
     const scrapBtn = el("button", "dev-spawn interactive", "+200 Scraps");
@@ -553,6 +574,11 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       const dashReady = !state.player.dashing && state.player.dashCooldownMs <= 0;
       const dashCharge = dashReady ? 1 : 1 - clamp01(state.player.dashCooldownMs / dashMax);
       const lowHp = isLowHp(state.player.hp, state.player.maxHp);
+      const miniBoss = livingMiniBoss(state);
+      const miniBossText = miniBoss
+        ? formatMiniBossHpHud(MINI_BOSS_NAME, miniBoss.hp, miniBoss.maxHp)
+        : "";
+      const miniBossRatio = miniBoss && miniBoss.maxHp > 0 ? clamp01(miniBoss.hp / miniBoss.maxHp) : 0;
       const hudKey = [
         hpText,
         xpText,
@@ -565,6 +591,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         state.player.dashing ? "1" : "0",
         lowHp ? "1" : "0",
         state.invincible ? "1" : "0",
+        miniBossText,
+        miniBossRatio.toFixed(3),
       ].join("|");
       if (hudKey === lastHudKey) {
         return;
@@ -584,6 +612,13 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       dashBar.classList.toggle("ready", dashReady);
       dashBar.classList.toggle("active", state.player.dashing);
       setHidden(invincibleBadge, !import.meta.env.DEV || !state.invincible);
+      if (miniBoss) {
+        miniBossLabel.textContent = miniBossText;
+        miniBossFill.style.width = `${miniBossRatio * 100}%`;
+        setHidden(miniBossHud, false);
+      } else {
+        setHidden(miniBossHud, true);
+      }
     },
     showLevelUp(state: GameState): void {
       setHidden(pause, true);

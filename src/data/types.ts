@@ -41,9 +41,9 @@ export interface WeaponDef {
   knockback: number;
 }
 
-export type EnemyBehavior = "chase" | "kite" | "snipe" | "support" | "jam";
+export type EnemyBehavior = "chase" | "kite" | "snipe" | "support" | "jam" | "miniboss";
 
-export type EnemyShape = "triangle" | "diamond" | "chevron" | "hexagon" | "octagon";
+export type EnemyShape = "triangle" | "diamond" | "chevron" | "hexagon" | "octagon" | "crusher";
 
 export interface EnemyRangedDef {
   preferredRange: number;

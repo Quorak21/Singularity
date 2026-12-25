@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ENEMIES } from "../src/data";
 import {
+  chargeCorridorPoints,
   regularPolygonPoints,
   segmentBoundsIntersectView,
   sniperTelegraphBeam,
@@ -51,5 +52,14 @@ describe("géométrie de rendu", () => {
     const view = { left: -100, right: 100, top: -80, bottom: 80 };
     expect(segmentBoundsIntersectView(-400, 0, 580, 0, 8, view)).toBe(true);
     expect(segmentBoundsIntersectView(-400, 200, -220, 200, 8, view)).toBe(false);
+  });
+
+  it("alloue un couloir de charge distinct à chaque polygone", () => {
+    const first = chargeCorridorPoints(0, 0, 420, 0, 40);
+    const second = chargeCorridorPoints(10, 10, 430, 10, 40);
+    expect(first).not.toBe(second);
+    expect(first).toHaveLength(8);
+    expect(first[1]).toBeCloseTo(40);
+    expect(first[3]).toBeCloseTo(40);
   });
 });

@@ -14,6 +14,11 @@ import {
   HIT_TINT_MS,
   MAX_COMBAT_POPUPS,
   MAX_RUN_TOASTS,
+  MINI_BOSS_ACCENT_COLOR,
+  MINI_BOSS_CORE_COLOR,
+  MINI_BOSS_CORRIDOR_AIM,
+  MINI_BOSS_CORRIDOR_LOCK,
+  MINI_BOSS_OFFSCREEN_COLOR,
   NANOREPAIR_COLOR,
   NANOREPAIR_CORE_COLOR,
   SCRAP_CHEST_BODY_COLOR,
@@ -30,8 +35,10 @@ import {
 } from "../data";
 import { isPlayerInChestRange } from "../engine/chests";
 import { cameraShakeOffset, formatExoMasteryPopup, formatFxNumber } from "../engine/fx";
+import { livingMiniBoss, miniBossCorridorFromRuntime } from "../engine/miniboss";
 import { orbitDronePosition } from "../engine/orbit";
 import {
+  chargeCorridorPoints,
   regularPolygonPoints,
   segmentBoundsIntersectView,
   sniperTelegraphBeam,
@@ -336,6 +343,63 @@ function drawFxRing(gfx: Graphics, burst: FxBurst): void {
   }
   gfx.circle(burst.x, burst.y, burst.radius + t * 10);
   gfx.stroke({ width: 1.5, color: burst.color, alpha: 0.35 * fade });
+}
+
+function crusherPoints(x: number, y: number, radius: number): Array<number> {
+  return [
+    x - radius * 0.92,
+    y - radius * 0.58,
+    x + radius * 0.92,
+    y - radius * 0.58,
+    x + radius * 1.08,
+    y,
+    x + radius * 0.92,
+    y + radius * 0.58,
+    x - radius * 0.92,
+    y + radius * 0.58,
+    x - radius * 1.08,
+    y,
+  ];
+}
+
+function drawMiniBossOffscreenArrow(
+  gfx: Graphics,
+  bossX: number,
+  bossY: number,
+  camX: number,
+  camY: number,
+  viewW: number,
+  viewH: number,
+): void {
+  const marginX = 34;
+  const marginTop = 108;
+  const marginBottom = 36;
+  const left = camX - viewW / 2 + marginX;
+  const right = camX + viewW / 2 - marginX;
+  const top = camY - viewH / 2 + marginTop;
+  const bottom = camY + viewH / 2 - marginBottom;
+  const x = Math.max(left, Math.min(right, bossX));
+  const y = Math.max(top, Math.min(bottom, bossY));
+  const angle = Math.atan2(bossY - y, bossX - x);
+  const size = 11;
+  gfx.poly([
+    x + Math.cos(angle) * size,
+    y + Math.sin(angle) * size,
+    x + Math.cos(angle + 2.45) * size * 0.72,
+    y + Math.sin(angle + 2.45) * size * 0.72,
+    x + Math.cos(angle - 2.45) * size * 0.72,
+    y + Math.sin(angle - 2.45) * size * 0.72,
+  ]);
+  gfx.fill({ color: MINI_BOSS_OFFSCREEN_COLOR, alpha: 0.88 });
+  gfx.poly([
+    x + Math.cos(angle) * size,
+    y + Math.sin(angle) * size,
+    x + Math.cos(angle + 2.45) * size * 0.72,
+    y + Math.sin(angle + 2.45) * size * 0.72,
+    x + Math.cos(angle - 2.45) * size * 0.72,
+    y + Math.sin(angle - 2.45) * size * 0.72,
+  ]);
+  gfx.stroke({ width: 1.2, color: 0xff_e7_b0, alpha: 0.7 });
 }
 
 function drawDeathShard(gfx: Graphics, shard: DeathShard): void {
@@ -804,6 +868,28 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       });
     }
 
+    const miniBoss = livingMiniBoss(state);
+    const miniBossRuntime = state.miniBoss;
+    if (
+      miniBoss &&
+      miniBossRuntime &&
+      (miniBossRuntime.phase === "chargeAim" ||
+        miniBossRuntime.phase === "chargeLock" ||
+        miniBossRuntime.phase === "charge")
+    ) {
+      const corridor = miniBossCorridorFromRuntime(miniBoss, miniBossRuntime);
+      const locked = miniBossRuntime.phase !== "chargeAim";
+      const color = locked ? MINI_BOSS_CORRIDOR_LOCK : MINI_BOSS_CORRIDOR_AIM;
+      enemiesGfx.poly(
+        chargeCorridorPoints(corridor.x1, corridor.y1, corridor.x2, corridor.y2, corridor.halfWidth),
+      );
+      enemiesGfx.fill({ color, alpha: locked ? 0.2 : 0.12 });
+      enemiesGfx.poly(
+        chargeCorridorPoints(corridor.x1, corridor.y1, corridor.x2, corridor.y2, corridor.halfWidth),
+      );
+      enemiesGfx.stroke({ width: locked ? 2.2 : 1.5, color, alpha: locked ? 0.9 : 0.72 });
+    }
+
     for (const enemy of state.enemies) {
       const def = ENEMIES[enemy.defId];
       const laser = def?.laser;
@@ -830,7 +916,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
             view,
           )
         : telegraphing && inView(enemy.aimX, enemy.aimY, 96);
-      const cullPad = enemy.isElite ? enemy.radius + 36 : enemy.radius + 24;
+      const cullPad = enemy.isElite || def?.shape === "crusher" ? enemy.radius + 36 : enemy.radius + 24;
       if (!inView(enemy.x, enemy.y, cullPad) && !telegraphVisible) {
         continue;
       }
@@ -865,7 +951,20 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         enemiesGfx.stroke({ width: 2.1, color: ELITE_RING_GOLD, alpha: 0.96 });
       }
 
-      if (def?.shape === "octagon") {
+      if (def?.shape === "crusher") {
+        enemiesGfx.poly(crusherPoints(enemy.x, enemy.y, enemy.radius));
+        enemiesGfx.fill({ color, alpha: 0.96 });
+        enemiesGfx.rect(enemy.x - enemy.radius * 0.78, enemy.y - enemy.radius * 0.78, enemy.radius * 1.56, 7);
+        enemiesGfx.fill({ color: MINI_BOSS_CORE_COLOR, alpha: 0.92 });
+        enemiesGfx.rect(enemy.x - enemy.radius * 0.78, enemy.y + enemy.radius * 0.58, enemy.radius * 1.56, 7);
+        enemiesGfx.fill({ color: MINI_BOSS_CORE_COLOR, alpha: 0.92 });
+        enemiesGfx.poly(regularPolygonPoints(enemy.x, enemy.y, enemy.radius * 0.34, 6, -Math.PI / 6));
+        enemiesGfx.fill({ color: MINI_BOSS_ACCENT_COLOR, alpha: 0.95 });
+        enemiesGfx.circle(enemy.x, enemy.y, enemy.radius * 0.14);
+        enemiesGfx.fill({ color: 0xff_f1_c2, alpha: 0.95 });
+        enemiesGfx.poly(crusherPoints(enemy.x, enemy.y, enemy.radius));
+        enemiesGfx.stroke({ width: 2, color: MINI_BOSS_ACCENT_COLOR, alpha: 0.88 });
+      } else if (def?.shape === "octagon") {
         enemiesGfx.poly(regularPolygonPoints(enemy.x, enemy.y, enemy.radius, 8, -Math.PI / 8));
         enemiesGfx.fill({ color, alpha: 0.96 });
         enemiesGfx.poly(regularPolygonPoints(enemy.x, enemy.y, enemy.radius * 0.48, 8, -Math.PI / 8));
@@ -988,6 +1087,10 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         enemiesGfx.circle(enemy.x, buffY, 2.15);
         enemiesGfx.fill({ color: 0xff_e7_8a, alpha: 0.92 });
       }
+    }
+
+    if (miniBoss && !inView(miniBoss.x, miniBoss.y, miniBoss.radius)) {
+      drawMiniBossOffscreenArrow(enemiesGfx, miniBoss.x, miniBoss.y, camX, camY, viewW, viewH);
     }
 
     const player = state.player;

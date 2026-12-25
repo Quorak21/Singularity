@@ -16,11 +16,6 @@ Slice 0 jouable : exo-squelettes, armes, roster, maîtrise, Hangar, lisibilité 
 
 ## Slice 1 — Map, coffres, boss, events
 
-### PR #22 — Mini-boss à 10:00
-
-- Spawn du mini-boss de palier à 10:00
-- S’il n’est pas tué, il reste sur la map jusqu’à 20:00
-
 ### PR #23 — Gros Boss à 20:00
 
 - Gros Boss de fin de run

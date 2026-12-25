@@ -255,6 +255,32 @@ body,
   pointer-events: none;
 }
 
+.hud-miniboss {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  min-width: 196px;
+}
+
+.hud-miniboss-label {
+  color: #ffd2b0;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+.bar.miniboss {
+  width: 100%;
+  height: 7px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.bar.miniboss > span {
+  background: #ff6a3a;
+}
+
 .hud-kills {
   color: var(--muted);
 }
@@ -787,6 +813,10 @@ button.reset-save.armed {
 
   .hud-timer {
     font-size: 24px;
+  }
+
+  .hud-miniboss {
+    min-width: 176px;
   }
 
   .hud-left {
