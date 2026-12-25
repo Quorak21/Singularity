@@ -92,6 +92,13 @@ describe("sauvegarde JSON versionnée", () => {
     expect(second.stats).toEqual({ runs: 2, kills: 12, bestTimeMs: 10_000 });
   });
 
+  it("n'écrit jamais les Scraps de run dans SaveDataV1", () => {
+    const save = applyRunResult(createDefaultSave(), { kills: 3, timeMs: 4000 });
+    expect("scraps" in save).toBe(false);
+    expect("scraps" in save.stats).toBe(false);
+    expect(JSON.stringify(save)).not.toContain("scraps");
+  });
+
   it("persiste la maîtrise d'armes et recalcule les bonus partagés", () => {
     const next = applyRunMastery(createDefaultSave(), {
       pulse: { xp: 12, level: 10, overclockXp: 0 },

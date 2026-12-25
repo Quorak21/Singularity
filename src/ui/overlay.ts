@@ -12,6 +12,7 @@ import {
   formatHpHud,
   formatRunTimerHud,
   formatRunXpHud,
+  formatScrapsHud,
   formatTime,
   formatUiNumber,
   isLowHp,
@@ -158,7 +159,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   timerBlock.append(timer, timerBar);
   const metaHud = el("div", "hud-meta");
   const kills = el("div", "hud-kills", "Kills 0");
-  metaHud.append(kills);
+  const scraps = el("div", "hud-scraps", "Scraps 0");
+  metaHud.append(kills, scraps);
   const invincibleBadge = el("div", "dev-badge hidden", "DEV · INVINCIBLE");
   const hudPauseHint = el("div", "hud-hint", "Tab · Pause");
   hud.append(hudLeft, timerBlock, metaHud, invincibleBadge, hudPauseHint);
@@ -486,6 +488,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     overStats.replaceChildren(
       el("div", "", `Temps ${formatTime(state.timeMs)}`),
       el("div", "", `Kills ${state.kills}`),
+      el("div", "", formatScrapsHud(state.scraps)),
       el("div", "", `Niveau ${state.level}`),
     );
     overMastery.replaceChildren();
@@ -524,6 +527,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       const timerText = formatRunTimerHud(state.timeMs);
       const timerProgress = runTimerProgress(state.timeMs);
       const killsText = `Kills ${state.kills}`;
+      const scrapsText = formatScrapsHud(state.scraps);
       const dashMax = Math.max(1, state.player.dashCooldownMaxMs);
       const dashReady = !state.player.dashing && state.player.dashCooldownMs <= 0;
       const dashCharge = dashReady ? 1 : 1 - clamp01(state.player.dashCooldownMs / dashMax);
@@ -534,6 +538,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         timerText,
         timerProgress.toFixed(3),
         killsText,
+        scrapsText,
         dashCharge.toFixed(3),
         dashReady ? "1" : "0",
         state.player.dashing ? "1" : "0",
@@ -553,6 +558,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       timer.textContent = timerText;
       timerFill.style.width = `${timerProgress * 100}%`;
       kills.textContent = killsText;
+      scraps.textContent = scrapsText;
       dashFill.style.width = `${dashCharge * 100}%`;
       dashBar.classList.toggle("ready", dashReady);
       dashBar.classList.toggle("active", state.player.dashing);
@@ -598,6 +604,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       chassis.append(el("div", "hud-label", chassisDef ? `Exo-squelette · ${chassisDef.name}` : "Exo-squelette"));
       chassis.append(
         el("div", "pause-stat", `PV ${Math.ceil(state.player.hp)} / ${Math.ceil(state.player.maxHp)}`),
+        el("div", "pause-stat", formatScrapsHud(state.scraps)),
         el("div", "pause-stat", `Vitesse ${formatUiNumber(state.player.moveSpeed)}`),
         el("div", "pause-stat", `Réduction ${formatUiNumber(state.player.damageReduction * 100)} %`),
         el("div", "pause-stat", `Dash ${formatUiNumber(state.player.dashCooldownMaxMs / 1000, 2)} s`),

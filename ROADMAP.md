@@ -16,11 +16,6 @@ Slice 0 jouable : exo-squelettes, armes, roster, maîtrise, Hangar, lisibilité 
 
 ## Slice 1 — Map, coffres, boss, events
 
-### PR #18 — Scraps au sol
-
-- Drop de Scraps par les ennemis
-- Compteur de Scraps en run, reset en fin de run
-
 ### PR #19 — Coffres à Scraps
 
 - Coffre ouvrable au coût `roundTo5(25 * 1.45^n)`

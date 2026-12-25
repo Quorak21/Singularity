@@ -8,6 +8,9 @@ import {
   MAX_COMBAT_POPUPS,
   NANOREPAIR_COLOR,
   NANOREPAIR_CORE_COLOR,
+  SCRAP_COLOR,
+  SCRAP_CORE_COLOR,
+  SCRAP_HOLE_COLOR,
   overclockNeonAccent,
   overclockNeonStyle,
 } from "../data";
@@ -475,6 +478,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
   const grid = new Graphics();
   const zonesGfx = new Graphics();
   const gemsGfx = new Graphics();
+  const scrapsGfx = new Graphics();
   const nanorepairsGfx = new Graphics();
   const projectilesGfx = new Graphics();
   const enemiesGfx = new Graphics();
@@ -486,6 +490,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     grid,
     zonesGfx,
     gemsGfx,
+    scrapsGfx,
     nanorepairsGfx,
     projectilesGfx,
     enemiesGfx,
@@ -563,6 +568,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
 
     zonesGfx.clear();
     gemsGfx.clear();
+    scrapsGfx.clear();
     nanorepairsGfx.clear();
     projectilesGfx.clear();
     enemiesGfx.clear();
@@ -621,6 +627,18 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         gem.y,
       ]);
       gemsGfx.stroke({ width: 1, color: 0xd9_ff_e9, alpha: 0.8 });
+    }
+
+    for (const scrap of state.scrapDrops) {
+      if (!inView(scrap.x, scrap.y, scrap.radius)) {
+        continue;
+      }
+      scrapsGfx.poly(hexagonPoints(scrap.x, scrap.y, scrap.radius));
+      scrapsGfx.fill({ color: SCRAP_COLOR, alpha: 0.96 });
+      scrapsGfx.poly(hexagonPoints(scrap.x, scrap.y, scrap.radius * 0.42));
+      scrapsGfx.fill({ color: SCRAP_HOLE_COLOR, alpha: 0.96 });
+      scrapsGfx.poly(hexagonPoints(scrap.x, scrap.y, scrap.radius));
+      scrapsGfx.stroke({ width: 1.15, color: SCRAP_CORE_COLOR, alpha: 0.88 });
     }
 
     const pulse = 0.82 + 0.18 * Math.sin(state.timeMs / 140);

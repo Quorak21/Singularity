@@ -131,6 +131,15 @@ export interface NanorepairState {
   lifeMs?: number;
 }
 
+export interface ScrapState {
+  id: number;
+  x: number;
+  y: number;
+  value: number;
+  radius: number;
+  lifeMs?: number;
+}
+
 export type FxKind = "hit" | "death" | "pickup" | "nanorepair" | "dash" | "levelup" | "exoMastery";
 
 export interface FxBurst {
@@ -223,6 +232,7 @@ export interface GameState {
   status: RunStatus;
   timeMs: number;
   kills: number;
+  scraps: number;
   level: number;
   xp: number;
   xpToNext: number;
@@ -237,6 +247,7 @@ export interface GameState {
   projectiles: Array<ProjectileState>;
   gems: Array<GemState>;
   nanorepairs: Array<NanorepairState>;
+  scrapDrops: Array<ScrapState>;
   fx: Array<FxBurst>;
   popups: Array<CombatPopup>;
   shards: Array<DeathShard>;

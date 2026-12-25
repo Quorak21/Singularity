@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { chassisEffectiveRunStats, computeSharedBonuses } from "../src/data";
 import { createGame } from "../src/engine/simulation";
 import { applyRunXp } from "../src/engine/xp";
-import { formatHpHud, formatRunTimerHud, formatRunXpHud, formatUiNumber, isLowHp } from "../src/ui/format";
+import { formatHpHud, formatRunTimerHud, formatRunXpHud, formatScrapsHud, formatUiNumber, isLowHp } from "../src/ui/format";
 import {
   formatHpRegen,
   formatNanorepairHeal,
@@ -42,6 +42,11 @@ describe("formatage UI des nombres", () => {
     expect(isLowHp(24.9, 100)).toBe(true);
     expect(isLowHp(25, 100)).toBe(false);
     expect(isLowHp(30, 100)).toBe(false);
+  });
+
+  it("affiche les Scraps du HUD en entier", () => {
+    expect(formatScrapsHud(0)).toBe("Scraps 0");
+    expect(formatScrapsHud(12.9)).toBe("Scraps 12");
   });
 
   it("n'affiche jamais un flottant IEEE brut", () => {
