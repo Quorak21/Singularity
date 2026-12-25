@@ -32,6 +32,7 @@ export {
 } from "./mastery";
 export {
   cameraShakeOffset,
+  formatExoMasteryPopup,
   formatFxNumber,
   noteEnemyHit,
   notePlayerHit,

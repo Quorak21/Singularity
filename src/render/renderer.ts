@@ -11,7 +11,7 @@ import {
   overclockNeonAccent,
   overclockNeonStyle,
 } from "../data";
-import { cameraShakeOffset, formatFxNumber } from "../engine/fx";
+import { cameraShakeOffset, formatExoMasteryPopup, formatFxNumber } from "../engine/fx";
 import { orbitDronePosition } from "../engine/orbit";
 import type {
   ChainBolt,
@@ -309,10 +309,10 @@ function drawFxRing(gfx: Graphics, burst: FxBurst): void {
     return;
   }
   if (burst.kind === "exoMastery") {
+    gfx.circle(burst.x, burst.y, burst.radius + t * 32);
+    gfx.stroke({ width: 2.7, color: burst.color, alpha: 0.72 * fade });
     gfx.circle(burst.x, burst.y, burst.radius + t * 22);
-    gfx.stroke({ width: 2, color: burst.color, alpha: 0.58 * fade });
-    gfx.circle(burst.x, burst.y, burst.radius + t * 14);
-    gfx.stroke({ width: 1.15, color: 0xff_e7_b0, alpha: 0.26 * fade });
+    gfx.stroke({ width: 1.35, color: 0xff_e7_b0, alpha: 0.34 * fade });
     return;
   }
   if (burst.kind === "dash") {
@@ -355,7 +355,7 @@ function popupLabel(popup: CombatPopup): string {
     return `+${amount} PV`;
   }
   if (popup.kind === "exo") {
-    return `EXO NV ${amount}`;
+    return formatExoMasteryPopup();
   }
   return amount;
 }
@@ -962,7 +962,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     }
 
     for (const burst of state.fx) {
-      if (!inView(burst.x, burst.y, burst.radius + 36)) {
+      if (!inView(burst.x, burst.y, burst.radius + 48)) {
         continue;
       }
       drawFxRing(fxGfx, burst);
@@ -983,12 +983,16 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       }
       const label = ensurePopupText(i);
       const fade = Math.max(0, popup.lifeMs / Math.max(1, popup.maxLifeMs));
+      const exoCue = popup.kind === "exo";
       label.visible = true;
       label.text = popupLabel(popup);
       label.x = popup.x;
       label.y = popup.y;
-      label.alpha = 0.25 + 0.75 * fade;
-      label.style.fill = popupFill(popup);
+      label.alpha = exoCue ? 0.35 + 0.65 * fade : 0.25 + 0.75 * fade;
+      label.style.fontSize = exoCue ? 20 : 13;
+      label.style.fontWeight = "700";
+      label.style.stroke = { color: 0x07_09_0d, width: exoCue ? 4.5 : 3 };
+      label.style.fill = exoCue ? 0xff_e7_a0 : popupFill(popup);
     }
   };
 

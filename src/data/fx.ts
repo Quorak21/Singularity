@@ -16,8 +16,8 @@ export const GEM_ABSORB_LIFE_MS = 140;
 export const NANOREPAIR_RING_LIFE_MS = 280;
 export const DASH_RIPPLE_LIFE_MS = 220;
 export const LEVELUP_RING_LIFE_MS = 360;
-export const EXO_MASTERY_RING_LIFE_MS = 420;
-export const EXO_MASTERY_POPUP_LIFE_MS = 820;
+export const EXO_MASTERY_RING_LIFE_MS = 520;
+export const EXO_MASTERY_POPUP_LIFE_MS = 1200;
 export const EXO_MASTERY_RING_COLOR = 0xff_c1_4a;
 
 export const CAMERA_SHAKE_MS = 120;

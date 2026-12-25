@@ -9,6 +9,7 @@ import {
 } from "../src/data";
 import {
   cameraShakeOffset,
+  formatExoMasteryPopup,
   formatFxNumber,
   noteEnemyHit,
   notePlayerHit,
@@ -106,6 +107,7 @@ describe("FX de combat", () => {
     expect(formatFxNumber(15.6)).toBe("16");
     expect(formatFxNumber(3.4499999999999997)).toBe("3");
     expect(formatFxNumber(Number.NaN)).toBe("0");
+    expect(formatExoMasteryPopup()).toBe("LVL UP");
   });
 
   it("déclenche le feedback joueur au contact sans empiler le shake", () => {
@@ -143,6 +145,8 @@ describe("FX de combat", () => {
     expect(exoGame.chassisMastery.prototype?.level).toBe(2);
     expect(exoGame.fx.some((burst) => burst.kind === "exoMastery")).toBe(true);
     expect(exoGame.popups.some((popup) => popup.kind === "exo" && popup.value === 2)).toBe(true);
+    expect(formatExoMasteryPopup()).toBe("LVL UP");
+    expect(exoGame.popups.find((popup) => popup.kind === "exo")?.maxLifeMs).toBe(1200);
 
     const weaponGame = createGame({
       seed: 58,

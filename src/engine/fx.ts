@@ -44,6 +44,10 @@ export function formatFxNumber(value: number): string {
   return `${Math.max(0, Math.round(value))}`;
 }
 
+export function formatExoMasteryPopup(): string {
+  return "LVL UP";
+}
+
 function nextFxId(state: GameState): number {
   const id = state.nextId;
   state.nextId += 1;

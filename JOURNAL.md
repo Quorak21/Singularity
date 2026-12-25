@@ -11,7 +11,7 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 - Dégâts reçus : teinte rouge douce sur l’exo-squelette et micro-shake caméra ≤ 3,5 px, ~120 ms, borné
 - FX, nombres, éclats et shake gelés en pause `Tab` et level-up ; shake remis à zéro au Game Over et en nouvelle run
 - HUD plus compact : PV, Dash, XP, kills, timer, indication `Tab · Pause`, lueur lente sous 25 % PV ; armes visibles en pause `Tab`
-- Montée de niveau persistant de l’exo-squelette en run : anneau ambre doux et toast `EXO NV L`, sans pause ni flash ; aucun cue pour la maîtrise d’arme ni les cheats `F2`
+- Montée de niveau persistant de l’exo-squelette en run : anneau ambre doux et toast `LVL UP`, sans pause ni flash ; aucun cue pour la maîtrise d’arme ni les cheats `F2`
 - Overlays Level-up, Pause, Hangar et Game Over alignés, sans clip en 1280×800
 
 ## PR #14 — 3ᵉ exo-squelette (`Bastion`) + bonus partagés + Hangar
