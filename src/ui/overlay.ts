@@ -179,17 +179,23 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const timerMark = el("i", "hud-timer-mark");
   timerBar.append(timerFill, timerMark);
   const miniBossHud = el("div", "hud-miniboss hidden");
+  const miniBossHead = el("div", "hud-boss-head");
   const miniBossLabel = el("div", "hud-miniboss-label", MINI_BOSS_NAME);
+  const miniBossBoost = el("div", "hud-relay-boost hidden", "BOOST RELAIS");
+  miniBossHead.append(miniBossLabel, miniBossBoost);
   const miniBossBar = el("div", "bar miniboss");
   const miniBossFill = el("span");
   miniBossBar.append(miniBossFill);
-  miniBossHud.append(miniBossLabel, miniBossBar);
+  miniBossHud.append(miniBossHead, miniBossBar);
   const bigBossHud = el("div", "hud-bigboss hidden");
+  const bigBossHead = el("div", "hud-boss-head");
   const bigBossLabel = el("div", "hud-bigboss-label", BIG_BOSS_NAME);
+  const bigBossBoost = el("div", "hud-relay-boost hidden", "BOOST RELAIS");
+  bigBossHead.append(bigBossLabel, bigBossBoost);
   const bigBossBar = el("div", "bar bigboss");
   const bigBossFill = el("span");
   bigBossBar.append(bigBossFill);
-  bigBossHud.append(bigBossLabel, bigBossBar);
+  bigBossHud.append(bigBossHead, bigBossBar);
   timerBlock.append(timer, timerBar, miniBossHud, bigBossHud);
   const metaHud = el("div", "hud-meta");
   const kills = el("div", "hud-kills", "Kills 0");
@@ -676,12 +682,14 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         ? formatMiniBossHpHud(MINI_BOSS_NAME, miniBoss.hp, miniBoss.maxHp)
         : "";
       const miniBossRatio = miniBoss && miniBoss.maxHp > 0 ? clamp01(miniBoss.hp / miniBoss.maxHp) : 0;
+      const miniBossBoosted = Boolean(miniBoss?.supportBuffed);
       const bigBoss = livingBigBoss(state);
       const bigBossPhase2 = Boolean(bigBoss && bigBoss.maxHp > 0 && bigBoss.hp / bigBoss.maxHp < 0.5);
       const bigBossText = bigBoss
         ? formatBigBossHpHud(BIG_BOSS_NAME, bigBoss.hp, bigBoss.maxHp, bigBossPhase2)
         : "";
       const bigBossRatio = bigBoss && bigBoss.maxHp > 0 ? clamp01(bigBoss.hp / bigBoss.maxHp) : 0;
+      const bigBossBoosted = Boolean(bigBoss?.supportBuffed);
       const hudKey = [
         hpText,
         xpText,
@@ -696,9 +704,11 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         state.invincible ? "1" : "0",
         miniBossText,
         miniBossRatio.toFixed(3),
+        miniBossBoosted ? "1" : "0",
         bigBossText,
         bigBossRatio.toFixed(3),
         bigBossPhase2 ? "1" : "0",
+        bigBossBoosted ? "1" : "0",
       ].join("|");
       if (hudKey === lastHudKey) {
         return;
@@ -721,17 +731,21 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       if (miniBoss) {
         miniBossLabel.textContent = miniBossText;
         miniBossFill.style.width = `${miniBossRatio * 100}%`;
+        setHidden(miniBossBoost, !miniBossBoosted);
         setHidden(miniBossHud, false);
       } else {
+        setHidden(miniBossBoost, true);
         setHidden(miniBossHud, true);
       }
       if (bigBoss) {
         bigBossLabel.textContent = bigBossText;
         bigBossFill.style.width = `${bigBossRatio * 100}%`;
         bigBossHud.classList.toggle("phase2", bigBossPhase2);
+        setHidden(bigBossBoost, !bigBossBoosted);
         setHidden(bigBossHud, false);
       } else {
         bigBossHud.classList.remove("phase2");
+        setHidden(bigBossBoost, true);
         setHidden(bigBossHud, true);
       }
     },

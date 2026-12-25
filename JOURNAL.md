@@ -11,6 +11,7 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 - Barres de vie empilées sous le timer, indicateur hors champ, loot généreux (XP de run, maîtrise, Scraps) et toast `Noyau Oméga détruit` ; tout loot de run reste acquis
 - Panneau dev `F2` : **Spawn Gros Boss** (en plus de **Aller à 19:50**)
 - Fenêtre de version `v0.0.24` en 2 onglets **Changelog** et **Roadmap**
+- Boost Relais toujours actif sur le Broyeur et le Noyau Oméga : anneau et chevron dorés hors des anneaux du boss, badge HUD `BOOST RELAIS` sur la barre de vie dédiée
 
 ## PR #23 — Déploiement, version, loot sans perte, spécialistes sans plafond
 

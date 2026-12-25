@@ -373,6 +373,42 @@ function crusherPoints(x: number, y: number, radius: number): Array<number> {
   ];
 }
 
+function bossRelayBoostOuterRadius(enemy: { radius: number }, shape: string | undefined): number {
+  if (shape === "omega") {
+    return enemy.radius + 14;
+  }
+  return enemy.radius + 10;
+}
+
+function drawBossRelayBoost(
+  gfx: Graphics,
+  enemy: { x: number; y: number; radius: number },
+  shape: string | undefined,
+): void {
+  const outer = bossRelayBoostOuterRadius(enemy, shape);
+  gfx.circle(enemy.x, enemy.y, outer);
+  gfx.stroke({ width: 1.7, color: 0xff_d2_4a, alpha: 0.9 });
+  const tipY = enemy.y - outer - 8;
+  gfx.poly([
+    enemy.x,
+    tipY - 5.5,
+    enemy.x + 6.4,
+    tipY + 3.2,
+    enemy.x - 6.4,
+    tipY + 3.2,
+  ]);
+  gfx.fill({ color: 0xff_e7_8a, alpha: 0.94 });
+  gfx.poly([
+    enemy.x,
+    tipY - 5.5,
+    enemy.x + 6.4,
+    tipY + 3.2,
+    enemy.x - 6.4,
+    tipY + 3.2,
+  ]);
+  gfx.stroke({ width: 1.1, color: 0xff_f4_c2, alpha: 0.78 });
+}
+
 function drawBossOffscreenArrow(
   gfx: Graphics,
   bossX: number,
@@ -964,7 +1000,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         : telegraphing && inView(enemy.aimX, enemy.aimY, 96);
       const cullPad =
         enemy.isElite || def?.shape === "crusher" || def?.shape === "omega"
-          ? enemy.radius + 36
+          ? enemy.radius + 42
           : enemy.radius + 24;
       if (!inView(enemy.x, enemy.y, cullPad) && !telegraphVisible) {
         continue;
@@ -1148,9 +1184,13 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       }
 
       if (enemy.supportBuffed) {
-        const buffY = enemy.isElite ? enemy.y - enemy.radius - 16.5 : enemy.y - enemy.radius - 3.2;
-        enemiesGfx.circle(enemy.x, buffY, 2.15);
-        enemiesGfx.fill({ color: 0xff_e7_8a, alpha: 0.92 });
+        if (def?.shape === "crusher" || def?.shape === "omega") {
+          drawBossRelayBoost(enemiesGfx, enemy, def.shape);
+        } else {
+          const buffY = enemy.isElite ? enemy.y - enemy.radius - 16.5 : enemy.y - enemy.radius - 3.2;
+          enemiesGfx.circle(enemy.x, buffY, 2.15);
+          enemiesGfx.fill({ color: 0xff_e7_8a, alpha: 0.92 });
+        }
       }
     }
 
