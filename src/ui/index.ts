@@ -1,6 +1,15 @@
 export { createUi } from "./overlay";
 export type { GameUi, UiHandlers } from "./overlay";
-export { formatHpHud, formatRunXpHud, formatTime, formatUiNumber, isLowHp } from "./format";
+export {
+  clampRunTimeMs,
+  formatHpHud,
+  formatRunTimerHud,
+  formatRunXpHud,
+  formatTime,
+  formatUiNumber,
+  isLowHp,
+  runTimerProgress,
+} from "./format";
 export {
   formatChassisHpBonus,
   formatChassisMasteryLine,

@@ -58,7 +58,7 @@ Les spécialistes rares ont un **budget lourd**. Le Sniper et le Brouilleur ont 
 
 Versions **plus grosses et plus fortes** des mobs de **Masse** (Chasseur, Tireur). Elles apparaissent **périodiquement** en run et dans les défis. Les spécialistes rares n’apparaissent jamais en Élite.
 
-Slice 0 actuelle : la run se termine encore à la mort de l'exo-squelette. Le timer 10:00 / 20:00, les boss, les élites et l’enrichissement des formations arrivent dans les jalons suivants. Le Tireur, le Sniper, le Relais / Support, le Brouilleur / Zone et le socle du spawn hybride sont déjà jouables.
+La run dure **20 minutes maximum**. Elle se termine à la mort de l'exo-squelette, ou à **20:00** si l'exo-squelette est encore en vie (placeholder de clear, sans Gros Boss pour l’instant). Le mini-boss à **10:00**, les élites et l’enrichissement des formations arrivent dans les jalons suivants. Le Tireur, le Sniper, le Relais / Support, le Brouilleur / Zone et le socle du spawn hybride sont déjà jouables.
 
 ## Boucle de run (Slice 0 jouable)
 
@@ -66,7 +66,7 @@ Slice 0 actuelle : la run se termine encore à la mort de l'exo-squelette. Le ti
 2. Le flux de fond fait apparaître des **Chasseurs**, puis des **Tireurs**, puis des **Snipers**, puis des **Relais**, puis des **Brouilleurs** ; une formation ponctuelle peut grouper un essaim ou une escouade.
 3. Les ennemis tués droppent des **gemmes d’XP** et, rarement, une **Nanoréparation** au sol. Un loot non ramassé disparaît après **20 s**.
 4. Au level-up, le jeu se met en pause et propose 3 choix liés aux armes équipées (ou une nouvelle arme si un slot est libre).
-5. La run se termine à la mort de l'exo-squelette (Game Over). Rejouer relance avec l'exo-squelette sélectionné.
+5. La run se termine à la mort de l'exo-squelette (Game Over) ou à **20:00** (Victoire / Run terminée). Rejouer relance avec l'exo-squelette sélectionné.
 6. Les stats de run alimentent la sauvegarde persistante.
 
 Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement, avec invulnérabilité pendant toute la durée du dash. Chaque ennemi a un cooldown de contact de `650 ms` ; plusieurs ennemis au contact infligent chacun leurs dégâts. Les projectiles, lasers et zones ne sont pas bloqués par un hit de contact récent. **Tab** : pause et stats live (niveau persistant des armes équipées). L'écran titre ouvre le **Hangar** (armes, exo-squelettes, bonus partagés) ; **Échap** ou **Retour** ramène au titre.
@@ -262,7 +262,7 @@ Loot **aléatoire au sol** à la mort d’un ennemi.
 - Délai minimum d’environ **12 s** entre deux drops.
 - Visuel distinct des gemmes d’XP : croix / losange vert néon pulsant.
 - Au ramassage : soigne **15 PV**, plus le bonus partagé de Bastion, sans dépasser `maxHp`.
-- La régénération passive de Bastion s'applique à chaque tick tant que la run est en cours et que les PV sont > 0, sans dépasser `maxHp`. Pause, level-up et Game Over gèlent cette régénération.
+- La régénération passive de Bastion s'applique à chaque tick tant que la run est en cours et que les PV sont > 0, sans dépasser `maxHp`. Pause, level-up, Victoire et Game Over gèlent cette régénération.
 - Collecte au contact (même rayon de ramassage que les gemmes).
 - Disparaît après **20 s** si elle n’est pas ramassée.
 

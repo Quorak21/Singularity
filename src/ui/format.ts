@@ -1,4 +1,4 @@
-import { LOW_HP_RATIO } from "../data";
+import { LOW_HP_RATIO, RUN_DURATION_MS } from "../data";
 
 const UI_NUMBER_EPSILON = 1e-6;
 
@@ -7,6 +7,21 @@ export function formatTime(ms: number): string {
   const minutes = Math.floor(total / 60);
   const seconds = total % 60;
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+export function clampRunTimeMs(ms: number): number {
+  if (!Number.isFinite(ms) || ms <= 0) {
+    return 0;
+  }
+  return Math.min(RUN_DURATION_MS, ms);
+}
+
+export function formatRunTimerHud(ms: number): string {
+  return `${formatTime(clampRunTimeMs(ms))} / ${formatTime(RUN_DURATION_MS)}`;
+}
+
+export function runTimerProgress(ms: number): number {
+  return clamp01(clampRunTimeMs(ms) / RUN_DURATION_MS);
 }
 
 export function clamp01(value: number): number {

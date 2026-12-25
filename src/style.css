@@ -206,8 +206,39 @@ body,
   font-size: 16px;
 }
 
+.hud-timer-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 112px;
+}
+
 .hud-timer {
   color: var(--text);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+}
+
+.bar.run-timer {
+  position: relative;
+  margin-top: 0;
+  height: 4px;
+  overflow: visible;
+}
+
+.bar.run-timer > span {
+  background: var(--cyan);
+}
+
+.hud-timer-mark {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  width: 1px;
+  height: 8px;
+  background: rgba(255, 193, 74, 0.72);
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 
 .hud-kills {
@@ -283,6 +314,15 @@ body,
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+}
+
+.panel-gameover.victory {
+  border-color: rgba(93, 255, 176, 0.5);
+  box-shadow: 0 0 40px rgba(93, 255, 176, 0.12);
+}
+
+.panel-gameover.victory h2 {
+  color: var(--xp);
 }
 
 .panel h1,

@@ -17,6 +17,10 @@ import {
   NANOREPAIR_LIFE_MS,
   NANOREPAIR_RADIUS,
   nanorepairHealAmount,
+  DEV_RUN_NEAR_END_MS,
+  DEV_RUN_TIME_SKIP_MS,
+  RUN_DURATION_MS,
+  RUN_TIME_CAP_BUFFER_MS,
   SPAWN_DIRECTOR,
   WEAPONS,
   getExoskeletonSlotCap,
@@ -213,8 +217,12 @@ export function createGame(options: CreateGameOptions = {}): GameState {
   return state;
 }
 
+export function isRunEnded(status: GameState["status"]): boolean {
+  return status === "gameover" || status === "victory";
+}
+
 export function isRunFrozen(status: GameState["status"]): boolean {
-  return status === "levelup" || status === "paused";
+  return status === "levelup" || status === "paused" || status === "victory";
 }
 
 export function togglePause(state: GameState): boolean {
@@ -227,6 +235,67 @@ export function togglePause(state: GameState): boolean {
     return true;
   }
   return false;
+}
+
+function resetCameraShake(state: GameState): void {
+  state.cameraShake.remainingMs = 0;
+  state.cameraShake.amplitude = 0;
+}
+
+function completeVictory(state: GameState): void {
+  state.timeMs = RUN_DURATION_MS;
+  state.status = "victory";
+  resetCameraShake(state);
+}
+
+function canAdjustRunTime(state: GameState): boolean {
+  return state.status === "playing" || state.status === "paused";
+}
+
+export function skipRunTime(state: GameState, deltaMs = DEV_RUN_TIME_SKIP_MS): boolean {
+  if (!canAdjustRunTime(state)) {
+    return false;
+  }
+
+  const capMs = RUN_DURATION_MS - RUN_TIME_CAP_BUFFER_MS;
+  if (state.timeMs >= capMs) {
+    if (state.player.hp <= 0) {
+      state.timeMs = Math.min(state.timeMs, RUN_DURATION_MS);
+      state.status = "gameover";
+      resetCameraShake(state);
+      return true;
+    }
+    completeVictory(state);
+    return true;
+  }
+
+  state.timeMs = Math.min(state.timeMs + Math.max(0, deltaMs), capMs);
+  return true;
+}
+
+export function jumpRunTimeToNearEnd(state: GameState): boolean {
+  if (!canAdjustRunTime(state)) {
+    return false;
+  }
+  state.timeMs = DEV_RUN_NEAR_END_MS;
+  return true;
+}
+
+function resolveRunClock(state: GameState): void {
+  if (state.timeMs < RUN_DURATION_MS) {
+    return;
+  }
+
+  state.timeMs = RUN_DURATION_MS;
+  if (state.player.hp <= 0 || state.status === "gameover") {
+    state.status = "gameover";
+    resetCameraShake(state);
+    return;
+  }
+
+  if (state.status === "playing" || state.status === "levelup") {
+    completeVictory(state);
+  }
 }
 
 function clampEntityToArena(entity: { x: number; y: number; radius: number }): void {
@@ -1354,4 +1423,6 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   if (state.status === "playing") {
     openLevelUpIfNeeded(state);
   }
+
+  resolveRunClock(state);
 }

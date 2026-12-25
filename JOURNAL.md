@@ -2,6 +2,17 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #16 — Timer de run 20 min
+
+- Chrono de run jusqu’à **20:00**, constantes `RUN_DURATION_MS` et `MINI_BOSS_TIME_MS` dans `src/data/`
+- HUD compact `MM:SS / 20:00`, barre de progression et marqueur discret à **10:00**
+- Fin de run à 20:00 si l’exo-squelette est encore en vie : statut **victory**, temps plafonné, simulation / FX / timers gelés
+- Défaite prioritaire si les PV tombent à 0 sur le même tick que 20:00
+- Overlay **Victoire · Run terminée (20:00)** : même recap de maîtrise que le Game Over, accent distinct, **Rejouer** et **Menu titre**
+- Save : runs, kills, meilleur temps, XP de maîtrise d’armes / Overclock et XP d’exo-squelette
+- Pause `Tab` inactive en victoire ; panneau dev `F2` masqué au Game Over et à la Victoire
+- `F2` : section **Temps** avec `+2 min` et `Aller à 19:50`
+
 ## PR #15 — Lisibilité combat + premier polish HUD & overlays
 
 - Hits ennemis : teinte douce ~80 ms, sans strobe blanc, plus nombres de dégâts flottants (~450 ms, dérive légère, plafond 48)

@@ -44,7 +44,18 @@ export {
   spawnNanorepairFx,
   updateCombatFx,
 } from "./fx";
-export { applyUpgrade, createGame, isRunFrozen, resolveDashDirection, spawnEnemy, stepGame, togglePause } from "./simulation";
+export {
+  applyUpgrade,
+  createGame,
+  isRunEnded,
+  isRunFrozen,
+  jumpRunTimeToNearEnd,
+  resolveDashDirection,
+  skipRunTime,
+  spawnEnemy,
+  stepGame,
+  togglePause,
+} from "./simulation";
 export { syncProjectileLifetime } from "./weaponRuntime";
 export {
   budgetPerSecond,

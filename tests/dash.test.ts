@@ -144,5 +144,11 @@ describe("dash", () => {
     stepGame(over, { x: 1, y: 0, dash: true }, FIXED_DT);
     expect(over.player.dashing).toBe(false);
     expect(over.player.x).toBe(0);
+
+    const victory = createGame({ seed: 5, autoSpawn: false });
+    victory.status = "victory";
+    stepGame(victory, { x: 1, y: 0, dash: true }, FIXED_DT);
+    expect(victory.player.dashing).toBe(false);
+    expect(victory.player.x).toBe(0);
   });
 });
