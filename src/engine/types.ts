@@ -140,6 +140,22 @@ export interface ScrapState {
   lifeMs?: number;
 }
 
+export interface ChestState {
+  id: number;
+  x: number;
+  y: number;
+  radius: number;
+}
+
+export interface RunToast {
+  id: number;
+  x: number;
+  y: number;
+  text: string;
+  lifeMs: number;
+  maxLifeMs: number;
+}
+
 export type FxKind = "hit" | "death" | "pickup" | "nanorepair" | "dash" | "levelup" | "exoMastery";
 
 export interface FxBurst {
@@ -233,6 +249,8 @@ export interface GameState {
   timeMs: number;
   kills: number;
   scraps: number;
+  chestsOpened: number;
+  runObjects: Record<string, number>;
   level: number;
   xp: number;
   xpToNext: number;
@@ -248,7 +266,9 @@ export interface GameState {
   gems: Array<GemState>;
   nanorepairs: Array<NanorepairState>;
   scrapDrops: Array<ScrapState>;
+  chests: Array<ChestState>;
   fx: Array<FxBurst>;
+  toasts: Array<RunToast>;
   popups: Array<CombatPopup>;
   shards: Array<DeathShard>;
   cameraShake: CameraShakeState;

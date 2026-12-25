@@ -2,6 +2,7 @@ export interface MoveInput {
   x: number;
   y: number;
   dash?: boolean;
+  interact?: boolean;
 }
 
 const UP_CODES = new Set(["KeyW", "KeyZ", "ArrowUp"]);
@@ -18,20 +19,74 @@ export interface KeyboardController {
   getMove: () => MoveInput;
   consumeChoice: () => number | null;
   consumeDash: () => boolean;
+  consumeInteract: () => boolean;
   consumePause: () => boolean;
   consumeEscape: () => boolean;
   resetPendingDash: () => void;
+  resetPendingInteract: () => void;
   dispose: () => void;
 }
 
-export function createKeyboardController(target: Window = window): KeyboardController {
+export interface KeyboardEventLike {
+  code: string;
+  key: string;
+  repeat: boolean;
+  preventDefault: () => void;
+}
+
+export interface KeyboardTarget {
+  addEventListener: (type: string, listener: (event: KeyboardEventLike) => void) => void;
+  removeEventListener: (type: string, listener: (event: KeyboardEventLike) => void) => void;
+}
+
+function isKeyboardEventLike(event: Event): event is Event & KeyboardEventLike {
+  return "code" in event && "key" in event && "repeat" in event;
+}
+
+function toKeyboardEventLike(event: Event): KeyboardEventLike {
+  if (isKeyboardEventLike(event)) {
+    return event;
+  }
+  return {
+    code: "",
+    key: "",
+    repeat: false,
+    preventDefault(): void {
+      event.preventDefault();
+    },
+  };
+}
+
+function browserKeyboardTarget(): KeyboardTarget {
+  const wrappers = new Map<(event: KeyboardEventLike) => void, (event: Event) => void>();
+  return {
+    addEventListener(type, listener): void {
+      const wrapped = (event: Event): void => {
+        listener(toKeyboardEventLike(event));
+      };
+      wrappers.set(listener, wrapped);
+      window.addEventListener(type, wrapped);
+    },
+    removeEventListener(type, listener): void {
+      const wrapped = wrappers.get(listener);
+      if (!wrapped) {
+        return;
+      }
+      window.removeEventListener(type, wrapped);
+      wrappers.delete(listener);
+    },
+  };
+}
+
+export function createKeyboardController(target: KeyboardTarget = browserKeyboardTarget()): KeyboardController {
   const pressed = new Set<string>();
   let pendingChoice: number | null = null;
   let pendingDash = false;
+  let pendingInteract = false;
   let pendingPause = false;
   let pendingEscape = false;
 
-  const onKeyDown = (event: KeyboardEvent): void => {
+  const onKeyDown = (event: KeyboardEventLike): void => {
     pressed.add(event.code);
     pressed.add(event.key.toLowerCase());
 
@@ -46,6 +101,10 @@ export function createKeyboardController(target: Window = window): KeyboardContr
     if (event.code === "ShiftLeft" && !event.repeat) {
       pendingDash = true;
       event.preventDefault();
+    }
+
+    if ((event.code === "KeyE" || event.key.toLowerCase() === "e") && !event.repeat) {
+      pendingInteract = true;
     }
 
     if (event.code === "Tab" || event.key === "Tab") {
@@ -69,15 +128,16 @@ export function createKeyboardController(target: Window = window): KeyboardContr
     }
   };
 
-  const onKeyUp = (event: KeyboardEvent): void => {
+  const onKeyUp = (event: KeyboardEventLike): void => {
     pressed.delete(event.code);
     pressed.delete(event.key.toLowerCase());
   };
 
-  const onBlur = (): void => {
+  const onBlur = (_event: KeyboardEventLike): void => {
     pressed.clear();
     pendingChoice = null;
     pendingDash = false;
+    pendingInteract = false;
     pendingPause = false;
     pendingEscape = false;
   };
@@ -116,6 +176,11 @@ export function createKeyboardController(target: Window = window): KeyboardContr
       pendingDash = false;
       return dash;
     },
+    consumeInteract(): boolean {
+      const interact = pendingInteract;
+      pendingInteract = false;
+      return interact;
+    },
     consumePause(): boolean {
       const pause = pendingPause;
       pendingPause = false;
@@ -128,6 +193,9 @@ export function createKeyboardController(target: Window = window): KeyboardContr
     },
     resetPendingDash(): void {
       pendingDash = false;
+    },
+    resetPendingInteract(): void {
+      pendingInteract = false;
     },
     dispose(): void {
       target.removeEventListener("keydown", onKeyDown);

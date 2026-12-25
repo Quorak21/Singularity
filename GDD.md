@@ -2,7 +2,7 @@
 
 Document de référence. Court, actionnable, à faire évoluer avec les slices jouables.
 
-Les décisions ci-dessous sont **validées**. Les jalons futurs (Scraps, coffres, Crédits, mini-boss, events, perks / Joker, tours, obstacles, skills 1-2-3, ateliers, casier, compagnon, défis, raretés, onglet Tâches) sont **documentés ici** et découpés dans `ROADMAP.md`. Ils ne sont pas encore implémentés.
+Les décisions ci-dessous sont **validées**. Les jalons futurs (Crédits, mini-boss, events, perks / Joker, tours, obstacles, skills 1-2-3, ateliers, casier, compagnon, défis, raretés, onglet Tâches) sont **documentés ici** et découpés dans `ROADMAP.md`. Ils ne sont pas encore implémentés.
 
 ## Vision
 
@@ -69,7 +69,7 @@ La run dure **20 minutes maximum**. Elle se termine à la mort de l'exo-squelett
 5. La run se termine à la mort de l'exo-squelette (Game Over) ou à **20:00** (Victoire / Run terminée). Rejouer relance avec l'exo-squelette sélectionné.
 6. Les stats de run alimentent la sauvegarde persistante.
 
-Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement, avec invulnérabilité pendant toute la durée du dash. Chaque ennemi a un cooldown de contact de `650 ms` ; plusieurs ennemis au contact infligent chacun leurs dégâts. Les projectiles, lasers et zones ne sont pas bloqués par un hit de contact récent. **Tab** : pause et stats live (niveau persistant des armes équipées). L'écran titre ouvre le **Hangar** (armes, exo-squelettes, bonus partagés) ; **Échap** ou **Retour** ramène au titre.
+Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement, avec invulnérabilité pendant toute la durée du dash. Chaque ennemi a un cooldown de contact de `650 ms` ; plusieurs ennemis au contact infligent chacun leurs dégâts. Les projectiles, lasers et zones ne sont pas bloqués par un hit de contact récent. **Tab** : pause et stats live (niveau persistant des armes équipées). **E** : ouvrir un coffre à Scraps à portée, uniquement si le coût actuel est payable. L'écran titre ouvre le **Hangar** (armes, exo-squelettes, bonus partagés) ; **Échap** ou **Retour** ramène au titre.
 
 ## Structure de build en run
 
@@ -194,7 +194,7 @@ Objectif : pousser le joueur vers le palier le plus haut qu’il peut tenir, san
 
 ### Scraps (temporaires en run)
 
-Droppés par les ennemis et les mini-boss. Servent à ouvrir des **coffres à Scraps** de Singularity, au coût croissant. Les coffres donnent des **objets**. Les Scraps ne persistent pas hors run.
+Droppés par les ennemis et les mini-boss. Servent à ouvrir des **coffres à Scraps** de Singularity, au coût croissant. L’ouverture est volontaire : le joueur appuie sur **E** à portée du coffre. Les coffres donnent des **objets**. Les Scraps ne persistent pas hors run. Le premier objet de coffre est le **Condensateur** : `+2` dégâts bruts sur toutes les armes, cumulable en run.
 
 Drops actuels : Chasseur `35 %` → `2` Scraps, Tireur `50 %` → `4`, Sniper / Relais / Brouilleur `75 %` → `8`. Aimant et ramassage au contact du corps, même durée de vie de **20 s** que les gemmes.
 

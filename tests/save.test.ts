@@ -97,6 +97,8 @@ describe("sauvegarde JSON versionnée", () => {
     expect("scraps" in save).toBe(false);
     expect("scraps" in save.stats).toBe(false);
     expect(JSON.stringify(save)).not.toContain("scraps");
+    expect("chestsOpened" in save).toBe(false);
+    expect("runObjects" in save).toBe(false);
   });
 
   it("persiste la maîtrise d'armes et recalcule les bonus partagés", () => {

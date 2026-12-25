@@ -2,6 +2,14 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #19 — Coffres à Scraps
+
+- 3 coffres à Scraps simultanés, replacement sûr dans l’arène après ouverture
+- Ouverture volontaire à **E** (QWERTY / AZERTY), jamais au simple contact ; coût `roundTo5(25 * 1.45^n)`
+- Premier objet data-driven : **Condensateur**, `+2` dégâts bruts sur les armes équipées et celles prises plus tard dans la run, cumulable
+- Prompt `[E]` / coût, toast `Condensateur (+2 dégâts)`, objets visibles en pause `Tab`
+- Panneau dev `F2` : `+200 Scraps` ; `E` ignoré hors run active, `pendingInteract` reset au blur / pause / level-up / fin de run
+
 ## PR #18 — Scraps au sol
 
 - Drop de **Scraps** à la mort des ennemis : Chasseur `35 %` → `2`, Tireur `50 %` → `4`, Sniper / Relais / Brouilleur `75 %` → `8`
