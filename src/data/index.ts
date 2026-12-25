@@ -71,7 +71,15 @@ export {
   NANOREPAIR_LIFE_MS,
   NANOREPAIR_RADIUS,
   nanorepairHealAmount,
+  SCRAP_COLOR,
+  SCRAP_CORE_COLOR,
+  SCRAP_DROPS,
+  SCRAP_HOLE_COLOR,
+  SCRAP_LIFE_MS,
+  SCRAP_RADIUS,
+  scrapDropForEnemy,
 } from "./loot";
+export type { ScrapDropDef } from "./loot";
 export {
   EMPTY_SHARED_BONUSES,
   ENEMY_MASTERY_XP,

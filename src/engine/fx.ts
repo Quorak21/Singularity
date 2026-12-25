@@ -20,6 +20,7 @@ import {
   MAX_FX_RINGS,
   NANOREPAIR_COLOR,
   NANOREPAIR_RING_LIFE_MS,
+  SCRAP_COLOR,
 } from "../data";
 import type {
   CameraShakeState,
@@ -177,6 +178,10 @@ export function spawnDeathShards(state: GameState, enemy: EnemyState): void {
 
 export function spawnGemAbsorb(state: GameState, x: number, y: number): void {
   spawnRing(state, x, y, "pickup", 3.5, GEM_ABSORB_LIFE_MS, 0x5d_ff_b0);
+}
+
+export function spawnScrapAbsorb(state: GameState, x: number, y: number): void {
+  spawnRing(state, x, y, "pickup", 3.5, GEM_ABSORB_LIFE_MS, SCRAP_COLOR);
 }
 
 export function spawnNanorepairFx(state: GameState, heal: number): void {

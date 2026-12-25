@@ -17,6 +17,9 @@ import {
   NANOREPAIR_LIFE_MS,
   NANOREPAIR_RADIUS,
   nanorepairHealAmount,
+  SCRAP_LIFE_MS,
+  SCRAP_RADIUS,
+  scrapDropForEnemy,
   DEV_RUN_NEAR_END_MS,
   DEV_RUN_TIME_SKIP_MS,
   RUN_DURATION_MS,
@@ -57,6 +60,7 @@ import {
   spawnGemAbsorb,
   spawnLevelUpRing,
   spawnNanorepairFx,
+  spawnScrapAbsorb,
   updateCombatFx,
 } from "./fx";
 import type { CreateGameOptions, EnemyState, GameState, WeaponRuntime } from "./types";
@@ -141,6 +145,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     status: "playing",
     timeMs: 0,
     kills: 0,
+    scraps: 0,
     level: 1,
     xp: 0,
     xpToNext: xpRequiredForLevel(1),
@@ -176,6 +181,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     projectiles: [],
     gems: [],
     nanorepairs: [],
+    scrapDrops: [],
     fx: [],
     popups: [],
     shards: [],
@@ -1035,6 +1041,24 @@ function maybeDropNanorepair(state: GameState, x: number, y: number): void {
   state.nanorepairDropCooldownMs = NANOREPAIR_DROP_COOLDOWN_MS;
 }
 
+function maybeDropScrap(state: GameState, enemy: EnemyState): void {
+  const drop = scrapDropForEnemy(enemy.defId);
+  if (!drop) {
+    return;
+  }
+  if (state.rng.next() >= drop.chance) {
+    return;
+  }
+  state.scrapDrops.push({
+    id: nextId(state),
+    x: enemy.x,
+    y: enemy.y,
+    value: drop.amount,
+    radius: SCRAP_RADIUS,
+    lifeMs: SCRAP_LIFE_MS,
+  });
+}
+
 function killEnemy(state: GameState, enemy: EnemyState): void {
   state.kills += 1;
   grantKillMasteryXp(state, enemy.defId);
@@ -1047,6 +1071,7 @@ function killEnemy(state: GameState, enemy: EnemyState): void {
     lifeMs: GEM_LIFE_MS,
   });
   maybeDropNanorepair(state, enemy.x, enemy.y);
+  maybeDropScrap(state, enemy);
   spawnDeathShards(state, enemy);
 }
 
@@ -1246,6 +1271,43 @@ function updateNanorepairs(state: GameState, dt: number): void {
   state.nanorepairs = remaining;
 }
 
+function updateScraps(state: GameState, dt: number): void {
+  const remaining: GameState["scrapDrops"] = [];
+  const magnetRadius = state.player.pickupRadius * GEM_MAGNET_FACTOR;
+
+  for (const scrap of state.scrapDrops) {
+    scrap.lifeMs = (scrap.lifeMs ?? SCRAP_LIFE_MS) - dt * 1000;
+    if (scrap.lifeMs <= 0) {
+      continue;
+    }
+    const d2 = distSq(state.player.x, state.player.y, scrap.x, scrap.y);
+    if (d2 <= magnetRadius * magnetRadius) {
+      const dir = normalize(state.player.x - scrap.x, state.player.y - scrap.y);
+      scrap.x += dir.x * GEM_MAGNET_SPEED * dt;
+      scrap.y += dir.y * GEM_MAGNET_SPEED * dt;
+    }
+
+    if (
+      circlesOverlap(
+        state.player.x,
+        state.player.y,
+        state.player.radius,
+        scrap.x,
+        scrap.y,
+        scrap.radius,
+      )
+    ) {
+      state.scraps += Math.max(0, Math.floor(scrap.value));
+      spawnScrapAbsorb(state, scrap.x, scrap.y);
+      continue;
+    }
+
+    remaining.push(scrap);
+  }
+
+  state.scrapDrops = remaining;
+}
+
 function applyPassiveRegen(state: GameState, dt: number): void {
   if (state.status !== "playing" || state.player.hp <= 0) {
     return;
@@ -1408,6 +1470,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   updateProjectiles(state, dt);
   updateGems(state, dt);
   updateNanorepairs(state, dt);
+  updateScraps(state, dt);
   applyContactDamage(state, dt);
   if (state.status === "playing") {
     applyJammerZoneDamage(state, dt);

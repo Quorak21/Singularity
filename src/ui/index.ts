@@ -5,6 +5,7 @@ export {
   formatHpHud,
   formatRunTimerHud,
   formatRunXpHud,
+  formatScrapsHud,
   formatTime,
   formatUiNumber,
   isLowHp,

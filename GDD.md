@@ -64,7 +64,7 @@ La run dure **20 minutes maximum**. Elle se termine à la mort de l'exo-squelett
 
 1. Entrer dans une arène. **Prototype** démarre avec **Impulsion**, **Volt** avec **Arc Tesla**, **Bastion** avec **Drones Orbitaux** (**1 exo-squelette = 1 arme de départ**). L'exo-squelette se déplace ; les armes agissent toutes seules.
 2. Le flux de fond fait apparaître des **Chasseurs**, puis des **Tireurs**, puis des **Snipers**, puis des **Relais**, puis des **Brouilleurs** ; une formation ponctuelle peut lancer un **Essaim**, un **Encerclement** ou une **Escouade**.
-3. Les ennemis tués droppent des **gemmes d’XP** et, rarement, une **Nanoréparation** au sol. Un loot non ramassé disparaît après **20 s**.
+3. Les ennemis tués droppent des **gemmes d’XP**, parfois des **Scraps**, et, rarement, une **Nanoréparation** au sol. Un loot non ramassé disparaît après **20 s**.
 4. Au level-up, le jeu se met en pause et propose 3 choix liés aux armes équipées (ou une nouvelle arme si un slot est libre).
 5. La run se termine à la mort de l'exo-squelette (Game Over) ou à **20:00** (Victoire / Run terminée). Rejouer relance avec l'exo-squelette sélectionné.
 6. Les stats de run alimentent la sauvegarde persistante.
@@ -195,6 +195,8 @@ Objectif : pousser le joueur vers le palier le plus haut qu’il peut tenir, san
 ### Scraps (temporaires en run)
 
 Droppés par les ennemis et les mini-boss. Servent à ouvrir des **coffres à Scraps** de Singularity, au coût croissant. Les coffres donnent des **objets**. Les Scraps ne persistent pas hors run.
+
+Drops actuels : Chasseur `35 %` → `2` Scraps, Tireur `50 %` → `4`, Sniper / Relais / Brouilleur `75 %` → `8`. Aimant et ramassage au contact du corps, même durée de vie de **20 s** que les gemmes.
 
 ### Crédits (persistants hors-run)
 

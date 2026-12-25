@@ -54,6 +54,10 @@ export function formatHpHud(hp: number, maxHp: number): string {
   return `${Math.ceil(Math.max(0, hp))} / ${Math.ceil(Math.max(0, maxHp))}`;
 }
 
+export function formatScrapsHud(scraps: number): string {
+  return `Scraps ${Math.max(0, Math.floor(scraps))}`;
+}
+
 export function isLowHp(hp: number, maxHp: number): boolean {
   if (maxHp <= 0) {
     return hp <= 0;

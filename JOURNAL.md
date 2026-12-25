@@ -2,6 +2,13 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #18 — Scraps au sol
+
+- Drop de **Scraps** à la mort des ennemis : Chasseur `35 %` → `2`, Tireur `50 %` → `4`, Sniper / Relais / Brouilleur `75 %` → `8`
+- Durée de vie au sol **20 s**, aimant selon le rayon de ramassage effectif (bonus Drones Orbitaux inclus), ramassage au chevauchement des corps
+- Compteur de Scraps en HUD, pause `Tab`, Game Over et Victoire ; reset à `0` en début de run, jamais persisté
+- Rendu hexagonal cuivre / ambre, distinct des gemmes d’XP et de la Nanoréparation, absorption discrète sans flash
+
 ## PR #17 — Enrichissement des formations (20 min)
 
 - Flux de fond : budgets de **masse** et de **spécialistes** séparés, montée continue de `0:00` à `20:00`

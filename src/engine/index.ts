@@ -42,6 +42,7 @@ export {
   spawnGemAbsorb,
   spawnLevelUpRing,
   spawnNanorepairFx,
+  spawnScrapAbsorb,
   updateCombatFx,
 } from "./fx";
 export {
