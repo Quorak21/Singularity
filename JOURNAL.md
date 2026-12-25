@@ -11,6 +11,7 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 - Kill : gemme d’XP `×5`, XP de maîtrise armes / exo `×4`, **16 Scraps** garantis décalés de la gemme
 - Greybox : anneau or / magenta, contour net, barre de PV compacte au-dessus de l’Élite
 - Panneau dev `F2` : **Élite Chasseur** et **Élite Tireur**
+- Correctifs lisibilité : polygones Scraps / Relais / Brouilleur indépendants au rendu ; télégraphe Sniper calé sur `beamLength`
 
 ## PR #20 — Review et stabilisation
 
