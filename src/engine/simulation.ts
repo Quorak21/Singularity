@@ -17,6 +17,7 @@ import {
   MAX_NANOREPAIR_DROPS,
   MAX_SCRAP_DROPS,
   MINI_BOSS_KNOCKBACK_FACTOR,
+  MINI_BOSS_PROJECTILE_ARENA_PAD,
   MINI_BOSS_SCRAP_PACKETS,
   MINI_BOSS_SCRAPS_PER_PACKET,
   MINI_BOSS_TOAST,
@@ -1209,7 +1210,7 @@ function resolveDeadEnemies(state: GameState): void {
 }
 
 function projectileOutOfArena(projectile: GameState["projectiles"][number]): boolean {
-  const pad = 80;
+  const pad = MINI_BOSS_PROJECTILE_ARENA_PAD;
   return (
     projectile.x < -ARENA.halfWidth - pad ||
     projectile.x > ARENA.halfWidth + pad ||

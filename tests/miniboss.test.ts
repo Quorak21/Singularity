@@ -13,6 +13,8 @@ import {
   MINI_BOSS_MASTERY_XP,
   MINI_BOSS_MAX_HP,
   MINI_BOSS_NAME,
+  MINI_BOSS_PROJECTILE_LIFETIME,
+  MINI_BOSS_PROJECTILE_SPEED,
   MINI_BOSS_RADIUS,
   MINI_BOSS_SCRAP_PACKETS,
   MINI_BOSS_SCRAPS_PER_PACKET,
@@ -24,6 +26,7 @@ import {
   SCRAP_RADIUS,
   SPAWN_DIRECTOR,
   masteryXpForEnemy,
+  miniBossArenaTravelPx,
 } from "../src/data";
 import { FIXED_DT } from "../src/engine/loop";
 import {
@@ -283,6 +286,63 @@ describe("Mini-boss Broyeur", () => {
     }
     expect(best).toBeLessThan(0.05);
     expect(game.miniBoss?.phase).toBe("chase");
+  });
+
+  it("laisse un projectile du Broyeur atteindre les limites de l'arène au lieu de disparaître en chemin", () => {
+    expect(MINI_BOSS_PROJECTILE_LIFETIME * MINI_BOSS_PROJECTILE_SPEED).toBeGreaterThanOrEqual(
+      miniBossArenaTravelPx(),
+    );
+
+    const game = createGame({ seed: 2211, autoSpawn: false });
+    isolate(game);
+    game.autoSpawn = false;
+    game.invincible = true;
+    game.player.x = 0;
+    game.player.y = -420;
+    const boss = placeBoss(game, 0, 0);
+    boss.moveSpeed = 0;
+    if (game.miniBoss) {
+      game.miniBoss.phase = "recover";
+      game.miniBoss.phaseMs = 0;
+      game.miniBoss.volleysFired = 0;
+    }
+
+    stepGame(game, idle(), FIXED_DT);
+    const shot = game.projectiles.find((entry) => entry.owner === "enemy" && entry.vx > 0 && Math.abs(entry.vy) < 1);
+    expect(shot).toBeDefined();
+    if (!shot) {
+      return;
+    }
+    const shotId = shot.id;
+    const startX = shot.x;
+
+    const survivedOldLifetime = stepUntil(
+      game,
+      () => game.timeMs >= 3200,
+      240,
+    );
+    expect(survivedOldLifetime).toBe(true);
+    const midFlight = game.projectiles.find((entry) => entry.id === shotId);
+    expect(midFlight).toBeDefined();
+    expect((midFlight?.x ?? 0) - startX).toBeGreaterThan(280);
+    expect(Math.abs(midFlight?.x ?? 0)).toBeLessThan(ARENA.halfWidth);
+
+    let lastX = midFlight?.x ?? startX;
+    const reachedEdge = stepUntil(
+      game,
+      () => {
+        const live = game.projectiles.find((entry) => entry.id === shotId);
+        if (live) {
+          lastX = live.x;
+          return false;
+        }
+        return lastX >= ARENA.halfWidth;
+      },
+      1800,
+    );
+    expect(reachedEdge).toBe(true);
+    expect(lastX).toBeGreaterThanOrEqual(ARENA.halfWidth);
+    expect(game.projectiles.some((entry) => entry.id === shotId)).toBe(false);
   });
 
   it("récompense la mort avec XP de run, maîtrise, Scraps décalés et toast", () => {

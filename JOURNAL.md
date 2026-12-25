@@ -6,7 +6,7 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 
 - Mini-boss de palier 1 **Broyeur** : gros châssis lourd, rayon `40`, `1680` PV, jamais Élite, hors budget de spawn
 - Apparition unique à **10:00** ; s’il n’est pas tué, il reste jusqu’à **20:00**
-- Cycle lisible : poursuite lente, charge en couloir fixe `420 px` (visée puis verrouillage `600 ms`), puis salve en étoile de `9` projectiles en 2 vagues décalées
+- Cycle lisible : poursuite lente, charge en couloir fixe `420 px` (visée puis verrouillage `600 ms`), puis salve en étoile de `9` projectiles en 2 vagues décalées, qui traversent l’arène jusqu’à l’impact ou la sortie de map
 - Barre de vie dédiée sous le timer, indicateur hors champ, loot généreux (XP de run, maîtrise, Scraps) et toast `Broyeur vaincu`
 - Panneau dev `F2` : **Spawn Mini-boss** et **Aller à 09:50**
 

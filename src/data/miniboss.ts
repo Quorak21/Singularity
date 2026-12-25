@@ -1,3 +1,4 @@
+import { ARENA } from "./arena";
 import type { EnemyDef } from "./types";
 
 export const MINI_BOSS_ENEMY_ID = "broyeur";
@@ -24,9 +25,21 @@ export const MINI_BOSS_VOLLEY_GAP_MS = 280;
 export const MINI_BOSS_VOLLEY_COUNT = 9;
 export const MINI_BOSS_PROJECTILE_SPEED = 96;
 export const MINI_BOSS_PROJECTILE_RADIUS = 8;
-export const MINI_BOSS_PROJECTILE_LIFETIME = 2.8;
 export const MINI_BOSS_PROJECTILE_DAMAGE = 14;
 export const MINI_BOSS_PROJECTILE_COLOR = 0xff_6a_3a;
+/** Marge hors murs, alignée sur `projectileOutOfArena`. */
+export const MINI_BOSS_PROJECTILE_ARENA_PAD = 80;
+
+/** Diagonale complète de l'arène, pads de sortie inclus. */
+export function miniBossArenaTravelPx(): number {
+  const spanX = ARENA.halfWidth * 2 + MINI_BOSS_PROJECTILE_ARENA_PAD * 2;
+  const spanY = ARENA.halfHeight * 2 + MINI_BOSS_PROJECTILE_ARENA_PAD * 2;
+  return Math.hypot(spanX, spanY);
+}
+
+/** Durée de vie assez longue pour traverser l'arène ; la sortie de map nettoie ensuite. */
+export const MINI_BOSS_PROJECTILE_LIFETIME =
+  miniBossArenaTravelPx() / MINI_BOSS_PROJECTILE_SPEED + 2;
 
 export const MINI_BOSS_SCRAP_PACKETS = 4;
 export const MINI_BOSS_SCRAPS_PER_PACKET = 8;
