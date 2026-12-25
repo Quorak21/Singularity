@@ -9,6 +9,9 @@ import {
   DEATH_SHARD_MIN,
   DEATH_SHARD_SPEED,
   ENEMIES,
+  EXO_MASTERY_POPUP_LIFE_MS,
+  EXO_MASTERY_RING_COLOR,
+  EXO_MASTERY_RING_LIFE_MS,
   GEM_ABSORB_LIFE_MS,
   HIT_TINT_MS,
   LEVELUP_RING_LIFE_MS,
@@ -101,6 +104,7 @@ function spawnPopup(
   y: number,
   value: number,
   kind: CombatPopup["kind"],
+  lifeMs = DAMAGE_POPUP_LIFE_MS,
 ): void {
   const popup = recycleOrCreate(state.popups, MAX_COMBAT_POPUPS, () => ({
     id: 0,
@@ -115,8 +119,8 @@ function spawnPopup(
   popup.x = x;
   popup.y = y - 10;
   popup.value = value;
-  popup.lifeMs = DAMAGE_POPUP_LIFE_MS;
-  popup.maxLifeMs = DAMAGE_POPUP_LIFE_MS;
+  popup.lifeMs = lifeMs;
+  popup.maxLifeMs = lifeMs;
   popup.kind = kind;
 }
 
@@ -210,6 +214,29 @@ export function spawnLevelUpRing(state: GameState): void {
   );
 }
 
+export function spawnExoMasteryLevelFx(state: GameState, level: number): void {
+  if (state.status !== "playing") {
+    return;
+  }
+  spawnRing(
+    state,
+    state.player.x,
+    state.player.y,
+    "exoMastery",
+    state.player.radius + 7,
+    EXO_MASTERY_RING_LIFE_MS,
+    EXO_MASTERY_RING_COLOR,
+  );
+  spawnPopup(
+    state,
+    state.player.x,
+    state.player.y - state.player.radius,
+    Math.max(1, Math.floor(level)),
+    "exo",
+    EXO_MASTERY_POPUP_LIFE_MS,
+  );
+}
+
 export function cameraShakeOffset(state: GameState): { x: number; y: number } {
   const shake = state.cameraShake;
   if (shake.remainingMs <= 0 || shake.amplitude <= 0) {
@@ -250,8 +277,19 @@ function compactAlive<T extends { lifeMs: number }>(
 }
 
 export function updateCombatFx(state: GameState, dt: number): void {
-  compactAlive(state.fx, dt);
+  compactAlive(state.fx, dt, (burst) => {
+    if (burst.kind === "exoMastery") {
+      burst.x = state.player.x;
+      burst.y = state.player.y;
+    }
+  });
   compactAlive(state.popups, dt, (popup, step) => {
+    if (popup.kind === "exo") {
+      const age = 1 - popup.lifeMs / Math.max(1, popup.maxLifeMs);
+      popup.x = state.player.x;
+      popup.y = state.player.y - state.player.radius - 16 - age * 18;
+      return;
+    }
     popup.y -= DAMAGE_POPUP_DRIFT_PX_PER_SEC * step;
   });
   compactAlive(state.shards, dt, (shard, step) => {

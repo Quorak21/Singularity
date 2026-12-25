@@ -133,12 +133,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const xpFill = el("span");
   xpBar.append(xpFill);
   xpBlock.append(xpHead, xpBar);
-
-  const weaponsBlock = el("div", "hud-block hud-weapons");
-  const weaponsLabel = el("div", "hud-label", "Armes");
-  const weaponsValue = el("div", "hud-weapons-value", "1/2 · Impulsion");
-  weaponsBlock.append(weaponsLabel, weaponsValue);
-  hudLeft.append(hpBlock, xpBlock, weaponsBlock);
+  hudLeft.append(hpBlock, xpBlock);
 
   const metaHud = el("div", "hud-meta");
   const timer = el("div", "hud-timer", "00:00");
@@ -459,10 +454,6 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       const xpText = formatRunXpHud(state.level, state.xp, state.xpToNext);
       const timerText = formatTime(state.timeMs);
       const killsText = `Kills ${state.kills}`;
-      const weaponNames = state.weapons
-        .map((weapon) => formatWeaponDisplayName(weapon.name, state.weaponMastery[weapon.id]))
-        .join(" · ");
-      const weaponsText = `${state.weapons.length}/${state.maxEquippedWeapons} · ${weaponNames}`;
       const dashMax = Math.max(1, state.player.dashCooldownMaxMs);
       const dashReady = !state.player.dashing && state.player.dashCooldownMs <= 0;
       const dashCharge = dashReady ? 1 : 1 - clamp01(state.player.dashCooldownMs / dashMax);
@@ -472,7 +463,6 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         xpText,
         timerText,
         killsText,
-        weaponsText,
         dashCharge.toFixed(3),
         dashReady ? "1" : "0",
         state.player.dashing ? "1" : "0",
@@ -491,7 +481,6 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       xpFill.style.width = `${clamp01(state.xp / state.xpToNext) * 100}%`;
       timer.textContent = timerText;
       kills.textContent = killsText;
-      weaponsValue.textContent = weaponsText;
       dashFill.style.width = `${dashCharge * 100}%`;
       dashBar.classList.toggle("ready", dashReady);
       dashBar.classList.toggle("active", state.player.dashing);

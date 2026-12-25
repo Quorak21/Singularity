@@ -193,16 +193,6 @@ body,
   background: var(--text);
 }
 
-.hud-weapons {
-  min-width: 148px;
-}
-
-.hud-weapons-value {
-  margin-top: 3px;
-  font-size: 13px;
-  color: var(--text);
-}
-
 .hud-meta {
   position: absolute;
   top: 12px;

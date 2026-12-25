@@ -131,7 +131,7 @@ export interface NanorepairState {
   lifeMs?: number;
 }
 
-export type FxKind = "hit" | "death" | "pickup" | "nanorepair" | "dash" | "levelup";
+export type FxKind = "hit" | "death" | "pickup" | "nanorepair" | "dash" | "levelup" | "exoMastery";
 
 export interface FxBurst {
   id: number;
@@ -146,7 +146,7 @@ export interface FxBurst {
   dirY: number;
 }
 
-export type CombatPopupKind = "damage" | "heal";
+export type CombatPopupKind = "damage" | "heal" | "exo";
 
 export interface CombatPopup {
   id: number;

@@ -37,6 +37,7 @@ export {
   notePlayerHit,
   spawnDashRipple,
   spawnDeathShards,
+  spawnExoMasteryLevelFx,
   spawnGemAbsorb,
   spawnLevelUpRing,
   spawnNanorepairFx,

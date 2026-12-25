@@ -13,9 +13,14 @@ import {
   noteEnemyHit,
   notePlayerHit,
   spawnDeathShards,
+  spawnExoMasteryLevelFx,
   updateCombatFx,
 } from "../src/engine/fx";
 import { FIXED_DT } from "../src/engine/loop";
+import {
+  chassisAtMasteryCap,
+  refreshLiveMasteryBonuses,
+} from "../src/engine/mastery";
 import { createGame, spawnEnemy, stepGame, togglePause } from "../src/engine/simulation";
 
 function idle() {
@@ -120,5 +125,68 @@ describe("FX de combat", () => {
     expect(game.status).toBe("gameover");
     expect(game.cameraShake.remainingMs).toBe(0);
     expect(game.cameraShake.amplitude).toBe(0);
+  });
+
+  it("signale uniquement la montée de niveau persistant de l'exo-squelette", () => {
+    const exoGame = createGame({
+      seed: 57,
+      autoSpawn: false,
+      chassisMastery: {
+        prototype: { xp: 72, level: 1 },
+        volt: { xp: 0, level: 1 },
+        bastion: { xp: 0, level: 1 },
+      },
+    });
+    const exoEnemy = spawnEnemy(exoGame, "scrapDrone", 220, 0);
+    exoEnemy.hp = 0;
+    stepGame(exoGame, idle(), FIXED_DT);
+    expect(exoGame.chassisMastery.prototype?.level).toBe(2);
+    expect(exoGame.fx.some((burst) => burst.kind === "exoMastery")).toBe(true);
+    expect(exoGame.popups.some((popup) => popup.kind === "exo" && popup.value === 2)).toBe(true);
+
+    const weaponGame = createGame({
+      seed: 58,
+      autoSpawn: false,
+      weaponMastery: {
+        pulse: { xp: 72, level: 1, overclockXp: 0 },
+        teslaArc: { xp: 0, level: 1, overclockXp: 0 },
+        orbitalDrones: { xp: 0, level: 1, overclockXp: 0 },
+      },
+    });
+    const weaponEnemy = spawnEnemy(weaponGame, "scrapDrone", 220, 0);
+    weaponEnemy.hp = 0;
+    stepGame(weaponGame, idle(), FIXED_DT);
+    expect(weaponGame.weaponMastery.pulse?.level).toBe(2);
+    expect(weaponGame.chassisMastery.prototype?.level).toBe(1);
+    expect(weaponGame.fx.some((burst) => burst.kind === "exoMastery")).toBe(false);
+    expect(weaponGame.popups.some((popup) => popup.kind === "exo")).toBe(false);
+
+    const cheatGame = createGame({ seed: 59, autoSpawn: false });
+    refreshLiveMasteryBonuses(
+      cheatGame,
+      cheatGame.weaponMastery,
+      chassisAtMasteryCap(cheatGame.chassisMastery),
+    );
+    expect(cheatGame.chassisMastery.prototype?.level).toBe(100);
+    expect(cheatGame.fx.some((burst) => burst.kind === "exoMastery")).toBe(false);
+    expect(cheatGame.popups.some((popup) => popup.kind === "exo")).toBe(false);
+  });
+
+  it("gèle le cue d'exo-squelette pendant la pause et ignore un spawn hors run active", () => {
+    const game = createGame({ seed: 60, autoSpawn: false });
+    spawnExoMasteryLevelFx(game, 4);
+    expect(game.fx.some((burst) => burst.kind === "exoMastery")).toBe(true);
+    expect(togglePause(game)).toBe(true);
+    const ringLife = game.fx.find((burst) => burst.kind === "exoMastery")?.lifeMs;
+    const popupLife = game.popups.find((popup) => popup.kind === "exo")?.lifeMs;
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.fx.find((burst) => burst.kind === "exoMastery")?.lifeMs).toBe(ringLife);
+    expect(game.popups.find((popup) => popup.kind === "exo")?.lifeMs).toBe(popupLife);
+
+    const pausedSpawn = createGame({ seed: 61, autoSpawn: false });
+    pausedSpawn.status = "paused";
+    spawnExoMasteryLevelFx(pausedSpawn, 5);
+    expect(pausedSpawn.fx).toHaveLength(0);
+    expect(pausedSpawn.popups).toHaveLength(0);
   });
 });

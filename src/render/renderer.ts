@@ -308,6 +308,13 @@ function drawFxRing(gfx: Graphics, burst: FxBurst): void {
     gfx.stroke({ width: 1.2, color: 0xe8_fb_ff, alpha: 0.28 * fade });
     return;
   }
+  if (burst.kind === "exoMastery") {
+    gfx.circle(burst.x, burst.y, burst.radius + t * 22);
+    gfx.stroke({ width: 2, color: burst.color, alpha: 0.58 * fade });
+    gfx.circle(burst.x, burst.y, burst.radius + t * 14);
+    gfx.stroke({ width: 1.15, color: 0xff_e7_b0, alpha: 0.26 * fade });
+    return;
+  }
   if (burst.kind === "dash") {
     const radius = burst.radius + t * 20;
     gfx.circle(burst.x, burst.y, radius);
@@ -344,7 +351,23 @@ function drawDeathShard(gfx: Graphics, shard: DeathShard): void {
 
 function popupLabel(popup: CombatPopup): string {
   const amount = formatFxNumber(popup.value);
-  return popup.kind === "heal" ? `+${amount} PV` : amount;
+  if (popup.kind === "heal") {
+    return `+${amount} PV`;
+  }
+  if (popup.kind === "exo") {
+    return `EXO NV ${amount}`;
+  }
+  return amount;
+}
+
+function popupFill(popup: CombatPopup): number {
+  if (popup.kind === "heal") {
+    return 0x7d_ff_9a;
+  }
+  if (popup.kind === "exo") {
+    return 0xff_c1_4a;
+  }
+  return 0xff_e8_c8;
 }
 
 function drawPlayerPulseShot(
@@ -965,7 +988,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       label.x = popup.x;
       label.y = popup.y;
       label.alpha = 0.25 + 0.75 * fade;
-      label.style.fill = popup.kind === "heal" ? 0x7d_ff_9a : 0xff_e8_c8;
+      label.style.fill = popupFill(popup);
     }
   };
 
