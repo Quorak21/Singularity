@@ -147,7 +147,6 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   xpBlock.append(xpHead, xpBar);
   hudLeft.append(hpBlock, xpBlock);
 
-  const metaHud = el("div", "hud-meta");
   const timerBlock = el("div", "hud-timer-block");
   const timer = el("div", "hud-timer", "00:00 / 20:00");
   const timerBar = el("div", "bar run-timer");
@@ -155,11 +154,12 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const timerMark = el("i", "hud-timer-mark");
   timerBar.append(timerFill, timerMark);
   timerBlock.append(timer, timerBar);
+  const metaHud = el("div", "hud-meta");
   const kills = el("div", "hud-kills", "Kills 0");
-  metaHud.append(timerBlock, kills);
+  metaHud.append(kills);
   const invincibleBadge = el("div", "dev-badge hidden", "DEV · INVINCIBLE");
   const hudPauseHint = el("div", "hud-hint", "Tab · Pause");
-  hud.append(hudLeft, metaHud, invincibleBadge, hudPauseHint);
+  hud.append(hudLeft, timerBlock, metaHud, invincibleBadge, hudPauseHint);
 
   const devPanel = el("div", "dev-panel hidden");
   if (import.meta.env.DEV) {

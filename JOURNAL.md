@@ -5,7 +5,7 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 ## PR #16 — Timer de run 20 min
 
 - Chrono de run jusqu’à **20:00**, constantes `RUN_DURATION_MS` et `MINI_BOSS_TIME_MS` dans `src/data/`
-- HUD compact `MM:SS / 20:00`, barre de progression et marqueur discret à **10:00**
+- HUD `MM:SS / 20:00` centré en haut, police large tabulaire, barre de progression et marqueur à **10:00**
 - Fin de run à 20:00 si l’exo-squelette est encore en vie : statut **victory**, temps plafonné, simulation / FX / timers gelés
 - Défaite prioritaire si les PV tombent à 0 sur le même tick que 20:00
 - Overlay **Victoire · Run terminée (20:00)** : même recap de maîtrise que le Game Over, accent distinct, **Rejouer** et **Menu titre**

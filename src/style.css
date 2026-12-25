@@ -81,7 +81,7 @@ body,
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  max-width: min(720px, calc(100% - 220px));
+  max-width: min(420px, calc(50% - 128px));
 }
 
 .hud-block {
@@ -207,23 +207,37 @@ body,
 }
 
 .hud-timer-block {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  min-width: 112px;
+  align-items: center;
+  gap: 7px;
+  min-width: 196px;
+  padding: 8px 16px 10px;
+  background: var(--panel);
+  border: 1px solid rgba(62, 224, 255, 0.5);
 }
 
 .hud-timer {
-  color: var(--text);
-  font-size: 14px;
-  letter-spacing: 0.06em;
+  color: #f7feff;
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-shadow: 0 0 12px rgba(62, 224, 255, 0.32);
 }
 
 .bar.run-timer {
   position: relative;
+  width: 100%;
   margin-top: 0;
-  height: 4px;
+  height: 6px;
   overflow: visible;
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .bar.run-timer > span {
@@ -233,10 +247,10 @@ body,
 .hud-timer-mark {
   position: absolute;
   left: 50%;
-  top: -2px;
-  width: 1px;
-  height: 8px;
-  background: rgba(255, 193, 74, 0.72);
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  background: var(--amber);
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -765,7 +779,18 @@ button.reset-save.armed {
 }
 
 @media (max-width: 720px) {
+  .hud-timer-block {
+    top: 8px;
+    min-width: 176px;
+    padding: 7px 12px 9px;
+  }
+
+  .hud-timer {
+    font-size: 24px;
+  }
+
   .hud-left {
+    top: 82px;
     max-width: calc(100% - 24px);
     right: 12px;
   }
