@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { chassisEffectiveRunStats, computeSharedBonuses } from "../src/data";
 import { createGame } from "../src/engine/simulation";
 import { applyRunXp } from "../src/engine/xp";
-import { formatRunXpHud, formatUiNumber } from "../src/ui/format";
+import { formatHpHud, formatRunXpHud, formatUiNumber, isLowHp } from "../src/ui/format";
 import {
   formatHpRegen,
   formatNanorepairHeal,
@@ -28,6 +28,15 @@ describe("formatage UI des nombres", () => {
     expect(result.xp).toBe(gained);
     expect(formatRunXpHud(result.level, result.xp, result.xpToNext)).toBe("Niv. 1  3 / 10");
     expect(formatRunXpHud(1, 3.4499999999999997, 10)).toBe("Niv. 1  3 / 10");
+  });
+
+  it("formate les PV du HUD et détecte le seuil bas sous 25 %", () => {
+    expect(formatHpHud(100, 100)).toBe("100 / 100");
+    expect(formatHpHud(24.2, 101.5)).toBe("25 / 102");
+    expect(formatHpHud(3.4499999999999997, 10)).toBe("4 / 10");
+    expect(isLowHp(24.9, 100)).toBe(true);
+    expect(isLowHp(25, 100)).toBe(false);
+    expect(isLowHp(30, 100)).toBe(false);
   });
 
   it("n'affiche jamais un flottant IEEE brut", () => {

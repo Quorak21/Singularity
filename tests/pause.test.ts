@@ -51,7 +51,32 @@ describe("pause Tab", () => {
       maxLifeMs: 200,
       kind: "hit",
       radius: 10,
+      color: 0xff_4d_6d,
+      dirX: 0,
+      dirY: 0,
     });
+    game.popups.push({
+      id: 11,
+      x: 0,
+      y: 0,
+      value: 12,
+      lifeMs: 300,
+      maxLifeMs: 450,
+      kind: "damage",
+    });
+    game.shards.push({
+      id: 12,
+      x: 4,
+      y: 0,
+      vx: 20,
+      vy: 0,
+      lifeMs: 160,
+      maxLifeMs: 180,
+      color: 0xff_4d_6d,
+      size: 3,
+    });
+    game.cameraShake.remainingMs = 80;
+    game.cameraShake.amplitude = 3.5;
     game.chains.push({
       id: 8,
       points: [
@@ -100,6 +125,10 @@ describe("pause Tab", () => {
       projectileX: game.projectiles[0]?.x,
       projectileLife: game.projectiles[0]?.lifeMs,
       fxLife: game.fx[0]?.lifeMs,
+      popupLife: game.popups[0]?.lifeMs,
+      shardLife: game.shards[0]?.lifeMs,
+      shardX: game.shards[0]?.x,
+      shakeMs: game.cameraShake.remainingMs,
       chainLife: game.chains[0]?.lifeMs,
       laserLife: game.lasers[0]?.lifeMs,
       zoneLife: game.jammerZones[0]?.remainingMs,
@@ -119,6 +148,10 @@ describe("pause Tab", () => {
     expect(game.projectiles[0]?.x).toBe(snapshot.projectileX);
     expect(game.projectiles[0]?.lifeMs).toBe(snapshot.projectileLife);
     expect(game.fx[0]?.lifeMs).toBe(snapshot.fxLife);
+    expect(game.popups[0]?.lifeMs).toBe(snapshot.popupLife);
+    expect(game.shards[0]?.lifeMs).toBe(snapshot.shardLife);
+    expect(game.shards[0]?.x).toBe(snapshot.shardX);
+    expect(game.cameraShake.remainingMs).toBe(snapshot.shakeMs);
     expect(game.chains[0]?.lifeMs).toBe(snapshot.chainLife);
     expect(game.lasers[0]?.lifeMs).toBe(snapshot.laserLife);
     expect(game.jammerZones[0]?.remainingMs).toBe(snapshot.zoneLife);

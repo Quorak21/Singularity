@@ -1,3 +1,5 @@
+import { LOW_HP_RATIO } from "../data";
+
 const UI_NUMBER_EPSILON = 1e-6;
 
 export function formatTime(ms: number): string {
@@ -31,4 +33,15 @@ export function formatUiNumber(value: number, decimals = 1): string {
 
 export function formatRunXpHud(level: number, xp: number, xpToNext: number): string {
   return `Niv. ${Math.max(1, Math.floor(level))}  ${Math.max(0, Math.floor(xp))} / ${Math.max(0, Math.floor(xpToNext))}`;
+}
+
+export function formatHpHud(hp: number, maxHp: number): string {
+  return `${Math.ceil(Math.max(0, hp))} / ${Math.ceil(Math.max(0, maxHp))}`;
+}
+
+export function isLowHp(hp: number, maxHp: number): boolean {
+  if (maxHp <= 0) {
+    return hp <= 0;
+  }
+  return hp / maxHp < LOW_HP_RATIO;
 }

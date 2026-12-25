@@ -30,6 +30,18 @@ export {
   snapshotMasteryBaseline,
   weaponsAtMasteryCap,
 } from "./mastery";
+export {
+  cameraShakeOffset,
+  formatFxNumber,
+  noteEnemyHit,
+  notePlayerHit,
+  spawnDashRipple,
+  spawnDeathShards,
+  spawnGemAbsorb,
+  spawnLevelUpRing,
+  spawnNanorepairFx,
+  updateCombatFx,
+} from "./fx";
 export { applyUpgrade, createGame, isRunFrozen, resolveDashDirection, spawnEnemy, stepGame, togglePause } from "./simulation";
 export { syncProjectileLifetime } from "./weaponRuntime";
 export {
@@ -41,9 +53,15 @@ export {
   tickSpawnDirector,
 } from "./spawn";
 export type {
+  CameraShakeState,
   ChainBolt,
+  CombatPopup,
+  CombatPopupKind,
   CreateGameOptions,
   DashTrailPoint,
+  DeathShard,
+  FxBurst,
+  FxKind,
   GameState,
   JammerZone,
   JammerZonePhase,

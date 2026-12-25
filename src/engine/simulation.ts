@@ -11,7 +11,6 @@ import {
   GEM_MAGNET_SPEED,
   GEM_RADIUS,
   CONTACT_COOLDOWN_MS,
-  HIT_FLASH_MS,
   NANOREPAIR_DROP_CHANCE,
   NANOREPAIR_DROP_COOLDOWN_MS,
   NANOREPAIR_HEAL,
@@ -45,6 +44,17 @@ import {
   isStationaryEnemy,
   refreshSupportAuras,
 } from "./support";
+import {
+  createCameraShake,
+  noteEnemyHit,
+  notePlayerHit,
+  spawnDashRipple,
+  spawnDeathShards,
+  spawnGemAbsorb,
+  spawnLevelUpRing,
+  spawnNanorepairFx,
+  updateCombatFx,
+} from "./fx";
 import type { CreateGameOptions, EnemyState, GameState, WeaponRuntime } from "./types";
 import { computeSharedBonuses, createDefaultWeaponMastery } from "../data/mastery";
 import { weaponOverclockLevel } from "../data/overclock";
@@ -75,25 +85,6 @@ function nextId(state: GameState): number {
   const id = state.nextId;
   state.nextId += 1;
   return id;
-}
-
-function addFx(
-  state: GameState,
-  x: number,
-  y: number,
-  kind: GameState["fx"][number]["kind"],
-  radius: number,
-  lifeMs: number,
-): void {
-  state.fx.push({
-    id: nextId(state),
-    x,
-    y,
-    lifeMs,
-    maxLifeMs: lifeMs,
-    kind,
-    radius,
-  });
 }
 
 function createWeaponRuntime(def: WeaponDef): WeaponRuntime {
@@ -182,6 +173,9 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     gems: [],
     nanorepairs: [],
     fx: [],
+    popups: [],
+    shards: [],
+    cameraShake: createCameraShake(),
     chains: [],
     lasers: [],
     jammerZones: [],
@@ -301,6 +295,7 @@ function tryStartDash(state: GameState, input: MoveInput): void {
   player.lastMoveY = dir.y;
   player.dashCooldownMs = player.dashCooldownMaxMs;
   pushDashTrail(state);
+  spawnDashRipple(state);
 }
 
 function movePlayer(state: GameState, input: MoveInput, dt: number): void {
@@ -443,8 +438,7 @@ function applyLaserHit(state: GameState, damage: number): void {
   }
 
   state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, damage));
-  state.player.hitFlashMs = HIT_FLASH_MS + 40;
-  addFx(state, state.player.x, state.player.y, "hit", 16, 160);
+  notePlayerHit(state);
   if (state.player.hp <= 0) {
     state.status = "gameover";
   }
@@ -791,9 +785,9 @@ function fireOneChain(
 
   const points = [{ x: state.player.x, y: state.player.y }];
   for (const enemy of hits) {
-    enemy.hp -= enemyDamageTaken(state, enemy, weapon.damage);
-    enemy.hitFlashMs = HIT_FLASH_MS;
-    addFx(state, enemy.x, enemy.y, "hit", 10, 140);
+    const dealt = enemyDamageTaken(state, enemy, weapon.damage);
+    enemy.hp -= dealt;
+    noteEnemyHit(state, enemy, dealt);
     points.push({ x: enemy.x, y: enemy.y });
   }
 
@@ -938,10 +932,10 @@ function updateOrbitWeapons(state: GameState, dt: number): void {
           continue;
         }
 
-        enemy.hp -= enemyDamageTaken(state, enemy, weapon.damage);
-        enemy.hitFlashMs = HIT_FLASH_MS;
+        const dealt = enemyDamageTaken(state, enemy, weapon.damage);
+        enemy.hp -= dealt;
+        noteEnemyHit(state, enemy, dealt);
         applyOrbitKnockback(state, enemy, hitX, hitY, weapon.knockback);
-        addFx(state, hitX, hitY, "hit", 8, 120);
         weapon.hitCooldowns.push({
           droneIndex,
           enemyId: enemy.id,
@@ -984,7 +978,7 @@ function killEnemy(state: GameState, enemy: EnemyState): void {
     lifeMs: GEM_LIFE_MS,
   });
   maybeDropNanorepair(state, enemy.x, enemy.y);
-  addFx(state, enemy.x, enemy.y, "death", enemy.radius + 10, 280);
+  spawnDeathShards(state, enemy);
 }
 
 function resolveDeadEnemies(state: GameState): void {
@@ -1028,8 +1022,7 @@ function applyEnemyProjectileHit(state: GameState, projectile: GameState["projec
   }
 
   state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, projectile.damage));
-  state.player.hitFlashMs = HIT_FLASH_MS + 40;
-  addFx(state, state.player.x, state.player.y, "hit", 16, 160);
+  notePlayerHit(state);
   if (state.player.hp <= 0) {
     state.status = "gameover";
   }
@@ -1075,9 +1068,9 @@ function updateProjectiles(state: GameState, dt: number): void {
           enemy.radius,
         )
       ) {
-        enemy.hp -= enemyDamageTaken(state, enemy, projectile.damage);
-        enemy.hitFlashMs = HIT_FLASH_MS;
-        addFx(state, projectile.x, projectile.y, "hit", 8, 120);
+        const dealt = enemyDamageTaken(state, enemy, projectile.damage);
+        enemy.hp -= dealt;
+        noteEnemyHit(state, enemy, dealt);
         projectile.hitIds.push(enemy.id);
         if (projectile.pierceRemaining > 0) {
           projectile.pierceRemaining -= 1;
@@ -1134,7 +1127,7 @@ function updateGems(state: GameState, dt: number): void {
       )
     ) {
       grantXp(state, gem.value);
-      addFx(state, gem.x, gem.y, "pickup", 10, 160);
+      spawnGemAbsorb(state, gem.x, gem.y);
       continue;
     }
 
@@ -1172,8 +1165,9 @@ function updateNanorepairs(state: GameState, dt: number): void {
     ) {
       const bonuses = computeSharedBonuses(state.weaponMastery, state.chassisMastery);
       const heal = nanorepairHealAmount(bonuses.nanorepairHeal);
+      const before = state.player.hp;
       state.player.hp = Math.min(state.player.maxHp, state.player.hp + heal);
-      addFx(state, pack.x, pack.y, "pickup", 12, 180);
+      spawnNanorepairFx(state, Math.max(0, state.player.hp - before) || heal);
       continue;
     }
 
@@ -1230,25 +1224,13 @@ function applyContactDamage(state: GameState, dt: number): void {
     ) {
       state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, enemy.contactDamage));
       enemy.contactCooldownMs = CONTACT_COOLDOWN_MS;
-      state.player.hitFlashMs = HIT_FLASH_MS + 40;
-      addFx(state, state.player.x, state.player.y, "hit", 16, 160);
+      notePlayerHit(state);
       if (state.player.hp <= 0) {
         state.status = "gameover";
         return;
       }
     }
   }
-}
-
-function updateFx(state: GameState, dt: number): void {
-  const remaining: GameState["fx"] = [];
-  for (const burst of state.fx) {
-    burst.lifeMs -= dt * 1000;
-    if (burst.lifeMs > 0) {
-      remaining.push(burst);
-    }
-  }
-  state.fx = remaining;
 }
 
 function updateChains(state: GameState, dt: number): void {
@@ -1282,6 +1264,7 @@ function openLevelUpIfNeeded(state: GameState): void {
     state.pendingLevelUps = 0;
     return;
   }
+  spawnLevelUpRing(state);
   state.status = "levelup";
 }
 
@@ -1333,7 +1316,7 @@ export function applyUpgrade(state: GameState, upgradeId: string): boolean {
 
 export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   if (!isRunFrozen(state.status)) {
-    updateFx(state, dt);
+    updateCombatFx(state, dt);
     updateChains(state, dt);
     updateLasers(state, dt);
     updateJammerZones(state, dt);
@@ -1357,8 +1340,8 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   updateGems(state, dt);
   updateNanorepairs(state, dt);
   applyContactDamage(state, dt);
-  if (state.status === "playing" && applyJammerZoneDamage(state, dt)) {
-    addFx(state, state.player.x, state.player.y, "hit", 16, 160);
+  if (state.status === "playing") {
+    applyJammerZoneDamage(state, dt);
   }
   applyPassiveRegen(state, dt);
   refreshSupportAuras(state);

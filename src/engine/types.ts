@@ -131,14 +131,49 @@ export interface NanorepairState {
   lifeMs?: number;
 }
 
+export type FxKind = "hit" | "death" | "pickup" | "nanorepair" | "dash" | "levelup";
+
 export interface FxBurst {
   id: number;
   x: number;
   y: number;
   lifeMs: number;
   maxLifeMs: number;
-  kind: "hit" | "death" | "pickup";
+  kind: FxKind;
   radius: number;
+  color: number;
+  dirX: number;
+  dirY: number;
+}
+
+export type CombatPopupKind = "damage" | "heal";
+
+export interface CombatPopup {
+  id: number;
+  x: number;
+  y: number;
+  value: number;
+  lifeMs: number;
+  maxLifeMs: number;
+  kind: CombatPopupKind;
+}
+
+export interface DeathShard {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  lifeMs: number;
+  maxLifeMs: number;
+  color: number;
+  size: number;
+}
+
+export interface CameraShakeState {
+  remainingMs: number;
+  durationMs: number;
+  amplitude: number;
 }
 
 export interface ChainPoint {
@@ -203,6 +238,9 @@ export interface GameState {
   gems: Array<GemState>;
   nanorepairs: Array<NanorepairState>;
   fx: Array<FxBurst>;
+  popups: Array<CombatPopup>;
+  shards: Array<DeathShard>;
+  cameraShake: CameraShakeState;
   chains: Array<ChainBolt>;
   lasers: Array<LaserBeam>;
   jammerZones: Array<JammerZone>;
