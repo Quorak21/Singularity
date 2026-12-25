@@ -46,6 +46,25 @@ export type {
   ChassisRunBonusInput,
   ChassisSharedBonuses,
 } from "./chassisMastery";
+export {
+  DEV_SCRAP_CHEAT_AMOUNT,
+  MAX_RUN_TOASTS,
+  SCRAP_CHEST_BODY_COLOR,
+  SCRAP_CHEST_CORE_COLOR,
+  SCRAP_CHEST_CORE_READY_COLOR,
+  SCRAP_CHEST_COUNT,
+  SCRAP_CHEST_FRAME_COLOR,
+  SCRAP_CHEST_INTERACT_RADIUS,
+  SCRAP_CHEST_MIN_SEPARATION,
+  SCRAP_CHEST_PLACE_ATTEMPTS,
+  SCRAP_CHEST_PLAYER_CLEARANCE,
+  SCRAP_CHEST_RADIUS,
+  SCRAP_CHEST_RING_LIFE_MS,
+  SCRAP_CHEST_TOAST_LIFE_MS,
+  SCRAP_CHEST_WALL_MARGIN,
+  getScrapChestCost,
+  scrapChestInteractReach,
+} from "./chests";
 export { DASH } from "./dash";
 export {
   ENEMIES,
@@ -122,6 +141,15 @@ export {
   weaponOverclockLevel,
 } from "./overclock";
 export type { OverclockNeonStyle, OverclockProgress, OverclockVisualTier } from "./overclock";
+export {
+  CAPACITOR_OBJECT_ID,
+  CHEST_REWARD_OBJECT_ID,
+  OBJECTS,
+  formatObjectPickupToast,
+  formatRunObjectLine,
+  runObjectDamageBonus,
+} from "./objects";
+export type { RunObjectDef } from "./objects";
 export { MODULE_RARITY_MULTIPLIERS, RARITIES, RARITY_ORDER } from "./rarities";
 export type {
   ArenaDef,

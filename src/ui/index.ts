@@ -5,6 +5,7 @@ export {
   formatHpHud,
   formatRunTimerHud,
   formatRunXpHud,
+  formatChestPrompt,
   formatScrapsHud,
   formatTime,
   formatUiNumber,

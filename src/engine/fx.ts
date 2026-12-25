@@ -18,8 +18,10 @@ import {
   MAX_COMBAT_POPUPS,
   MAX_DEATH_SHARDS,
   MAX_FX_RINGS,
+  MAX_RUN_TOASTS,
   NANOREPAIR_COLOR,
   NANOREPAIR_RING_LIFE_MS,
+  SCRAP_CHEST_RING_LIFE_MS,
   SCRAP_COLOR,
 } from "../data";
 import type {
@@ -184,6 +186,39 @@ export function spawnScrapAbsorb(state: GameState, x: number, y: number): void {
   spawnRing(state, x, y, "pickup", 3.5, GEM_ABSORB_LIFE_MS, SCRAP_COLOR);
 }
 
+export function spawnChestOpenFx(
+  state: GameState,
+  x: number,
+  y: number,
+  color: number,
+  lifeMs = SCRAP_CHEST_RING_LIFE_MS,
+): void {
+  spawnRing(state, x, y, "pickup", 10, lifeMs, color);
+}
+
+export function spawnRunToast(
+  state: GameState,
+  x: number,
+  y: number,
+  text: string,
+  lifeMs: number,
+): void {
+  const toast = recycleOrCreate(state.toasts, MAX_RUN_TOASTS, () => ({
+    id: 0,
+    x: 0,
+    y: 0,
+    text: "",
+    lifeMs: 0,
+    maxLifeMs: 0,
+  }));
+  toast.id = nextFxId(state);
+  toast.x = x;
+  toast.y = y;
+  toast.text = text;
+  toast.lifeMs = lifeMs;
+  toast.maxLifeMs = lifeMs;
+}
+
 export function spawnNanorepairFx(state: GameState, heal: number): void {
   spawnRing(
     state,
@@ -300,6 +335,9 @@ export function updateCombatFx(state: GameState, dt: number): void {
       return;
     }
     popup.y -= DAMAGE_POPUP_DRIFT_PX_PER_SEC * step;
+  });
+  compactAlive(state.toasts, dt, (toast, step) => {
+    toast.y -= DAMAGE_POPUP_DRIFT_PX_PER_SEC * 0.7 * step;
   });
   compactAlive(state.shards, dt, (shard, step) => {
     shard.x += shard.vx * step;

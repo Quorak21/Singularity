@@ -1,5 +1,6 @@
 import "./style.css";
 import {
+  addDevScraps,
   addOverclockLevelsToWeapons,
   applyUpgrade,
   chassisAtMasteryCap,
@@ -197,6 +198,16 @@ async function boot(): Promise<void> {
       }
       spawnFormationById(game, formationId);
     },
+    onDevAddScraps: () => {
+      if (!game || !addDevScraps(game)) {
+        return;
+      }
+      const ui = requireUi();
+      ui.updateHud(game);
+      if (game.status === "paused") {
+        ui.showPause(game);
+      }
+    },
     onChooseUpgrade: (upgradeId: string) => {
       if (!game) {
         return;
@@ -220,6 +231,7 @@ async function boot(): Promise<void> {
   const loop = createGameLoop(
     (dt) => {
       const dashPressed = keyboard.consumeDash();
+      const interactPressed = keyboard.consumeInteract();
       const pausePressed = keyboard.consumePause();
 
       const ui = requireUi();
@@ -234,6 +246,7 @@ async function boot(): Promise<void> {
 
       if (pausePressed && togglePause(game)) {
         keyboard.resetPendingDash();
+        keyboard.resetPendingInteract();
       }
 
       if (game.status === "levelup") {
@@ -251,12 +264,14 @@ async function boot(): Promise<void> {
 
       if (game.status === "playing") {
         const move = keyboard.getMove();
-        stepGame(game, { x: move.x, y: move.y, dash: dashPressed }, dt);
+        stepGame(game, { x: move.x, y: move.y, dash: dashPressed, interact: interactPressed }, dt);
       } else {
-        stepGame(game, { x: 0, y: 0, dash: false }, dt);
+        keyboard.resetPendingInteract();
+        stepGame(game, { x: 0, y: 0, dash: false, interact: false }, dt);
       }
 
       if (game.status === "levelup") {
+        keyboard.resetPendingInteract();
         const key = game.pendingUpgrades.map((upgrade) => upgrade.id).join(",");
         if (key !== shownLevelUpKey) {
           ui.showLevelUp(game);
@@ -276,6 +291,7 @@ async function boot(): Promise<void> {
       }
 
       if (isRunEnded(game.status)) {
+        keyboard.resetPendingInteract();
         persistRun(game);
         if (!shownRunEnd) {
           if (game.status === "victory") {

@@ -2,7 +2,9 @@ import {
   CHASSIS,
   DEFAULT_CHASSIS_ID,
   ENEMIES,
+  OBJECTS,
   SPAWN_DIRECTOR,
+  formatRunObjectLine,
   weaponOverclockLevel,
 } from "../data";
 import type { GameState } from "../engine/types";
@@ -56,6 +58,7 @@ export interface UiHandlers {
   onDevSkipRunTime?: () => void;
   onDevJumpNearEnd?: () => void;
   onDevSpawnFormation?: (formationId: string) => void;
+  onDevAddScraps?: () => void;
 }
 
 export interface GameUi {
@@ -199,6 +202,12 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     nearEndBtn.type = "button";
     nearEndBtn.addEventListener("click", () => handlers.onDevJumpNearEnd?.());
     timeList.append(skipTimeBtn, nearEndBtn);
+    const scrapTitle = el("div", "dev-panel-title", "DEV · SCRAPS");
+    const scrapList = el("div", "dev-panel-list");
+    const scrapBtn = el("button", "dev-spawn interactive", "+200 Scraps");
+    scrapBtn.type = "button";
+    scrapBtn.addEventListener("click", () => handlers.onDevAddScraps?.());
+    scrapList.append(scrapBtn);
     const formationTitle = el("div", "dev-panel-title", "DEV · FORMATIONS");
     const formationList = el("div", "dev-panel-list");
     for (const formation of SPAWN_DIRECTOR.formations) {
@@ -214,6 +223,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       masteryList,
       timeTitle,
       timeList,
+      scrapTitle,
+      scrapList,
       formationTitle,
       formationList,
     );
@@ -655,6 +666,22 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         }
         pauseBody.append(block);
       }
+
+      const objects = el("div", "pause-section");
+      objects.append(el("div", "hud-label", "Objets"));
+      const objectEntries = Object.entries(state.runObjects).filter(([, level]) => level > 0);
+      if (objectEntries.length === 0) {
+        objects.append(el("div", "pause-stat", "Aucun objet"));
+      } else {
+        for (const [objectId, level] of objectEntries) {
+          const def = OBJECTS[objectId];
+          if (!def) {
+            continue;
+          }
+          objects.append(el("div", "pause-stat", formatRunObjectLine(def, level)));
+        }
+      }
+      pauseBody.append(objects);
     },
     hidePause(): void {
       setHidden(pause, true);

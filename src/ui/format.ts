@@ -58,6 +58,11 @@ export function formatScrapsHud(scraps: number): string {
   return `Scraps ${Math.max(0, Math.floor(scraps))}`;
 }
 
+export function formatChestPrompt(cost: number, ready: boolean): string {
+  const amount = Math.max(0, Math.floor(cost));
+  return ready ? `[E] ${amount}` : `${amount} Scraps`;
+}
+
 export function isLowHp(hp: number, maxHp: number): boolean {
   if (maxHp <= 0) {
     return hp <= 0;

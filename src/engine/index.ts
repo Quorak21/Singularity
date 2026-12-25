@@ -1,4 +1,13 @@
 export { circleHitsSegment, circlesOverlap, circlesSeparate, distPointToSegment } from "./collision";
+export {
+  addDevScraps,
+  canAffordScrapChest,
+  currentScrapChestCost,
+  findNearestChestInRange,
+  isPlayerInChestRange,
+  spawnInitialChests,
+  tryInteractScrapChest,
+} from "./chests";
 export { createKeyboardController } from "./input";
 export type { KeyboardController, MoveInput } from "./input";
 export { createGameLoop, FIXED_DT, MAX_FRAME_DT } from "./loop";
@@ -41,7 +50,9 @@ export {
   spawnExoMasteryLevelFx,
   spawnGemAbsorb,
   spawnLevelUpRing,
+  spawnChestOpenFx,
   spawnNanorepairFx,
+  spawnRunToast,
   spawnScrapAbsorb,
   updateCombatFx,
 } from "./fx";
@@ -73,6 +84,7 @@ export {
 export type {
   CameraShakeState,
   ChainBolt,
+  ChestState,
   CombatPopup,
   CombatPopupKind,
   CreateGameOptions,
@@ -89,5 +101,6 @@ export type {
   ProjectileOwner,
   ProjectileState,
   RunStatus,
+  RunToast,
   WeaponRuntime,
 } from "./types";

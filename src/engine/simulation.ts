@@ -78,6 +78,11 @@ import {
   incomingPlayerDamage,
 } from "./mastery";
 import { applyRunXp } from "./xp";
+import {
+  applyRunObjectDamageToWeapon,
+  spawnInitialChests,
+  tryInteractScrapChest,
+} from "./chests";
 
 const MAX_ENEMY_RADIUS = 16;
 const SEPARATION_QUERY_RADIUS = 48;
@@ -149,6 +154,8 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     timeMs: 0,
     kills: 0,
     scraps: 0,
+    chestsOpened: 0,
+    runObjects: {},
     level: 1,
     xp: 0,
     xpToNext: xpRequiredForLevel(1),
@@ -185,7 +192,9 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     gems: [],
     nanorepairs: [],
     scrapDrops: [],
+    chests: [],
     fx: [],
+    toasts: [],
     popups: [],
     shards: [],
     cameraShake: createCameraShake(),
@@ -223,6 +232,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     state.weaponMastery[startingWeapon.id]?.level ?? 1,
     weaponOverclockLevel(state.weaponMastery[startingWeapon.id] ?? createDefaultWeaponMastery()),
   );
+  spawnInitialChests(state);
   return state;
 }
 
@@ -1451,6 +1461,7 @@ function tryEquipWeapon(state: GameState, weaponId: string): boolean {
     state.weaponMastery[runtime.id]?.level ?? 1,
     weaponOverclockLevel(state.weaponMastery[runtime.id] ?? createDefaultWeaponMastery()),
   );
+  applyRunObjectDamageToWeapon(state, runtime);
   state.weapons.push(runtime);
   return true;
 }
@@ -1506,6 +1517,9 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   updateNanorepairs(state, dt);
   updateScraps(state, dt);
   applyContactDamage(state, dt);
+  if (state.status === "playing") {
+    tryInteractScrapChest(state, Boolean(input.interact));
+  }
   if (state.status === "playing") {
     applyJammerZoneDamage(state, dt);
   }

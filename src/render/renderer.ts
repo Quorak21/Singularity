@@ -6,14 +6,21 @@ import {
   ENEMIES,
   HIT_TINT_MS,
   MAX_COMBAT_POPUPS,
+  MAX_RUN_TOASTS,
   NANOREPAIR_COLOR,
   NANOREPAIR_CORE_COLOR,
+  SCRAP_CHEST_BODY_COLOR,
+  SCRAP_CHEST_CORE_COLOR,
+  SCRAP_CHEST_CORE_READY_COLOR,
+  SCRAP_CHEST_FRAME_COLOR,
   SCRAP_COLOR,
   SCRAP_CORE_COLOR,
   SCRAP_HOLE_COLOR,
+  getScrapChestCost,
   overclockNeonAccent,
   overclockNeonStyle,
 } from "../data";
+import { isPlayerInChestRange } from "../engine/chests";
 import { cameraShakeOffset, formatExoMasteryPopup, formatFxNumber } from "../engine/fx";
 import { orbitDronePosition } from "../engine/orbit";
 import type {
@@ -479,6 +486,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
   const zonesGfx = new Graphics();
   const gemsGfx = new Graphics();
   const scrapsGfx = new Graphics();
+  const chestsGfx = new Graphics();
   const nanorepairsGfx = new Graphics();
   const projectilesGfx = new Graphics();
   const enemiesGfx = new Graphics();
@@ -486,11 +494,14 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
   const fxGfx = new Graphics();
   const popupLayer = new Container();
   const popupTexts: Array<Text> = [];
+  const chestPromptTexts: Array<Text> = [];
+  const toastTexts: Array<Text> = [];
   world.addChild(
     grid,
     zonesGfx,
     gemsGfx,
     scrapsGfx,
+    chestsGfx,
     nanorepairsGfx,
     projectilesGfx,
     enemiesGfx,
@@ -518,6 +529,48 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     label.anchor.set(0.5, 1);
     popupLayer.addChild(label);
     popupTexts[index] = label;
+    return label;
+  };
+
+  const ensureChestPromptText = (index: number): Text => {
+    const existing = chestPromptTexts[index];
+    if (existing) {
+      return existing;
+    }
+    const label = new Text({
+      text: "",
+      style: {
+        fontFamily: "Share Tech Mono, ui-monospace, monospace",
+        fontSize: 13,
+        fontWeight: "700",
+        fill: 0xff_e8_c8,
+        stroke: { color: 0x07_09_0d, width: 3 },
+      },
+    });
+    label.anchor.set(0.5, 1);
+    popupLayer.addChild(label);
+    chestPromptTexts[index] = label;
+    return label;
+  };
+
+  const ensureToastText = (index: number): Text => {
+    const existing = toastTexts[index];
+    if (existing) {
+      return existing;
+    }
+    const label = new Text({
+      text: "",
+      style: {
+        fontFamily: "Share Tech Mono, ui-monospace, monospace",
+        fontSize: 15,
+        fontWeight: "700",
+        fill: 0xff_e7_a0,
+        stroke: { color: 0x07_09_0d, width: 3.5 },
+      },
+    });
+    label.anchor.set(0.5, 1);
+    popupLayer.addChild(label);
+    toastTexts[index] = label;
     return label;
   };
 
@@ -569,12 +622,19 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     zonesGfx.clear();
     gemsGfx.clear();
     scrapsGfx.clear();
+    chestsGfx.clear();
     nanorepairsGfx.clear();
     projectilesGfx.clear();
     enemiesGfx.clear();
     playerGfx.clear();
     fxGfx.clear();
     for (const label of popupTexts) {
+      label.visible = false;
+    }
+    for (const label of chestPromptTexts) {
+      label.visible = false;
+    }
+    for (const label of toastTexts) {
       label.visible = false;
     }
 
@@ -639,6 +699,43 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       scrapsGfx.fill({ color: SCRAP_HOLE_COLOR, alpha: 0.96 });
       scrapsGfx.poly(hexagonPoints(scrap.x, scrap.y, scrap.radius));
       scrapsGfx.stroke({ width: 1.15, color: SCRAP_CORE_COLOR, alpha: 0.88 });
+    }
+
+    const chestCost = getScrapChestCost(state.chestsOpened);
+    const chestAffordable = state.scraps >= chestCost;
+    let chestPromptIndex = 0;
+    for (const chest of state.chests) {
+      if (!inView(chest.x, chest.y, chest.radius + 28)) {
+        continue;
+      }
+      const inRange = isPlayerInChestRange(state, chest);
+      const ready = inRange && chestAffordable;
+      const half = chest.radius;
+      chestsGfx.roundRect(chest.x - half, chest.y - half * 0.78, half * 2, half * 1.56, 3);
+      chestsGfx.fill({ color: SCRAP_CHEST_BODY_COLOR, alpha: 0.96 });
+      chestsGfx.roundRect(chest.x - half, chest.y - half * 0.78, half * 2, half * 1.56, 3);
+      chestsGfx.stroke({
+        width: ready ? 2.4 : 1.7,
+        color: SCRAP_CHEST_FRAME_COLOR,
+        alpha: ready ? 0.98 : 0.82,
+      });
+      chestsGfx.rect(chest.x - half + 3, chest.y - 2.2, half * 2 - 6, 3.2);
+      chestsGfx.fill({ color: SCRAP_CHEST_FRAME_COLOR, alpha: 0.7 });
+      chestsGfx.circle(chest.x, chest.y + 1, ready ? 5.2 : 4.2);
+      chestsGfx.fill({
+        color: ready ? SCRAP_CHEST_CORE_READY_COLOR : SCRAP_CHEST_CORE_COLOR,
+        alpha: ready ? 0.95 : 0.72,
+      });
+
+      const prompt = ensureChestPromptText(chestPromptIndex);
+      chestPromptIndex += 1;
+      prompt.visible = true;
+      prompt.text = ready ? `[E] ${chestCost}` : `${chestCost} Scraps`;
+      prompt.x = chest.x;
+      prompt.y = chest.y - chest.radius - 8;
+      prompt.alpha = ready ? 0.98 : 0.48;
+      prompt.style.fill = ready ? 0xff_f1_c2 : 0x8a_a4_ad;
+      prompt.style.fontSize = ready ? 15 : 12;
     }
 
     const pulse = 0.82 + 0.18 * Math.sin(state.timeMs / 140);
@@ -1011,6 +1108,21 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       label.style.fontWeight = "700";
       label.style.stroke = { color: 0x07_09_0d, width: exoCue ? 4.5 : 3 };
       label.style.fill = exoCue ? 0xff_e7_a0 : popupFill(popup);
+    }
+
+    const toastCount = Math.min(state.toasts.length, MAX_RUN_TOASTS);
+    for (let i = 0; i < toastCount; i += 1) {
+      const toast = state.toasts[i];
+      if (!toast || !inView(toast.x, toast.y, 24)) {
+        continue;
+      }
+      const label = ensureToastText(i);
+      const fade = Math.max(0, toast.lifeMs / Math.max(1, toast.maxLifeMs));
+      label.visible = true;
+      label.text = toast.text;
+      label.x = toast.x;
+      label.y = toast.y;
+      label.alpha = 0.3 + 0.7 * fade;
     }
   };
 

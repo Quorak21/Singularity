@@ -25,6 +25,7 @@ import {
   weaponOverclockDamageBonus,
   weaponOverclockLevel,
 } from "../data/overclock";
+import { runObjectDamageBonus } from "../data/objects";
 import { WEAPON_SELECT_ORDER } from "../data/weapons";
 import { spawnExoMasteryLevelFx } from "./fx";
 import type { GameState, WeaponRuntime } from "./types";
@@ -333,13 +334,16 @@ export function refreshLiveMasteryBonuses(
 
   const rangeRatio = (1 + newBonuses.weaponRange) / Math.max(1e-6, 1 + oldBonuses.weaponRange);
   const speedRatio = (1 + newBonuses.attackSpeed) / Math.max(1e-6, 1 + oldBonuses.attackSpeed);
+  const objectBonus = runObjectDamageBonus(state.runObjects);
 
   for (const weapon of state.weapons) {
     const oldProgress = progressOf(previous, weapon.id);
     const newProgress = progressOf(state.weaponMastery, weapon.id);
     const oldDamage = weaponDamageFactor(oldBonuses, oldProgress);
     const newDamage = weaponDamageFactor(newBonuses, newProgress);
+    weapon.damage = Math.max(0, weapon.damage - objectBonus);
     weapon.damage *= newDamage / Math.max(1e-6, oldDamage);
+    weapon.damage += objectBonus;
     weapon.range *= rangeRatio;
     if (weapon.kind === "chain") {
       weapon.bounceRange *= rangeRatio;
