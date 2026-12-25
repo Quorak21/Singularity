@@ -229,6 +229,35 @@ export interface LaserBeam {
 
 export type MiniBossPhase = "chase" | "chargeAim" | "chargeLock" | "charge" | "recover" | "volley";
 
+export type BigBossPhase = "chase" | "laserTelegraph" | "laserSpin" | "spiral" | "orbital" | "recover";
+
+export type BigBossAttack = "laser" | "spiral" | "orbital";
+
+export interface BigBossRuntime {
+  enemyId: number;
+  phase: BigBossPhase;
+  phaseMs: number;
+  nextAttack: BigBossAttack;
+  laserAngle: number;
+  laserHitCooldownMs: number;
+  spiralAngle: number;
+  spiralShotMs: number;
+  phase2: boolean;
+}
+
+export type OrbitalStrikePhase = "telegraph" | "blast";
+
+export interface OrbitalStrike {
+  id: number;
+  x: number;
+  y: number;
+  radius: number;
+  phase: OrbitalStrikePhase;
+  remainingMs: number;
+  telegraphMaxMs: number;
+  damage: number;
+}
+
 export interface MiniBossRuntime {
   enemyId: number;
   phase: MiniBossPhase;
@@ -301,6 +330,9 @@ export interface GameState {
   eliteCount: number;
   miniBossSpawned: boolean;
   miniBoss: MiniBossRuntime | null;
+  bigBossSpawned: boolean;
+  bigBoss: BigBossRuntime | null;
+  orbitalStrikes: Array<OrbitalStrike>;
   nanorepairDropCooldownMs: number;
   nextId: number;
   autoSpawn: boolean;

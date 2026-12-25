@@ -1,4 +1,4 @@
-export const GAME_VERSION = "0.0.23";
+export const GAME_VERSION = "0.0.24";
 
 export interface ReleaseNoteEntry {
   title: string;
@@ -7,6 +7,10 @@ export interface ReleaseNoteEntry {
 
 /** Changelog rapide des évolutions jouables récentes. */
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "Gros Boss Noyau Oméga à 20:00",
+    detail: "Apparition unique en fin de run. S’il reste le Broyeur, les deux boss se battent ensemble. La victoire arrive à la destruction du Noyau Oméga.",
+  },
   {
     title: "Mini-boss Broyeur à 10:00",
     detail: "Apparition unique à mi-run. S’il n’est pas détruit, il reste jusqu’à 20:00.",
@@ -36,8 +40,8 @@ export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
 /** Roadmap grossière pour les testeurs. */
 export const ROADMAP_MILESTONES: ReadonlyArray<ReleaseNoteEntry> = [
   {
-    title: "Gros Boss à 20:00 et 2 paliers",
-    detail: "Boss de fin de run, puis palier 2 avec XP dégressive.",
+    title: "2 paliers et XP dégressive",
+    detail: "Palier 2 après le Gros Boss de palier 1, avec un multiplicateur d’XP selon l’écart de palier.",
   },
   {
     title: "Obstacles et événements dynamiques",

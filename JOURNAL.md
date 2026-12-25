@@ -2,6 +2,17 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #24 — Gros Boss à 20:00 (Noyau Oméga)
+
+- Gros Boss de fin de run **Noyau Oméga** : noyau cyber blindé, rayon `56`, `4200` PV, jamais Élite, hors budget de spawn, immunisé au knockback
+- Apparition unique à **20:00** ; la run ne se termine plus automatiquement : la **Victoire** arrive à la destruction du Noyau Oméga
+- Si le **Broyeur** vit encore à 20:00, les deux boss restent sur la map et se combattent en même temps
+- Cycle lisible : poursuite très lente, croix laser rotative de longueur fixe `520 px`, salve spirale dont les projectiles traversent l’arène, frappes orbitales télégraphiées et clampées ; Phase 2 sous `50 %` PV (teinte ambre/magenta, cadence `+25 %`, 4 zones au lieu de 3)
+- Barres de vie empilées sous le timer, indicateur hors champ, loot généreux (XP de run, maîtrise, Scraps) et toast `Noyau Oméga détruit` ; tout loot de run reste acquis
+- Panneau dev `F2` : **Spawn Gros Boss** (en plus de **Aller à 19:50**)
+- Fenêtre de version `v0.0.24` en 2 onglets **Changelog** et **Roadmap**
+- Boost Relais toujours actif sur le Broyeur et le Noyau Oméga : anneau et chevron dorés hors des anneaux du boss, badge HUD `BOOST RELAIS` sur la barre de vie dédiée
+
 ## PR #23 — Déploiement, version, loot sans perte, spécialistes sans plafond
 
 - Déploiement auto vers `singularity.dokkcorp.ch` : workflow GitHub Actions sur `main` et `workflow_dispatch`, lint / typecheck / tests / build, puis `rsync` vers le VPS

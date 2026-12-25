@@ -24,6 +24,11 @@ export function formatMiniBossHpHud(name: string, hp: number, maxHp: number): st
   return `${name}  ${Math.ceil(Math.max(0, hp))} / ${Math.ceil(Math.max(0, maxHp))}`;
 }
 
+export function formatBigBossHpHud(name: string, hp: number, maxHp: number, phase2: boolean): string {
+  const base = formatMiniBossHpHud(name, hp, maxHp);
+  return phase2 ? `${base}  ·  Phase 2` : base;
+}
+
 export function runTimerProgress(ms: number): number {
   return clamp01(clampRunTimeMs(ms) / RUN_DURATION_MS);
 }

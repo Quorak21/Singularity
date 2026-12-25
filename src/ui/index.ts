@@ -3,6 +3,7 @@ export type { GameUi, UiHandlers } from "./overlay";
 export {
   clampRunTimeMs,
   formatHpHud,
+  formatBigBossHpHud,
   formatMiniBossHpHud,
   formatRunTimerHud,
   formatRunXpHud,

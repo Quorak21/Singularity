@@ -34,6 +34,7 @@ export const ENEMY_MASTERY_XP: Record<string, number> = {
   relay: 30,
   jammer: 30,
   broyeur: 120,
+  noyauOmega: 240,
 };
 
 export const PULSE_DAMAGE_PER_ODD = 0.03;

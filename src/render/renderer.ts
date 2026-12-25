@@ -14,6 +14,15 @@ import {
   HIT_TINT_MS,
   MAX_COMBAT_POPUPS,
   MAX_RUN_TOASTS,
+  BIG_BOSS_ACCENT_COLOR,
+  BIG_BOSS_CORE_COLOR,
+  BIG_BOSS_LASER_ACTIVE_COLOR,
+  BIG_BOSS_LASER_TELEGRAPH_COLOR,
+  BIG_BOSS_OFFSCREEN_COLOR,
+  BIG_BOSS_ORBITAL_BLAST_COLOR,
+  BIG_BOSS_ORBITAL_COLOR,
+  BIG_BOSS_PHASE2_ACCENT,
+  BIG_BOSS_PHASE2_COLOR,
   MINI_BOSS_ACCENT_COLOR,
   MINI_BOSS_CORE_COLOR,
   MINI_BOSS_CORRIDOR_AIM,
@@ -35,6 +44,7 @@ import {
 } from "../data";
 import { isPlayerInChestRange } from "../engine/chests";
 import { cameraShakeOffset, formatExoMasteryPopup, formatFxNumber } from "../engine/fx";
+import { bigBossLaserBeams, livingBigBoss } from "../engine/boss";
 import { livingMiniBoss, miniBossCorridorFromRuntime } from "../engine/miniboss";
 import { orbitDronePosition } from "../engine/orbit";
 import {
@@ -51,6 +61,7 @@ import type {
   GameState,
   JammerZone,
   LaserBeam,
+  OrbitalStrike,
   ProjectileState,
 } from "../engine/types";
 
@@ -362,7 +373,43 @@ function crusherPoints(x: number, y: number, radius: number): Array<number> {
   ];
 }
 
-function drawMiniBossOffscreenArrow(
+function bossRelayBoostOuterRadius(enemy: { radius: number }, shape: string | undefined): number {
+  if (shape === "omega") {
+    return enemy.radius + 14;
+  }
+  return enemy.radius + 10;
+}
+
+function drawBossRelayBoost(
+  gfx: Graphics,
+  enemy: { x: number; y: number; radius: number },
+  shape: string | undefined,
+): void {
+  const outer = bossRelayBoostOuterRadius(enemy, shape);
+  gfx.circle(enemy.x, enemy.y, outer);
+  gfx.stroke({ width: 1.7, color: 0xff_d2_4a, alpha: 0.9 });
+  const tipY = enemy.y - outer - 8;
+  gfx.poly([
+    enemy.x,
+    tipY - 5.5,
+    enemy.x + 6.4,
+    tipY + 3.2,
+    enemy.x - 6.4,
+    tipY + 3.2,
+  ]);
+  gfx.fill({ color: 0xff_e7_8a, alpha: 0.94 });
+  gfx.poly([
+    enemy.x,
+    tipY - 5.5,
+    enemy.x + 6.4,
+    tipY + 3.2,
+    enemy.x - 6.4,
+    tipY + 3.2,
+  ]);
+  gfx.stroke({ width: 1.1, color: 0xff_f4_c2, alpha: 0.78 });
+}
+
+function drawBossOffscreenArrow(
   gfx: Graphics,
   bossX: number,
   bossY: number,
@@ -370,6 +417,8 @@ function drawMiniBossOffscreenArrow(
   camY: number,
   viewW: number,
   viewH: number,
+  color: number,
+  size: number,
 ): void {
   const marginX = 34;
   const marginTop = 108;
@@ -381,7 +430,6 @@ function drawMiniBossOffscreenArrow(
   const x = Math.max(left, Math.min(right, bossX));
   const y = Math.max(top, Math.min(bottom, bossY));
   const angle = Math.atan2(bossY - y, bossX - x);
-  const size = 11;
   gfx.poly([
     x + Math.cos(angle) * size,
     y + Math.sin(angle) * size,
@@ -390,7 +438,7 @@ function drawMiniBossOffscreenArrow(
     x + Math.cos(angle - 2.45) * size * 0.72,
     y + Math.sin(angle - 2.45) * size * 0.72,
   ]);
-  gfx.fill({ color: MINI_BOSS_OFFSCREEN_COLOR, alpha: 0.88 });
+  gfx.fill({ color, alpha: 0.88 });
   gfx.poly([
     x + Math.cos(angle) * size,
     y + Math.sin(angle) * size,
@@ -400,6 +448,33 @@ function drawMiniBossOffscreenArrow(
     y + Math.sin(angle - 2.45) * size * 0.72,
   ]);
   gfx.stroke({ width: 1.2, color: 0xff_e7_b0, alpha: 0.7 });
+}
+
+function drawOrbitalStrike(
+  gfx: {
+    circle: (x: number, y: number, radius: number) => void;
+    fill: (style: { color: number; alpha: number }) => void;
+    stroke: (style: { width: number; color: number; alpha: number }) => void;
+    moveTo: (x: number, y: number) => void;
+    lineTo: (x: number, y: number) => void;
+  },
+  strike: OrbitalStrike,
+): void {
+  if (strike.phase === "telegraph") {
+    const t = 1 - strike.remainingMs / Math.max(1, strike.telegraphMaxMs);
+    gfx.circle(strike.x, strike.y, strike.radius);
+    gfx.fill({ color: BIG_BOSS_ORBITAL_COLOR, alpha: 0.05 + 0.1 * t });
+    drawDashedCircle(gfx, strike.x, strike.y, strike.radius, BIG_BOSS_ORBITAL_COLOR, 0.4 + 0.42 * t, 1.35);
+    gfx.circle(strike.x, strike.y, Math.max(6, strike.radius * (0.18 + 0.22 * t)));
+    gfx.stroke({ width: 1.2, color: BIG_BOSS_ORBITAL_BLAST_COLOR, alpha: 0.35 + 0.4 * t });
+    return;
+  }
+
+  const fade = strike.remainingMs / 220;
+  gfx.circle(strike.x, strike.y, strike.radius);
+  gfx.fill({ color: BIG_BOSS_ORBITAL_BLAST_COLOR, alpha: 0.12 + 0.16 * fade });
+  gfx.circle(strike.x, strike.y, strike.radius);
+  gfx.stroke({ width: 2, color: BIG_BOSS_ORBITAL_COLOR, alpha: 0.55 + 0.3 * fade });
 }
 
 function drawDeathShard(gfx: Graphics, shard: DeathShard): void {
@@ -716,6 +791,13 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     const inView = (x: number, y: number, radius: number): boolean =>
       x + radius >= viewLeft && x - radius <= viewRight && y + radius >= viewTop && y - radius <= viewBottom;
 
+    for (const strike of state.orbitalStrikes) {
+      if (!inView(strike.x, strike.y, strike.radius + 8)) {
+        continue;
+      }
+      drawOrbitalStrike(zonesGfx, strike);
+    }
+
     for (const zone of state.jammerZones) {
       if (!inView(zone.x, zone.y, zone.radius)) {
         continue;
@@ -916,7 +998,10 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
             view,
           )
         : telegraphing && inView(enemy.aimX, enemy.aimY, 96);
-      const cullPad = enemy.isElite || def?.shape === "crusher" ? enemy.radius + 36 : enemy.radius + 24;
+      const cullPad =
+        enemy.isElite || def?.shape === "crusher" || def?.shape === "omega"
+          ? enemy.radius + 42
+          : enemy.radius + 24;
       if (!inView(enemy.x, enemy.y, cullPad) && !telegraphVisible) {
         continue;
       }
@@ -951,7 +1036,23 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         enemiesGfx.stroke({ width: 2.1, color: ELITE_RING_GOLD, alpha: 0.96 });
       }
 
-      if (def?.shape === "crusher") {
+      if (def?.shape === "omega") {
+        const phase2 = enemy.maxHp > 0 && enemy.hp / enemy.maxHp < 0.5;
+        const body = phase2 ? BIG_BOSS_PHASE2_COLOR : color;
+        const accent = phase2 ? BIG_BOSS_PHASE2_ACCENT : BIG_BOSS_ACCENT_COLOR;
+        enemiesGfx.circle(enemy.x, enemy.y, enemy.radius + 8);
+        enemiesGfx.stroke({ width: 2.2, color: accent, alpha: 0.72 });
+        drawRegularPolygon(enemiesGfx, enemy.x, enemy.y, enemy.radius, 8, -Math.PI / 8);
+        enemiesGfx.fill({ color: body, alpha: 0.96 });
+        drawRegularPolygon(enemiesGfx, enemy.x, enemy.y, enemy.radius * 0.62, 8, Math.PI / 8);
+        enemiesGfx.fill({ color: BIG_BOSS_CORE_COLOR, alpha: 0.94 });
+        enemiesGfx.circle(enemy.x, enemy.y, enemy.radius * 0.28);
+        enemiesGfx.fill({ color: accent, alpha: 0.95 });
+        enemiesGfx.circle(enemy.x, enemy.y, enemy.radius * 0.12);
+        enemiesGfx.fill({ color: 0xff_f4_d2, alpha: 0.95 });
+        drawRegularPolygon(enemiesGfx, enemy.x, enemy.y, enemy.radius, 8, -Math.PI / 8);
+        enemiesGfx.stroke({ width: 2.2, color: accent, alpha: 0.9 });
+      } else if (def?.shape === "crusher") {
         enemiesGfx.poly(crusherPoints(enemy.x, enemy.y, enemy.radius));
         enemiesGfx.fill({ color, alpha: 0.96 });
         enemiesGfx.rect(enemy.x - enemy.radius * 0.78, enemy.y - enemy.radius * 0.78, enemy.radius * 1.56, 7);
@@ -1083,14 +1184,38 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       }
 
       if (enemy.supportBuffed) {
-        const buffY = enemy.isElite ? enemy.y - enemy.radius - 16.5 : enemy.y - enemy.radius - 3.2;
-        enemiesGfx.circle(enemy.x, buffY, 2.15);
-        enemiesGfx.fill({ color: 0xff_e7_8a, alpha: 0.92 });
+        if (def?.shape === "crusher" || def?.shape === "omega") {
+          drawBossRelayBoost(enemiesGfx, enemy, def.shape);
+        } else {
+          const buffY = enemy.isElite ? enemy.y - enemy.radius - 16.5 : enemy.y - enemy.radius - 3.2;
+          enemiesGfx.circle(enemy.x, buffY, 2.15);
+          enemiesGfx.fill({ color: 0xff_e7_8a, alpha: 0.92 });
+        }
+      }
+    }
+
+    const bigBoss = livingBigBoss(state);
+    const bigBossRuntime = state.bigBoss;
+    if (bigBoss && bigBossRuntime && (bigBossRuntime.phase === "laserTelegraph" || bigBossRuntime.phase === "laserSpin")) {
+      const beams = bigBossLaserBeams(bigBoss, bigBossRuntime.laserAngle);
+      const active = bigBossRuntime.phase === "laserSpin";
+      const beamColor = active ? BIG_BOSS_LASER_ACTIVE_COLOR : BIG_BOSS_LASER_TELEGRAPH_COLOR;
+      for (const beam of beams) {
+        enemiesGfx.moveTo(beam.x1, beam.y1);
+        enemiesGfx.lineTo(beam.x2, beam.y2);
+        enemiesGfx.stroke({
+          width: active ? beam.width : Math.max(2, beam.width * 0.45),
+          color: beamColor,
+          alpha: active ? 0.88 : 0.62,
+        });
       }
     }
 
     if (miniBoss && !inView(miniBoss.x, miniBoss.y, miniBoss.radius)) {
-      drawMiniBossOffscreenArrow(enemiesGfx, miniBoss.x, miniBoss.y, camX, camY, viewW, viewH);
+      drawBossOffscreenArrow(enemiesGfx, miniBoss.x, miniBoss.y, camX, camY, viewW, viewH, MINI_BOSS_OFFSCREEN_COLOR, 11);
+    }
+    if (bigBoss && !inView(bigBoss.x, bigBoss.y, bigBoss.radius)) {
+      drawBossOffscreenArrow(enemiesGfx, bigBoss.x, bigBoss.y, camX, camY, viewW, viewH, BIG_BOSS_OFFSCREEN_COLOR, 13);
     }
 
     const player = state.player;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { ENEMIES, WEAPONS } from "../src/data";
+import { BIG_BOSS_ENEMY_ID, ENEMIES, MINI_BOSS_ENEMY_ID, WEAPONS } from "../src/data";
 import { FIXED_DT } from "../src/engine/loop";
-import { createGame, spawnEnemy, stepGame } from "../src/engine/simulation";
+import { createGame, spawnBigBoss, spawnEnemy, spawnMiniBoss, stepGame } from "../src/engine/simulation";
 import { isSupportBuffed, refreshSupportAuras } from "../src/engine/support";
 import type { GameState } from "../src/engine/types";
 
@@ -364,6 +364,34 @@ describe("Relais / Support", () => {
       pin(rangeRelay, 400, 0);
     });
     expect(afterLeave).toBeCloseTo(16);
+  });
+
+  it("applique encore l'aura Relais au Broyeur et au Noyau Oméga", () => {
+    const game = createGame({ seed: 2413, autoSpawn: false });
+    game.weapons = [];
+    const mini = spawnMiniBoss(game, 80, 0);
+    const big = spawnBigBoss(game, 80, 90);
+    const relay = spawnEnemy(game, "relay", 160, 40);
+    expect(mini).not.toBeNull();
+    expect(big).not.toBeNull();
+    if (!mini || !big) {
+      return;
+    }
+    pin(mini, 80, 0);
+    pin(big, 80, 90);
+    pin(relay, 160, 40);
+    refreshSupportAuras(game);
+    expect(mini.defId).toBe(MINI_BOSS_ENEMY_ID);
+    expect(big.defId).toBe(BIG_BOSS_ENEMY_ID);
+    expect(mini.supportBuffed).toBe(true);
+    expect(big.supportBuffed).toBe(true);
+    expect(isSupportBuffed(game, mini)).toBe(true);
+    expect(isSupportBuffed(game, big)).toBe(true);
+
+    pin(relay, 420, 40);
+    refreshSupportAuras(game);
+    expect(mini.supportBuffed).toBe(false);
+    expect(big.supportBuffed).toBe(false);
   });
 
   it("droppe 5 XP et ne peut pas être Élite", () => {
