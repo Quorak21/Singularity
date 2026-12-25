@@ -10,6 +10,11 @@ import {
 import type { ChassisMasteryProgress } from "../data/chassisMastery";
 import { ELITE_MASTERY_XP_MULTIPLIER } from "../data/elites";
 import {
+  enemyMasteryXpMultiplier,
+  isBossEnemyId,
+  scaledMasteryXp,
+} from "../data/tiers";
+import {
   WEAPON_MASTERY_MAX_LEVEL,
   clampWeaponMastery,
   computeSharedBonuses,
@@ -29,7 +34,7 @@ import {
 import { runObjectDamageBonus } from "../data/objects";
 import { WEAPON_SELECT_ORDER } from "../data/weapons";
 import { spawnExoMasteryLevelFx } from "./fx";
-import type { GameState, WeaponRuntime } from "./types";
+import type { EnemyState, GameState, WeaponRuntime } from "./types";
 import { syncProjectileLifetime } from "./weaponRuntime";
 
 export interface MasteryApplyResult {
@@ -218,9 +223,18 @@ export function incomingPlayerDamage(state: GameState, rawDamage: number): numbe
   return Math.max(0, rawDamage) * (1 - reduction);
 }
 
-export function grantKillMasteryXp(state: GameState, enemyId: string, elite = false): void {
-  const base = masteryXpForEnemy(enemyId);
-  const gained = elite ? base * ELITE_MASTERY_XP_MULTIPLIER : base;
+export function grantKillMasteryXp(state: GameState, enemy: EnemyState): void {
+  const base = masteryXpForEnemy(enemy.defId);
+  const eliteBase = enemy.isElite ? base * ELITE_MASTERY_XP_MULTIPLIER : base;
+  const gained = scaledMasteryXp(
+    eliteBase,
+    enemyMasteryXpMultiplier(
+      state.tier,
+      state.highestUnlockedTier,
+      state.timeMs,
+      isBossEnemyId(enemy.defId),
+    ),
+  );
   if (gained <= 0) {
     return;
   }

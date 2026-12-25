@@ -7,6 +7,12 @@ import {
 } from "../data/mastery";
 import type { WeaponMasteryProgress } from "../data/mastery";
 import {
+  DEFAULT_DIFFICULTY_TIER,
+  MAX_DIFFICULTY_TIER,
+  clampHighestUnlockedTier,
+  clampSelectedTier,
+} from "../data/tiers";
+import {
   SAVE_SCHEMA_VERSION,
   SAVE_STORAGE_KEY,
   createDefaultSave,
@@ -95,6 +101,15 @@ export function normalizeSaveV1(raw: JsonObject): SaveData {
     chassis,
     account: {
       highestTierCleared: asNonNegativeInt(account.highestTierCleared, defaults.account.highestTierCleared),
+      highestUnlockedTier: clampHighestUnlockedTier(
+        asNonNegativeInt(account.highestUnlockedTier, defaults.account.highestUnlockedTier),
+      ),
+      selectedTier: clampSelectedTier(
+        asNonNegativeInt(account.selectedTier, defaults.account.selectedTier),
+        clampHighestUnlockedTier(
+          asNonNegativeInt(account.highestUnlockedTier, defaults.account.highestUnlockedTier),
+        ),
+      ),
       sharedBonuses: serializeSharedBonuses(computeSharedBonuses(weapons, chassis)),
     },
   };
@@ -209,5 +224,59 @@ export function applyRunResult(save: SaveData, result: RunResult): SaveData {
       kills: save.stats.kills + Math.max(0, Math.floor(result.kills)),
       bestTimeMs: Math.max(save.stats.bestTimeMs, Math.max(0, Math.floor(result.timeMs))),
     },
+  };
+}
+
+export function setSelectedTier(save: SaveData, tier: number): SaveData {
+  return {
+    ...save,
+    account: {
+      ...save.account,
+      selectedTier: clampSelectedTier(tier, save.account.highestUnlockedTier),
+    },
+  };
+}
+
+export function unlockDifficultyTier(save: SaveData, tier: number): SaveData {
+  const highestUnlockedTier = Math.max(
+    save.account.highestUnlockedTier,
+    clampHighestUnlockedTier(tier),
+  );
+  return {
+    ...save,
+    account: {
+      ...save.account,
+      highestUnlockedTier,
+      selectedTier: clampSelectedTier(save.account.selectedTier, highestUnlockedTier),
+    },
+  };
+}
+
+export interface VictoryTierUnlock {
+  save: SaveData;
+  justUnlockedTier2: boolean;
+}
+
+/** Victoire Palier 1 contre le Noyau Oméga : débloque le Palier 2. */
+export function applyVictoryTierUnlock(save: SaveData, runTier: number): VictoryTierUnlock {
+  const playedTier = Math.max(DEFAULT_DIFFICULTY_TIER, Math.floor(runTier));
+  const highestTierCleared = Math.max(save.account.highestTierCleared, playedTier);
+  let highestUnlockedTier = save.account.highestUnlockedTier;
+  let justUnlockedTier2 = false;
+  if (playedTier === DEFAULT_DIFFICULTY_TIER && highestUnlockedTier < MAX_DIFFICULTY_TIER) {
+    highestUnlockedTier = MAX_DIFFICULTY_TIER;
+    justUnlockedTier2 = true;
+  }
+  return {
+    save: {
+      ...save,
+      account: {
+        ...save.account,
+        highestTierCleared,
+        highestUnlockedTier,
+        selectedTier: clampSelectedTier(save.account.selectedTier, highestUnlockedTier),
+      },
+    },
+    justUnlockedTier2,
   };
 }

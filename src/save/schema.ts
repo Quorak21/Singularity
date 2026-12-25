@@ -4,6 +4,7 @@ import {
   createDefaultWeaponMasteryMap,
   serializeSharedBonuses,
 } from "../data/mastery";
+import { DEFAULT_DIFFICULTY_TIER } from "../data/tiers";
 
 export const SAVE_SCHEMA_VERSION = 1 as const;
 export const SAVE_STORAGE_KEY = "singularity.save";
@@ -27,6 +28,8 @@ export interface SaveStats {
 
 export interface SaveAccount {
   highestTierCleared: number;
+  highestUnlockedTier: number;
+  selectedTier: number;
   sharedBonuses: Record<string, number>;
 }
 
@@ -58,6 +61,8 @@ export function createDefaultSave(): SaveData {
     chassis,
     account: {
       highestTierCleared: 0,
+      highestUnlockedTier: DEFAULT_DIFFICULTY_TIER,
+      selectedTier: DEFAULT_DIFFICULTY_TIER,
       sharedBonuses: serializeSharedBonuses(computeSharedBonuses(weapons, chassis)),
     },
   };

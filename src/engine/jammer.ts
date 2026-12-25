@@ -43,6 +43,7 @@ export function dropJammerZone(
   x: number,
   y: number,
   zoneDef: EnemyZoneDef,
+  damageScale = 1,
 ): JammerZone {
   if (state.jammerZones.length >= MAX_JAMMER_ZONES) {
     state.jammerZones.shift();
@@ -56,7 +57,7 @@ export function dropJammerZone(
     remainingMs: zoneDef.telegraphMs,
     telegraphMaxMs: zoneDef.telegraphMs,
     durationMs: zoneDef.durationMs,
-    tickDamage: zoneDef.tickDamage,
+    tickDamage: zoneDef.tickDamage * Math.max(0, damageScale),
     tickIntervalMs: zoneDef.tickIntervalMs,
     slowFactor: zoneDef.slowFactor,
     color: zoneDef.color,

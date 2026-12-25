@@ -1,4 +1,4 @@
-export const GAME_VERSION = "0.0.24";
+export const GAME_VERSION = "0.0.25";
 
 export interface ReleaseNoteEntry {
   title: string;
@@ -7,6 +7,10 @@ export interface ReleaseNoteEntry {
 
 /** Changelog rapide des évolutions jouables récentes. */
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "2 paliers, XP dégressive et scaling temporel",
+    detail: "Palier 2 après le Noyau Oméga en Palier 1. Farmer un palier trop bas réduit l’XP de maîtrise. PV, dégâts, XP et Scraps montent de 00:00 à 20:00.",
+  },
   {
     title: "Gros Boss Noyau Oméga à 20:00",
     detail: "Apparition unique en fin de run. S’il reste le Broyeur, les deux boss se battent ensemble. La victoire arrive à la destruction du Noyau Oméga.",
@@ -39,10 +43,6 @@ export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
 
 /** Roadmap grossière pour les testeurs. */
 export const ROADMAP_MILESTONES: ReadonlyArray<ReleaseNoteEntry> = [
-  {
-    title: "2 paliers et XP dégressive",
-    detail: "Palier 2 après le Gros Boss de palier 1, avec un multiplicateur d’XP selon l’écart de palier.",
-  },
   {
     title: "Obstacles et événements dynamiques",
     detail: "Relief d’arène, tempête d’éclairs, panne des lasers, gravité changeante, tour radio.",

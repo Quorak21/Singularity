@@ -7,12 +7,15 @@ export type { SaveData, SaveDataV1 } from "./schema";
 export {
   applyRunMastery,
   applyRunResult,
+  applyVictoryTierUnlock,
   loadSave,
   migrateSave,
   parseSaveJson,
   resetSave,
   serializeSave,
+  setSelectedTier,
+  unlockDifficultyTier,
   withComputedSharedBonuses,
   writeSave,
 } from "./storage";
-export type { RunResult, StorageLike } from "./storage";
+export type { RunResult, StorageLike, VictoryTierUnlock } from "./storage";

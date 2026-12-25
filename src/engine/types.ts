@@ -83,6 +83,7 @@ export interface EnemyState {
   maxHp: number;
   moveSpeed: number;
   contactDamage: number;
+  damageScale: number;
   radius: number;
   xp: number;
   contactCooldownMs: number;
@@ -347,6 +348,8 @@ export interface GameState {
   chassisMasteryXpGained: number;
   sharedBonuses: SharedAccountBonuses;
   runXpFactor: number;
+  tier: number;
+  highestUnlockedTier: number;
 }
 
 export interface CreateGameOptions {
@@ -356,4 +359,6 @@ export interface CreateGameOptions {
   autoSpawn?: boolean;
   weaponMastery?: Record<string, WeaponMasteryProgress>;
   chassisMastery?: Record<string, ChassisMasteryProgress>;
+  tier?: number;
+  highestUnlockedTier?: number;
 }

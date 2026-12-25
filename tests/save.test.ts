@@ -35,6 +35,8 @@ describe("sauvegarde JSON versionnée", () => {
     expect(save.chassis.volt).toEqual({ xp: 0, level: 1 });
     expect(save.chassis.bastion).toEqual({ xp: 0, level: 1 });
     expect(save.account.highestTierCleared).toBe(0);
+    expect(save.account.highestUnlockedTier).toBe(1);
+    expect(save.account.selectedTier).toBe(1);
     expect(save.account.sharedBonuses.weaponDamage).toBe(0);
   });
 
