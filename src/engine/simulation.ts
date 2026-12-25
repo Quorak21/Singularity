@@ -17,6 +17,9 @@ import {
   NANOREPAIR_LIFE_MS,
   NANOREPAIR_RADIUS,
   nanorepairHealAmount,
+  LOOT_SPREAD_PX,
+  NANOREPAIR_DROP_ANGLE,
+  SCRAP_DROP_ANGLE,
   SCRAP_LIFE_MS,
   SCRAP_RADIUS,
   scrapDropForEnemy,
@@ -1023,6 +1026,35 @@ function updateOrbitWeapons(state: GameState, dt: number): void {
   resolveDeadEnemies(state);
 }
 
+function clampLootToArena(x: number, y: number, radius: number): { x: number; y: number } {
+  const maxX = Math.max(0, ARENA.halfWidth - radius);
+  const maxY = Math.max(0, ARENA.halfHeight - radius);
+  return {
+    x: clamp(x, -maxX, maxX),
+    y: clamp(y, -maxY, maxY),
+  };
+}
+
+function offsetFromGem(
+  originX: number,
+  originY: number,
+  itemRadius: number,
+  angle: number,
+): { x: number; y: number } {
+  const place = (heading: number): { x: number; y: number } =>
+    clampLootToArena(
+      originX + Math.cos(heading) * LOOT_SPREAD_PX,
+      originY + Math.sin(heading) * LOOT_SPREAD_PX,
+      itemRadius,
+    );
+  const primary = place(angle);
+  const minSeparation = GEM_RADIUS + itemRadius;
+  if (distSq(originX, originY, primary.x, primary.y) >= minSeparation * minSeparation) {
+    return primary;
+  }
+  return place(angle + Math.PI);
+}
+
 function maybeDropNanorepair(state: GameState, x: number, y: number): void {
   if (state.nanorepairDropCooldownMs > 0) {
     return;
@@ -1030,10 +1062,11 @@ function maybeDropNanorepair(state: GameState, x: number, y: number): void {
   if (state.rng.next() >= NANOREPAIR_DROP_CHANCE) {
     return;
   }
+  const position = offsetFromGem(x, y, NANOREPAIR_RADIUS, NANOREPAIR_DROP_ANGLE);
   state.nanorepairs.push({
     id: nextId(state),
-    x,
-    y,
+    x: position.x,
+    y: position.y,
     heal: NANOREPAIR_HEAL,
     radius: NANOREPAIR_RADIUS,
     lifeMs: NANOREPAIR_LIFE_MS,
@@ -1049,10 +1082,11 @@ function maybeDropScrap(state: GameState, enemy: EnemyState): void {
   if (state.rng.next() >= drop.chance) {
     return;
   }
+  const position = offsetFromGem(enemy.x, enemy.y, SCRAP_RADIUS, SCRAP_DROP_ANGLE);
   state.scrapDrops.push({
     id: nextId(state),
-    x: enemy.x,
-    y: enemy.y,
+    x: position.x,
+    y: position.y,
     value: drop.amount,
     radius: SCRAP_RADIUS,
     lifeMs: SCRAP_LIFE_MS,

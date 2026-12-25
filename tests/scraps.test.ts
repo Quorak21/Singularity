@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  ARENA,
   CHASSIS,
   DEFAULT_CHASSIS_ID,
+  ENEMIES,
   GEM_MAGNET_FACTOR,
+  GEM_RADIUS,
   JAMMER_ENEMY_ID,
+  LOOT_SPREAD_MAX_PX,
+  LOOT_SPREAD_MIN_PX,
+  NANOREPAIR_HEAL,
+  NANOREPAIR_RADIUS,
   RELAY_ENEMY_ID,
   SCRAP_DROPS,
   SCRAP_LIFE_MS,
@@ -23,6 +30,15 @@ import { formatScrapsHud } from "../src/ui/format";
 
 function idle() {
   return { x: 0, y: 0 };
+}
+
+function insideArena(x: number, y: number, radius: number): boolean {
+  return (
+    x >= -ARENA.halfWidth + radius &&
+    x <= ARENA.halfWidth - radius &&
+    y >= -ARENA.halfHeight + radius &&
+    y <= ARENA.halfHeight - radius
+  );
 }
 
 function mockLootRolls(
@@ -83,6 +99,72 @@ describe("Scraps au sol", () => {
       expect(missed.kills).toBe(1);
       expect(missed.scrapDrops).toHaveLength(0);
     }
+  });
+
+  it("droppe toujours la gemme d'XP et décale le Scrap à côté, dans l'arène", () => {
+    const game = createGame({ seed: 194, autoSpawn: false });
+    game.weapons = [];
+    mockLootRolls(game, 0, 0);
+    const enemy = spawnEnemy(game, "scrapDrone", 220, 0);
+    const enemyXp = enemy.xp;
+    enemy.hp = 0;
+    stepGame(game, idle(), FIXED_DT);
+
+    expect(game.kills).toBe(1);
+    expect(game.gems).toHaveLength(1);
+    expect(game.gems[0]?.value).toBe(enemyXp);
+    expect(game.scrapDrops).toHaveLength(1);
+    expect(game.nanorepairs).toHaveLength(1);
+
+    const gem = game.gems[0];
+    const scrap = game.scrapDrops[0];
+    const pack = game.nanorepairs[0];
+    expect(gem).toBeDefined();
+    expect(scrap).toBeDefined();
+    expect(pack).toBeDefined();
+    if (!gem || !scrap || !pack) {
+      return;
+    }
+
+    const scrapDist = Math.hypot(scrap.x - gem.x, scrap.y - gem.y);
+    const packDist = Math.hypot(pack.x - gem.x, pack.y - gem.y);
+    expect(scrap.x === gem.x && scrap.y === gem.y).toBe(false);
+    expect(scrapDist).toBeGreaterThanOrEqual(LOOT_SPREAD_MIN_PX);
+    expect(scrapDist).toBeLessThanOrEqual(LOOT_SPREAD_MAX_PX);
+    expect(scrapDist).toBeGreaterThanOrEqual(GEM_RADIUS + SCRAP_RADIUS);
+    expect(packDist).toBeGreaterThanOrEqual(GEM_RADIUS + NANOREPAIR_RADIUS);
+    expect(Math.hypot(scrap.x - pack.x, scrap.y - pack.y)).toBeGreaterThanOrEqual(
+      SCRAP_RADIUS + NANOREPAIR_RADIUS,
+    );
+
+    expect(insideArena(gem.x, gem.y, gem.radius)).toBe(true);
+    expect(insideArena(scrap.x, scrap.y, scrap.radius)).toBe(true);
+    expect(insideArena(pack.x, pack.y, pack.radius)).toBe(true);
+    expect(pack.heal).toBe(NANOREPAIR_HEAL);
+
+    const edge = createGame({ seed: 195, autoSpawn: false });
+    edge.weapons = [];
+    mockLootRolls(edge, 0.999, 0);
+    const hunter = ENEMIES.scrapDrone;
+    expect(hunter).toBeDefined();
+    const edgeX = ARENA.halfWidth - (hunter?.radius ?? 12);
+    const edgeEnemy = spawnEnemy(edge, "scrapDrone", edgeX, 0);
+    edgeEnemy.hp = 0;
+    stepGame(edge, idle(), FIXED_DT);
+    expect(edge.gems).toHaveLength(1);
+    expect(edge.scrapDrops).toHaveLength(1);
+    const edgeGem = edge.gems[0];
+    const edgeScrap = edge.scrapDrops[0];
+    expect(edgeGem).toBeDefined();
+    expect(edgeScrap).toBeDefined();
+    if (!edgeGem || !edgeScrap) {
+      return;
+    }
+    expect(edgeScrap.x === edgeGem.x && edgeScrap.y === edgeGem.y).toBe(false);
+    expect(Math.hypot(edgeScrap.x - edgeGem.x, edgeScrap.y - edgeGem.y)).toBeGreaterThanOrEqual(
+      GEM_RADIUS + SCRAP_RADIUS,
+    );
+    expect(insideArena(edgeScrap.x, edgeScrap.y, edgeScrap.radius)).toBe(true);
   });
 
   it("attire un Scrap dans le rayon de ramassage effectif, bonus Drones inclus", () => {

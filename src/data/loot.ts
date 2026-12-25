@@ -15,6 +15,13 @@ export const NANOREPAIR_LIFE_MS = 20_000;
 export const NANOREPAIR_COLOR = 0x39_ff_14;
 export const NANOREPAIR_CORE_COLOR = 0xd8_ff_d0;
 
+/** Écart radial des drops secondaires par rapport à la gemme d'XP. */
+export const LOOT_SPREAD_MIN_PX = 14;
+export const LOOT_SPREAD_MAX_PX = 18;
+export const LOOT_SPREAD_PX = 16;
+export const SCRAP_DROP_ANGLE = 0;
+export const NANOREPAIR_DROP_ANGLE = Math.PI;
+
 export interface ScrapDropDef {
   chance: number;
   amount: number;
