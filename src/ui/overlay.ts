@@ -23,6 +23,7 @@ import {
   effectiveMasteryXpMultiplier,
   formatDifficultyTierName,
   formatMasteryXpPercent,
+  DYNAMIC_EVENTS,
 } from "../data";
 import { livingBigBoss } from "../engine/boss";
 import { livingMiniBoss } from "../engine/miniboss";
@@ -86,6 +87,7 @@ export interface UiHandlers {
   onDevSpawnFormation?: (formationId: string) => void;
   onDevAddScraps?: () => void;
   onDevUnlockTier2?: () => void;
+  onDevStartLightningStorm?: () => void;
 }
 
 export interface GameUi {
@@ -206,7 +208,14 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const bigBossFill = el("span");
   bigBossBar.append(bigBossFill);
   bigBossHud.append(bigBossHead, bigBossBar);
-  timerBlock.append(timer, timerBar, miniBossHud, bigBossHud);
+  const eventHud = el("div", "hud-event hidden");
+  const eventTitle = el("div", "hud-event-title", "TEMPÊTE D'ÉCLAIRS");
+  const eventDetail = el("div", "hud-event-detail", "Éclairs : dégâts ennemis & joueur");
+  const eventBar = el("div", "bar event");
+  const eventFill = el("span");
+  eventBar.append(eventFill);
+  eventHud.append(eventTitle, eventDetail, eventBar);
+  timerBlock.append(timer, timerBar, miniBossHud, bigBossHud, eventHud);
   const metaHud = el("div", "hud-meta");
   const palierHud = el("div", "hud-palier", "Palier 1");
   const kills = el("div", "hud-kills", "Kills 0");
@@ -281,6 +290,12 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     unlockTierBtn.type = "button";
     unlockTierBtn.addEventListener("click", () => handlers.onDevUnlockTier2?.());
     tierList.append(unlockTierBtn);
+    const eventTitleDev = el("div", "dev-panel-title", "DEV · ÉVÉNEMENTS");
+    const eventList = el("div", "dev-panel-list");
+    const lightningBtn = el("button", "dev-spawn interactive", "Tempête d'éclairs");
+    lightningBtn.type = "button";
+    lightningBtn.addEventListener("click", () => handlers.onDevStartLightningStorm?.());
+    eventList.append(lightningBtn);
     const formationTitle = el("div", "dev-panel-title", "DEV · FORMATIONS");
     const formationList = el("div", "dev-panel-list");
     for (const formation of SPAWN_DIRECTOR.formations) {
@@ -300,6 +315,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       scrapList,
       tierTitle,
       tierList,
+      eventTitleDev,
+      eventList,
       formationTitle,
       formationList,
     );
@@ -770,6 +787,14 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         : "";
       const bigBossRatio = bigBoss && bigBoss.maxHp > 0 ? clamp01(bigBoss.hp / bigBoss.maxHp) : 0;
       const bigBossBoosted = Boolean(bigBoss?.supportBuffed);
+      const activeEvent = state.activeEvent;
+      const eventDef = activeEvent ? DYNAMIC_EVENTS[activeEvent.id] : undefined;
+      const eventTitleText = eventDef?.hudTitle ?? "";
+      const eventDetailText = eventDef?.hudDetail ?? "";
+      const eventRatio =
+        activeEvent && activeEvent.durationMs > 0
+          ? clamp01(activeEvent.remainingMs / activeEvent.durationMs)
+          : 0;
       const hudKey = [
         hpText,
         xpText,
@@ -790,6 +815,9 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         bigBossRatio.toFixed(3),
         bigBossPhase2 ? "1" : "0",
         bigBossBoosted ? "1" : "0",
+        eventTitleText,
+        eventDetailText,
+        eventRatio.toFixed(3),
       ].join("|");
       if (hudKey === lastHudKey) {
         return;
@@ -829,6 +857,14 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         bigBossHud.classList.remove("phase2");
         setHidden(bigBossBoost, true);
         setHidden(bigBossHud, true);
+      }
+      if (activeEvent && eventDef) {
+        eventTitle.textContent = eventTitleText;
+        eventDetail.textContent = eventDetailText;
+        eventFill.style.width = `${eventRatio * 100}%`;
+        setHidden(eventHud, false);
+      } else {
+        setHidden(eventHud, true);
       }
     },
     showLevelUp(state: GameState): void {

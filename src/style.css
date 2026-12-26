@@ -333,6 +333,40 @@ body,
   background: #ffc14a;
 }
 
+.hud-event {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  width: 100%;
+  min-width: 196px;
+  padding-top: 2px;
+}
+
+.hud-event-title {
+  color: #b8f7ff;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-align: center;
+}
+
+.hud-event-detail {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+.bar.event {
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.bar.event > span {
+  background: #3ee0ff;
+}
+
 .hud-kills {
   color: var(--muted);
 }
@@ -1030,7 +1064,8 @@ button.reset-save.armed {
   }
 
   .hud-miniboss,
-  .hud-bigboss {
+  .hud-bigboss,
+  .hud-event {
     min-width: 176px;
   }
 

@@ -48,6 +48,12 @@ import {
   getScrapChestCost,
   overclockNeonAccent,
   overclockNeonStyle,
+  LIGHTNING_BLAST_MS,
+  LIGHTNING_BOLT_COLOR,
+  LIGHTNING_BOLT_CORE_COLOR,
+  LIGHTNING_FILL_COLOR,
+  LIGHTNING_RING_COLOR,
+  LIGHTNING_TELEGRAPH_COLOR,
 } from "../data";
 import { isPlayerInChestRange } from "../engine/chests";
 import { cameraShakeOffset, formatExoMasteryPopup, formatFxNumber } from "../engine/fx";
@@ -68,6 +74,7 @@ import type {
   GameState,
   JammerZone,
   LaserBeam,
+  LightningStrike,
   OrbitalStrike,
   ProjectileState,
 } from "../engine/types";
@@ -457,6 +464,50 @@ function drawBossOffscreenArrow(
   gfx.stroke({ width: 1.2, color: 0xff_e7_b0, alpha: 0.7 });
 }
 
+function drawLightningStrike(
+  gfx: {
+    circle: (x: number, y: number, radius: number) => void;
+    fill: (style: { color: number; alpha: number }) => void;
+    stroke: (style: { width: number; color: number; alpha: number }) => void;
+    moveTo: (x: number, y: number) => void;
+    lineTo: (x: number, y: number) => void;
+  },
+  strike: LightningStrike,
+): void {
+  if (strike.phase === "telegraph") {
+    const t = 1 - strike.remainingMs / Math.max(1, strike.telegraphMaxMs);
+    const fillAlpha = 0.06 + 0.2 * t;
+    gfx.circle(strike.x, strike.y, strike.radius);
+    gfx.fill({ color: LIGHTNING_FILL_COLOR, alpha: fillAlpha });
+    gfx.circle(strike.x, strike.y, strike.radius);
+    gfx.stroke({ width: 1.6, color: LIGHTNING_TELEGRAPH_COLOR, alpha: 0.42 + 0.38 * t });
+    const shrink = strike.radius * (1 - 0.82 * t);
+    gfx.circle(strike.x, strike.y, Math.max(5, shrink));
+    gfx.stroke({ width: 1.35, color: LIGHTNING_RING_COLOR, alpha: 0.38 + 0.42 * t });
+    return;
+  }
+
+  const fade = Math.max(0, strike.remainingMs / Math.max(1, LIGHTNING_BLAST_MS));
+  gfx.circle(strike.x, strike.y, strike.radius);
+  gfx.fill({ color: LIGHTNING_FILL_COLOR, alpha: 0.1 + 0.14 * fade });
+  gfx.circle(strike.x, strike.y, strike.radius);
+  gfx.stroke({ width: 2.1, color: LIGHTNING_TELEGRAPH_COLOR, alpha: 0.38 + 0.42 * fade });
+  gfx.circle(strike.x, strike.y, Math.max(8, strike.radius * (0.28 + 0.18 * fade)));
+  gfx.stroke({ width: 1.5, color: LIGHTNING_RING_COLOR, alpha: 0.45 + 0.4 * fade });
+
+  const topY = strike.y - strike.radius * 2.35;
+  gfx.moveTo(strike.x + 5, topY);
+  gfx.lineTo(strike.x - 7, strike.y - strike.radius * 1.15);
+  gfx.lineTo(strike.x + 6, strike.y - strike.radius * 0.42);
+  gfx.lineTo(strike.x - 2, strike.y + 2);
+  gfx.stroke({ width: 2.4, color: LIGHTNING_BOLT_CORE_COLOR, alpha: 0.28 + 0.5 * fade });
+  gfx.moveTo(strike.x + 5, topY);
+  gfx.lineTo(strike.x - 7, strike.y - strike.radius * 1.15);
+  gfx.lineTo(strike.x + 6, strike.y - strike.radius * 0.42);
+  gfx.lineTo(strike.x - 2, strike.y + 2);
+  gfx.stroke({ width: 1.15, color: LIGHTNING_BOLT_COLOR, alpha: 0.42 + 0.5 * fade });
+}
+
 function drawOrbitalStrike(
   gfx: {
     circle: (x: number, y: number, radius: number) => void;
@@ -843,6 +894,14 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         continue;
       }
       drawOrbitalStrike(zonesGfx, strike);
+    }
+
+    for (const strike of state.lightningStrikes) {
+      const reach = strike.radius * 2.5;
+      if (!inView(strike.x, strike.y, reach)) {
+        continue;
+      }
+      drawLightningStrike(zonesGfx, strike);
     }
 
     for (const zone of state.jammerZones) {

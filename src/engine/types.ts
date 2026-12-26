@@ -1,6 +1,7 @@
 import type { ChassisMasteryProgress } from "../data/chassisMastery";
 import type { SharedAccountBonuses, WeaponMasteryProgress } from "../data/mastery";
 import type { OverclockVisualTier } from "../data/overclock";
+import type { DynamicEventId } from "../data/events";
 import type { LevelUpChoice, ObstacleKind, WeaponKind } from "../data/types";
 import type { Rng } from "./rng";
 
@@ -298,6 +299,26 @@ export interface JammerZone {
   color: number;
 }
 
+export interface DynamicEventRuntime {
+  id: DynamicEventId;
+  remainingMs: number;
+  durationMs: number;
+}
+
+export type LightningStrikePhase = "telegraph" | "blast";
+
+export interface LightningStrike {
+  id: number;
+  x: number;
+  y: number;
+  radius: number;
+  phase: LightningStrikePhase;
+  remainingMs: number;
+  telegraphMaxMs: number;
+  enemyDamage: number;
+  playerDamage: number;
+}
+
 export interface GameState {
   status: RunStatus;
   timeMs: number;
@@ -331,6 +352,10 @@ export interface GameState {
   lasers: Array<LaserBeam>;
   jammerZones: Array<JammerZone>;
   jammerTickMs: number;
+  activeEvent: DynamicEventRuntime | null;
+  nextEventMs: number;
+  lightningStrikes: Array<LightningStrike>;
+  nextLightningStrikeMs: number;
   spawnBudget: number;
   specialistBudget: number;
   pendingSpawnId: string | null;
