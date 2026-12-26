@@ -2,6 +2,13 @@ import { Application, Container, Graphics, Text } from "pixi.js";
 import {
   ARENA,
   CHASSIS,
+  OBSTACLE_BEVEL_COLOR,
+  OBSTACLE_BODY_COLOR,
+  OBSTACLE_FRAME_COLOR,
+  OBSTACLE_MARK_AMBER,
+  OBSTACLE_MARK_CYAN,
+  OBSTACLE_SHADOW_COLOR,
+  OBSTACLE_STRIPE_COLOR,
   DEFAULT_CHASSIS_ID,
   ELITE_HP_BAR_BACK,
   ELITE_HP_BAR_FILL,
@@ -617,6 +624,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
 
   const world = new Container();
   const grid = new Graphics();
+  const obstaclesGfx = new Graphics();
   const zonesGfx = new Graphics();
   const gemsGfx = new Graphics();
   const scrapsGfx = new Graphics();
@@ -632,6 +640,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
   const toastTexts: Array<Text> = [];
   world.addChild(
     grid,
+    obstaclesGfx,
     zonesGfx,
     gemsGfx,
     scrapsGfx,
@@ -756,6 +765,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     world.position.set(viewW / 2 - camX + shake.x, viewH / 2 - camY + shake.y);
 
     zonesGfx.clear();
+    obstaclesGfx.clear();
     gemsGfx.clear();
     scrapsGfx.clear();
     chestsGfx.clear();
@@ -790,6 +800,43 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     const view = { left: viewLeft, right: viewRight, top: viewTop, bottom: viewBottom };
     const inView = (x: number, y: number, radius: number): boolean =>
       x + radius >= viewLeft && x - radius <= viewRight && y + radius >= viewTop && y - radius <= viewBottom;
+
+    for (const obstacle of state.obstacles) {
+      const reach = Math.max(obstacle.halfWidth, obstacle.halfHeight) + 12;
+      if (!inView(obstacle.x, obstacle.y, reach)) {
+        continue;
+      }
+      const left = obstacle.x - obstacle.halfWidth;
+      const top = obstacle.y - obstacle.halfHeight;
+      const width = obstacle.halfWidth * 2;
+      const height = obstacle.halfHeight * 2;
+      obstaclesGfx.rect(left + 5, top + 6, width, height);
+      obstaclesGfx.fill({ color: OBSTACLE_SHADOW_COLOR, alpha: 0.34 });
+      obstaclesGfx.rect(left, top, width, height);
+      obstaclesGfx.fill({ color: OBSTACLE_BODY_COLOR, alpha: 0.97 });
+      obstaclesGfx.rect(left + 4, top + 4, Math.max(2, width - 8), Math.max(2, height - 8));
+      obstaclesGfx.stroke({ width: 1.35, color: OBSTACLE_BEVEL_COLOR, alpha: 0.82 });
+      obstaclesGfx.rect(left, top, width, height);
+      obstaclesGfx.stroke({ width: 2.35, color: OBSTACLE_FRAME_COLOR, alpha: 0.96 });
+      const mark = obstacle.kind === "pillar" ? OBSTACLE_MARK_CYAN : OBSTACLE_MARK_AMBER;
+      if (obstacle.kind === "wall") {
+        const stripeW = Math.max(10, width - 18);
+        obstaclesGfx.rect(obstacle.x - stripeW / 2, obstacle.y - 5.2, stripeW, 2.4);
+        obstaclesGfx.fill({ color: OBSTACLE_STRIPE_COLOR, alpha: 0.42 });
+        obstaclesGfx.rect(obstacle.x - stripeW / 2, obstacle.y + 2.8, stripeW, 2.4);
+        obstaclesGfx.fill({ color: mark, alpha: 0.38 });
+      } else if (obstacle.kind === "block") {
+        obstaclesGfx.rect(left + 8, obstacle.y - 2.2, Math.max(10, width - 16), 4.4);
+        obstaclesGfx.fill({ color: OBSTACLE_STRIPE_COLOR, alpha: 0.4 });
+        obstaclesGfx.rect(obstacle.x - 8, obstacle.y - 1.4, 16, 2.8);
+        obstaclesGfx.fill({ color: mark, alpha: 0.48 });
+      } else {
+        obstaclesGfx.rect(obstacle.x - 8, obstacle.y - 1.5, 16, 3);
+        obstaclesGfx.fill({ color: mark, alpha: 0.52 });
+        obstaclesGfx.rect(obstacle.x - 1.5, obstacle.y - 8, 3, 16);
+        obstaclesGfx.fill({ color: mark, alpha: 0.44 });
+      }
+    }
 
     for (const strike of state.orbitalStrikes) {
       if (!inView(strike.x, strike.y, strike.radius + 8)) {

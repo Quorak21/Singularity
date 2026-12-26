@@ -16,11 +16,6 @@ Slice 0 jouable : exo-squelettes, armes, roster, maîtrise, Hangar, lisibilité 
 
 ## Slice 1 — Map, coffres, boss, events
 
-### PR #26 — Obstacles de map
-
-- Obstacles post-apo qui gênent le joueur et servent à kiter
-- Collision simple, lisible en greybox
-
 ### PR #27 — Event : tempête d’éclairs
 
 - Event temporaire : dégâts ennemis **et** joueur

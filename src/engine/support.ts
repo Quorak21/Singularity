@@ -1,4 +1,4 @@
-import { ENEMIES, RELAY_ENEMY_ID } from "../data";
+import { ENEMIES, RELAY_ENEMY_ID, isBossEnemyId, temporalSpeedMultiplier } from "../data";
 import type { EnemySupportDef } from "../data/types";
 import { distSq } from "./math";
 import type { EnemyState, GameState } from "./types";
@@ -77,12 +77,15 @@ export function enemyDamageTaken(state: GameState, enemy: EnemyState, rawDamage:
 }
 
 export function enemyMoveSpeed(state: GameState, enemy: EnemyState): number {
+  const timed = isBossEnemyId(enemy.defId)
+    ? enemy.moveSpeed
+    : enemy.moveSpeed * temporalSpeedMultiplier(state.timeMs);
   const support = relaySupportDef();
   if (!support || enemy.hp <= 0 || isRelayEnemy(enemy)) {
-    return enemy.moveSpeed;
+    return timed;
   }
   if (!enemy.supportBuffed && !isSupportBuffed(state, enemy)) {
-    return enemy.moveSpeed;
+    return timed;
   }
-  return enemy.moveSpeed * support.moveSpeedFactor;
+  return timed * support.moveSpeedFactor;
 }

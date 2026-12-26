@@ -21,6 +21,7 @@ import { circlesOverlap } from "./collision";
 import { spawnChestOpenFx, spawnRunToast } from "./fx";
 import { nextEntityId } from "./ids";
 import { distSq } from "./math";
+import { isClearOfObstacles } from "./obstacles";
 import type { ChestState, GameState } from "./types";
 
 function chestCenterLimit(): { maxX: number; maxY: number } {
@@ -50,6 +51,9 @@ export function isSafeChestPosition(
     return false;
   }
   if (!farEnough(x, y, state.player.x, state.player.y, SCRAP_CHEST_PLAYER_CLEARANCE)) {
+    return false;
+  }
+  if (!isClearOfObstacles(state, x, y, SCRAP_CHEST_RADIUS)) {
     return false;
   }
   for (const chest of state.chests) {

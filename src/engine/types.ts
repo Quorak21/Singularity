@@ -1,7 +1,7 @@
 import type { ChassisMasteryProgress } from "../data/chassisMastery";
 import type { SharedAccountBonuses, WeaponMasteryProgress } from "../data/mastery";
 import type { OverclockVisualTier } from "../data/overclock";
-import type { LevelUpChoice, WeaponKind } from "../data/types";
+import type { LevelUpChoice, ObstacleKind, WeaponKind } from "../data/types";
 import type { Rng } from "./rng";
 
 export type RunStatus = "playing" | "paused" | "levelup" | "gameover" | "victory";
@@ -146,6 +146,15 @@ export interface ChestState {
   x: number;
   y: number;
   radius: number;
+}
+
+export interface ObstacleState {
+  id: number;
+  kind: ObstacleKind;
+  x: number;
+  y: number;
+  halfWidth: number;
+  halfHeight: number;
 }
 
 export interface RunToast {
@@ -312,6 +321,7 @@ export interface GameState {
   nanorepairs: Array<NanorepairState>;
   scrapDrops: Array<ScrapState>;
   chests: Array<ChestState>;
+  obstacles: Array<ObstacleState>;
   fx: Array<FxBurst>;
   toasts: Array<RunToast>;
   popups: Array<CombatPopup>;

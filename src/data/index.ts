@@ -1,5 +1,21 @@
 export { ARENA, CONTACT_COOLDOWN_MS, CONTACT_SEPARATION, MAX_ENEMIES } from "./arena";
 export {
+  OBSTACLE_BEVEL_COLOR,
+  OBSTACLE_BODY_COLOR,
+  OBSTACLE_COUNT_MAX,
+  OBSTACLE_COUNT_MIN,
+  OBSTACLE_FRAME_COLOR,
+  OBSTACLE_LAYOUT,
+  OBSTACLE_MARK_AMBER,
+  OBSTACLE_MARK_CYAN,
+  OBSTACLE_SHADOW_COLOR,
+  OBSTACLE_STRIPE_COLOR,
+  OBSTACLE_MIN_GAP,
+  OBSTACLE_SPAWN_CLEAR_RADIUS,
+  OBSTACLE_WALL_MARGIN,
+  isObstacleKind,
+} from "./obstacles";
+export {
   CAMERA_SHAKE_MAX_PX,
   CAMERA_SHAKE_MS,
   DAMAGE_POPUP_DRIFT_PX_PER_SEC,
@@ -102,6 +118,12 @@ export {
   MAX_ENEMY_RADIUS,
   MAX_JAMMER_ZONES,
   RELAY_ENEMY_ID,
+  SHOOTER_FIRE_RANGE,
+  SHOOTER_PREFERRED_RANGE,
+  SHOOTER_PROJECTILE_ARENA_PAD,
+  SHOOTER_PROJECTILE_LIFETIME,
+  SHOOTER_PROJECTILE_SPEED,
+  shooterArenaTravelPx,
   SCRAP_DRONE_ENEMY_ID,
   SHOOTER_ENEMY_ID,
   SNIPER_ENEMY_ID,
@@ -215,7 +237,12 @@ export {
   RUN_DURATION_MS,
   RUN_TIME_CAP_BUFFER_MS,
 } from "./run";
-export { SPAWN_DIRECTOR } from "./spawn";
+export {
+  FORWARD_SPAWN_CHANCE,
+  FORWARD_SPAWN_CONE_HALF_ANGLE,
+  HUNTER_SPEED_VARIANCE,
+  SPAWN_DIRECTOR,
+} from "./spawn";
 export { CHANGELOG, GAME_VERSION, ROADMAP_MILESTONES } from "./releaseNotes";
 export type { ReleaseNoteEntry } from "./releaseNotes";
 export {
@@ -232,6 +259,8 @@ export {
   TEMPORAL_HP_START,
   TEMPORAL_SCRAP_END,
   TEMPORAL_SCRAP_START,
+  TEMPORAL_SPEED_END,
+  TEMPORAL_SPEED_START,
   TEMPORAL_XP_END,
   TEMPORAL_XP_START,
   clampDifficultyTier,
@@ -255,6 +284,7 @@ export {
   temporalDamageMultiplier,
   temporalHpMultiplier,
   temporalScrapMultiplier,
+  temporalSpeedMultiplier,
   temporalXpMultiplier,
 } from "./tiers";
 export type { DifficultyTierDef } from "./tiers";
@@ -353,6 +383,8 @@ export type {
   FormationScalePoint,
   LevelUpChoice,
   LevelUpChoiceKind,
+  ObstacleKind,
+  ObstacleSlotDef,
   PieceUpgradePool,
   RarityDef,
   RarityId,

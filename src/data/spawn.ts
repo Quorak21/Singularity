@@ -1,6 +1,13 @@
 import { RUN_DURATION_MS } from "./run";
 import type { SpawnDirectorDef } from "./types";
 
+/** Part des spawns de masse placés dans le cône devant la marche du joueur. */
+export const FORWARD_SPAWN_CHANCE = 0.38;
+/** Demi-angle du cône avant, en radians (~32°). */
+export const FORWARD_SPAWN_CONE_HALF_ANGLE = 0.55;
+/** Variance déterministe de vitesse des Chasseurs au spawn. */
+export const HUNTER_SPEED_VARIANCE = 0.08;
+
 export const SPAWN_DIRECTOR: SpawnDirectorDef = {
   budgetPerSecondStart: 1.2,
   budgetPerSecondEnd: 7.4,

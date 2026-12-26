@@ -18,6 +18,8 @@ export const TEMPORAL_XP_START = 1;
 export const TEMPORAL_XP_END = 1.8;
 export const TEMPORAL_SCRAP_START = 1;
 export const TEMPORAL_SCRAP_END = 1.5;
+export const TEMPORAL_SPEED_START = 1;
+export const TEMPORAL_SPEED_END = 1.22;
 
 export interface DifficultyTierDef {
   id: number;
@@ -129,6 +131,10 @@ export function temporalXpMultiplier(elapsedMs: number): number {
 
 export function temporalScrapMultiplier(elapsedMs: number): number {
   return lerp(TEMPORAL_SCRAP_START, TEMPORAL_SCRAP_END, runTimeProgress(elapsedMs));
+}
+
+export function temporalSpeedMultiplier(elapsedMs: number): number {
+  return lerp(TEMPORAL_SPEED_START, TEMPORAL_SPEED_END, runTimeProgress(elapsedMs));
 }
 
 export function isBossEnemyId(enemyId: string): boolean {

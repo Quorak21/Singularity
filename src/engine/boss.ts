@@ -28,6 +28,7 @@ import {
 } from "../data";
 import { clampEntityToArena, clampPointToArena } from "./arenaClamp";
 import { circleHitsSegment, circlesOverlap } from "./collision";
+import { resolveEntityAgainstObstacles } from "./obstacles";
 import { notePlayerHit } from "./fx";
 import { nextEntityId } from "./ids";
 import { playerIgnoresDamage } from "./jammer";
@@ -338,7 +339,9 @@ export function updateBigBoss(state: GameState, dt: number): void {
     const speed = enemyMoveSpeed(state, enemy);
     enemy.x += dir.x * speed * dt;
     enemy.y += dir.y * speed * dt;
+    resolveEntityAgainstObstacles(state, enemy);
     clampEntityToArena(enemy);
+    resolveEntityAgainstObstacles(state, enemy);
     runtime.phaseMs = Math.max(0, runtime.phaseMs - dtMs);
     if (runtime.phaseMs <= 0) {
       beginNextAttack(state, enemy, runtime);

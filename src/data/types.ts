@@ -249,6 +249,18 @@ export interface ArenaDef {
   halfHeight: number;
 }
 
+export type ObstacleKind = "block" | "pillar" | "wall";
+
+export interface ObstacleSlotDef {
+  id: string;
+  kind: ObstacleKind;
+  x: number;
+  y: number;
+  halfWidth: number;
+  halfHeight: number;
+  jitter: number;
+}
+
 export interface DashDef {
   durationMs: number;
   cooldownMs: number;

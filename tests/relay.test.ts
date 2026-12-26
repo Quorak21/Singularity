@@ -258,6 +258,7 @@ describe("Relais / Support", () => {
     const speedGame = createGame({ seed: 108, autoSpawn: false });
     speedGame.weapons = [];
     const speedHunter = spawnEnemy(speedGame, "scrapDrone", 240, 0);
+    speedHunter.moveSpeed = ENEMIES.scrapDrone?.moveSpeed ?? speedHunter.moveSpeed;
     const speedA = spawnEnemy(speedGame, "relay", 300, 30);
     const speedB = spawnEnemy(speedGame, "relay", 300, -30);
     const startX = speedHunter.x;
@@ -275,6 +276,7 @@ describe("Relais / Support", () => {
     const solo = createGame({ seed: 109, autoSpawn: false });
     solo.weapons = [];
     const soloHunter = spawnEnemy(solo, "scrapDrone", 240, 0);
+    soloHunter.moveSpeed = ENEMIES.scrapDrone?.moveSpeed ?? soloHunter.moveSpeed;
     const soloRelay = spawnEnemy(solo, "relay", 300, 0);
     const soloStart = soloHunter.x;
     for (let i = 0; i < 30; i += 1) {

@@ -54,8 +54,8 @@ function killEnemyOf(
   enemyId: string,
   scrapRoll: number,
 ): void {
-  mockLootRolls(game, 0.999, scrapRoll);
   const enemy = spawnEnemy(game, enemyId, 220, 0);
+  mockLootRolls(game, 0.999, scrapRoll);
   enemy.hp = 0;
   stepGame(game, idle(), FIXED_DT);
 }
@@ -102,8 +102,8 @@ describe("Scraps au sol", () => {
   it("droppe toujours la gemme d'XP et décale le Scrap à côté, dans l'arène", () => {
     const game = createGame({ seed: 194, autoSpawn: false });
     game.weapons = [];
-    mockLootRolls(game, 0, 0);
     const enemy = spawnEnemy(game, "scrapDrone", 220, 0);
+    mockLootRolls(game, 0, 0);
     const enemyXp = enemy.xp;
     enemy.hp = 0;
     stepGame(game, idle(), FIXED_DT);
@@ -141,11 +141,11 @@ describe("Scraps au sol", () => {
 
     const edge = createGame({ seed: 195, autoSpawn: false });
     edge.weapons = [];
-    mockLootRolls(edge, 0.999, 0);
     const hunter = ENEMIES.scrapDrone;
     expect(hunter).toBeDefined();
     const edgeX = ARENA.halfWidth - (hunter?.radius ?? 12);
     const edgeEnemy = spawnEnemy(edge, "scrapDrone", edgeX, 0);
+    mockLootRolls(edge, 0.999, 0);
     edgeEnemy.hp = 0;
     stepGame(edge, idle(), FIXED_DT);
     expect(edge.gems).toHaveLength(1);

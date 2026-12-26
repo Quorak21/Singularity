@@ -1,11 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { ENEMIES } from "../src/data";
+import {
+  ARENA,
+  ENEMIES,
+  SHOOTER_FIRE_RANGE,
+  SHOOTER_PREFERRED_RANGE,
+  SHOOTER_PROJECTILE_LIFETIME,
+  SHOOTER_PROJECTILE_SPEED,
+  shooterArenaTravelPx,
+} from "../src/data";
 import { FIXED_DT } from "../src/engine/loop";
 import { createGame, spawnEnemy, stepGame } from "../src/engine/simulation";
 import type { GameState, ProjectileState } from "../src/engine/types";
 
 function idle(dash = false) {
   return { x: 0, y: 0, dash };
+}
+
+function survive(game: GameState): void {
+  game.player.hp = 10_000;
+  game.player.maxHp = 10_000;
 }
 
 function shooterDef() {
@@ -78,7 +91,7 @@ describe("Tireur", () => {
     const shooter = spawnEnemy(game, "shooter", 90, 0);
     const startDist = distToPlayer(game, shooter.x, shooter.y);
 
-    for (let i = 0; i < 180; i += 1) {
+    for (let i = 0; i < 320; i += 1) {
       stepGame(game, idle(), FIXED_DT);
     }
 
@@ -180,6 +193,95 @@ describe("Tireur", () => {
     expect(game.player.dashing).toBe(true);
     expect(game.player.hp).toBe(hp);
     expect(game.projectiles.some((shot) => shot.owner === "enemy")).toBe(true);
+  });
+
+  it("augmente franchement la portée de confort et de tir", () => {
+    const def = shooterDef();
+    const ranged = def.ranged;
+    if (!ranged) {
+      return;
+    }
+    expect(SHOOTER_PREFERRED_RANGE / 240).toBeGreaterThanOrEqual(1.35);
+    expect(SHOOTER_PREFERRED_RANGE / 240).toBeLessThanOrEqual(1.45);
+    expect(SHOOTER_FIRE_RANGE / 340).toBeGreaterThanOrEqual(1.35);
+    expect(SHOOTER_FIRE_RANGE / 340).toBeLessThanOrEqual(1.45);
+    expect(ranged.preferredRange).toBe(SHOOTER_PREFERRED_RANGE);
+    expect(ranged.fireRange).toBe(SHOOTER_FIRE_RANGE);
+    expect(ranged.fireRange).toBeGreaterThan(ranged.preferredRange + ranged.rangeSlack);
+  });
+
+  it("garde le projectile en vie assez longtemps pour traverser l'arène", () => {
+    const def = shooterDef();
+    const ranged = def.ranged;
+    if (!ranged) {
+      return;
+    }
+    expect(ranged.projectileLifetime).toBe(SHOOTER_PROJECTILE_LIFETIME);
+    expect(ranged.projectileLifetime).toBeGreaterThanOrEqual(
+      shooterArenaTravelPx() / SHOOTER_PROJECTILE_SPEED,
+    );
+
+    const game = createGame({ seed: 67, autoSpawn: false });
+    game.weapons = [];
+    game.obstacles = [];
+    game.player.x = 0;
+    game.player.y = 220;
+    game.projectiles.push({
+      id: 910,
+      x: -ARENA.halfWidth + 40,
+      y: 0,
+      vx: ranged.projectileSpeed,
+      vy: 0,
+      damage: ranged.projectileDamage,
+      radius: ranged.projectileRadius,
+      lifeMs: ranged.projectileLifetime * 1000,
+      color: ranged.projectileColor,
+      pierceRemaining: 0,
+      hitIds: [],
+      owner: "enemy",
+    });
+
+    const oldLifeSteps = Math.ceil(2.6 / FIXED_DT);
+    for (let i = 0; i < oldLifeSteps; i += 1) {
+      survive(game);
+      stepGame(game, idle(), FIXED_DT);
+    }
+    expect(enemyShots(game).length).toBeGreaterThan(0);
+
+    const leave = stepUntil(
+      game,
+      () => enemyShots(game).length === 0,
+      Math.ceil((ARENA.halfWidth * 2 + 200) / ranged.projectileSpeed / FIXED_DT) + 30,
+    );
+    expect(leave).toBe(true);
+  });
+
+  it("détruit le projectile du Tireur au contact d'un obstacle", () => {
+    const game = createGame({ seed: 68, autoSpawn: false });
+    game.weapons = [];
+    game.obstacles = [{ id: 91, kind: "block", x: 80, y: 0, halfWidth: 20, halfHeight: 36 }];
+    game.player.x = 0;
+    game.player.y = 200;
+    const ranged = shooterDef().ranged;
+    if (!ranged) {
+      return;
+    }
+    game.projectiles.push({
+      id: 911,
+      x: 20,
+      y: 0,
+      vx: ranged.projectileSpeed,
+      vy: 0,
+      damage: ranged.projectileDamage,
+      radius: ranged.projectileRadius,
+      lifeMs: ranged.projectileLifetime * 1000,
+      color: ranged.projectileColor,
+      pierceRemaining: 0,
+      hitIds: [],
+      owner: "enemy",
+    });
+    stepGame(game, idle(), 0.5);
+    expect(enemyShots(game)).toHaveLength(0);
   });
 
   it("droppe plus d'XP que le Chasseur", () => {

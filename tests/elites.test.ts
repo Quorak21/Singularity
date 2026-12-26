@@ -118,7 +118,8 @@ describe("Élites périodiques", () => {
     expect(eliteHunter.maxHp).toBe(hunter.maxHp * ELITE_HP_MULTIPLIER);
     expect(eliteHunter.hp).toBe(eliteHunter.maxHp);
     expect(eliteHunter.contactDamage).toBe(hunter.contactDamage * ELITE_DAMAGE_MULTIPLIER);
-    expect(eliteHunter.moveSpeed).toBeCloseTo(hunter.moveSpeed * ELITE_SPEED_MULTIPLIER);
+    expect(eliteHunter.moveSpeed).toBeGreaterThanOrEqual(hunter.moveSpeed * ELITE_SPEED_MULTIPLIER * 0.92);
+    expect(eliteHunter.moveSpeed).toBeLessThanOrEqual(hunter.moveSpeed * ELITE_SPEED_MULTIPLIER * 1.08);
     expect(eliteHunter.xp).toBe(hunter.xp * ELITE_XP_MULTIPLIER);
     expect(enemySpawnRadius(SCRAP_DRONE_ENEMY_ID, true)).toBeCloseTo(eliteHunter.radius);
 
