@@ -19,6 +19,10 @@ import {
   SHOOTER_ENEMY_ID,
   SPAWN_DIRECTOR,
   eliteIntervalMs,
+  enemyDamageMultiplier,
+  enemyHpMultiplier,
+  enemyRunXpMultiplier,
+  isBossEnemyId,
 } from "../data";
 import type {
   EnemyDef,
@@ -74,7 +78,11 @@ export function spawnEnemy(
 ): EnemyState {
   const def = requireEnemy(defId);
   const asElite = elite && def.canBeElite;
-  const hp = asElite ? def.maxHp * ELITE_HP_MULTIPLIER : def.maxHp;
+  const boss = isBossEnemyId(def.id);
+  const hpScale = enemyHpMultiplier(state.tier, state.timeMs, boss);
+  const damageScale = enemyDamageMultiplier(state.tier, state.timeMs, boss);
+  const runXpScale = enemyRunXpMultiplier(state.timeMs, boss);
+  const hp = (asElite ? def.maxHp * ELITE_HP_MULTIPLIER : def.maxHp) * hpScale;
   const enemy: EnemyState = {
     id: nextEntityId(state),
     defId: def.id,
@@ -83,9 +91,10 @@ export function spawnEnemy(
     hp,
     maxHp: hp,
     moveSpeed: asElite ? def.moveSpeed * ELITE_SPEED_MULTIPLIER : def.moveSpeed,
-    contactDamage: asElite ? def.contactDamage * ELITE_DAMAGE_MULTIPLIER : def.contactDamage,
+    contactDamage: (asElite ? def.contactDamage * ELITE_DAMAGE_MULTIPLIER : def.contactDamage) * damageScale,
+    damageScale,
     radius: asElite ? def.radius * ELITE_RADIUS_MULTIPLIER : def.radius,
-    xp: asElite ? def.xp * ELITE_XP_MULTIPLIER : def.xp,
+    xp: (asElite ? def.xp * ELITE_XP_MULTIPLIER : def.xp) * runXpScale,
     contactCooldownMs: 0,
     hitFlashMs: 0,
     telegraphMs: 0,

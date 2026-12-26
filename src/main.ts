@@ -24,7 +24,17 @@ import {
 } from "./engine";
 import type { GameState } from "./engine/types";
 import { createRenderer } from "./render/renderer";
-import { applyRunMastery, applyRunResult, loadSave, resetSave, writeSave } from "./save";
+import {
+  applyRunMastery,
+  applyRunResult,
+  applyVictoryTierUnlock,
+  loadSave,
+  resetSave,
+  setSelectedTier,
+  unlockDifficultyTier,
+  writeSave,
+} from "./save";
+import { MAX_DIFFICULTY_TIER } from "./data";
 import type { SaveData } from "./save/schema";
 import { createUi } from "./ui";
 import type { GameUi } from "./ui";
@@ -46,6 +56,7 @@ async function boot(): Promise<void> {
   let shownLevelUpKey = "";
   let shownRunEnd = false;
   let shownPause = false;
+  let tier2JustUnlocked = false;
   const uiBox: { current: GameUi | undefined } = { current: undefined };
 
   const renderer = await createRenderer(mountGame);
@@ -66,6 +77,11 @@ async function boot(): Promise<void> {
     recordedRunEnd = true;
     save = applyRunResult(save, { kills: state.kills, timeMs: state.timeMs });
     save = applyRunMastery(save, state.weaponMastery, state.chassisMastery);
+    if (state.status === "victory") {
+      const unlocked = applyVictoryTierUnlock(save, state.tier);
+      save = unlocked.save;
+      tier2JustUnlocked = unlocked.justUnlockedTier2;
+    }
     try {
       writeSave(save);
     } catch {
@@ -78,12 +94,15 @@ async function boot(): Promise<void> {
     shownRunEnd = false;
     shownLevelUpKey = "";
     shownPause = false;
+    tier2JustUnlocked = false;
     game = createGame({
       seed: Date.now() >>> 0,
       autoSpawn: true,
       chassisId: requireUi().getSelectedChassisId(),
       weaponMastery: save.weapons,
       chassisMastery: save.chassis,
+      tier: save.account.selectedTier,
+      highestUnlockedTier: save.account.highestUnlockedTier,
     });
     const ui = requireUi();
     ui.showRun();
@@ -160,7 +179,17 @@ async function boot(): Promise<void> {
       shownRunEnd = false;
       shownLevelUpKey = "";
       shownPause = false;
+      tier2JustUnlocked = false;
       requireUi().showTitle(save);
+    },
+    onSelectTier: (tier: number) => {
+      save = setSelectedTier(save, tier);
+      try {
+        writeSave(save);
+      } catch {
+        // Quota, mode privé, ou stockage indisponible : le choix reste local.
+      }
+      requireUi().refreshMenu(save);
     },
     onResume: resumeRun,
     onResetSave: () => {
@@ -227,6 +256,23 @@ async function boot(): Promise<void> {
         return;
       }
       spawnFormationById(game, formationId);
+    },
+    onDevUnlockTier2: () => {
+      save = unlockDifficultyTier(save, MAX_DIFFICULTY_TIER);
+      try {
+        writeSave(save);
+      } catch {
+        // Quota, mode privé, ou stockage indisponible : le cheat reste local.
+      }
+      if (game) {
+        game.highestUnlockedTier = save.account.highestUnlockedTier;
+      }
+      const ui = requireUi();
+      if (!game) {
+        ui.refreshMenu(save);
+        return;
+      }
+      ui.updateHud(game);
     },
     onDevAddScraps: () => {
       if (!game || !addDevScraps(game)) {
@@ -336,7 +382,7 @@ async function boot(): Promise<void> {
         persistRun(game);
         if (!shownRunEnd) {
           if (game.status === "victory") {
-            ui.showVictory(game, save);
+            ui.showVictory(game, save, tier2JustUnlocked);
           } else {
             ui.showGameOver(game, save);
           }

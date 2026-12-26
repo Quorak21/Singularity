@@ -532,6 +532,76 @@ button.reset-save.armed {
   margin: 0 0 18px;
 }
 
+.tier-select {
+  margin: 0 0 16px;
+}
+
+.tier-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.tier-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid rgba(62, 224, 255, 0.22);
+  background: rgba(8, 14, 20, 0.45);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tier-card strong {
+  color: var(--cyan);
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tier-card span,
+.tier-mastery,
+.tier-warning {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.tier-card.selected {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 1px rgba(62, 224, 255, 0.35);
+}
+
+.tier-card.locked,
+.tier-card:disabled {
+  cursor: default;
+  opacity: 0.62;
+}
+
+.tier-mastery {
+  margin-top: 8px;
+}
+
+.tier-warning {
+  margin-top: 4px;
+  color: var(--amber);
+}
+
+.hud-palier {
+  color: var(--muted);
+}
+
+.victory-unlock {
+  margin: 0 0 14px;
+  color: var(--amber);
+  font-size: 16px;
+}
+
 .chassis-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -978,6 +1048,7 @@ button.reset-save.armed {
 
   .upgrade-grid,
   .chassis-grid,
+  .tier-row,
   .milestone-list {
     grid-template-columns: 1fr;
   }

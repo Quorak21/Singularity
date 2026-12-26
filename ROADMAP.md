@@ -16,12 +16,6 @@ Slice 0 jouable : exo-squelettes, armes, roster, maîtrise, Hangar, lisibilité 
 
 ## Slice 1 — Map, coffres, boss, events
 
-### PR #25 — 2 paliers + XP dégressive
-
-- 2 paliers de difficulté, déblocage du palier 2 après le Gros Boss de palier 1
-- Multiplicateur `1 / (1 + 2.5 * delta^2)`
-- Save : paliers
-
 ### PR #26 — Obstacles de map
 
 - Obstacles post-apo qui gênent le joueur et servent à kiter

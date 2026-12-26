@@ -4,8 +4,12 @@ import {
   CHANGELOG,
   CHASSIS,
   DEFAULT_CHASSIS_ID,
+  DEFAULT_DIFFICULTY_TIER,
+  DIFFICULTY_TIERS,
   ENEMIES,
   GAME_VERSION,
+  MAX_DIFFICULTY_TIER,
+  TIER_2_UNLOCK_HINT,
   MINI_BOSS_ENEMY_ID,
   MINI_BOSS_NAME,
   OBJECTS,
@@ -15,6 +19,10 @@ import {
   SPAWN_DIRECTOR,
   formatRunObjectLine,
   weaponOverclockLevel,
+  clampSelectedTier,
+  effectiveMasteryXpMultiplier,
+  formatDifficultyTierName,
+  formatMasteryXpPercent,
 } from "../data";
 import { livingBigBoss } from "../engine/boss";
 import { livingMiniBoss } from "../engine/miniboss";
@@ -61,6 +69,7 @@ export interface UiHandlers {
   onStart: () => void;
   onReplay: () => void;
   onMenu: () => void;
+  onSelectTier: (tier: number) => void;
   onChooseUpgrade: (upgradeId: string) => void;
   onResume: () => void;
   onResetSave: () => void;
@@ -76,6 +85,7 @@ export interface UiHandlers {
   onDevJumpNearEnd?: () => void;
   onDevSpawnFormation?: (formationId: string) => void;
   onDevAddScraps?: () => void;
+  onDevUnlockTier2?: () => void;
 }
 
 export interface GameUi {
@@ -92,7 +102,7 @@ export interface GameUi {
   showPause: (state: GameState) => void;
   hidePause: () => void;
   showGameOver: (state: GameState, save: SaveData) => void;
-  showVictory: (state: GameState, save: SaveData) => void;
+  showVictory: (state: GameState, save: SaveData, unlockedTier2?: boolean) => void;
   setDevPanelOpen: (open: boolean) => void;
   isDevPanelOpen: () => boolean;
   getSelectedChassisId: () => string;
@@ -198,9 +208,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   bigBossHud.append(bigBossHead, bigBossBar);
   timerBlock.append(timer, timerBar, miniBossHud, bigBossHud);
   const metaHud = el("div", "hud-meta");
+  const palierHud = el("div", "hud-palier", "Palier 1");
   const kills = el("div", "hud-kills", "Kills 0");
   const scraps = el("div", "hud-scraps", "Scraps 0");
-  metaHud.append(kills, scraps);
+  metaHud.append(palierHud, kills, scraps);
   const invincibleBadge = el("div", "dev-badge hidden", "DEV · INVINCIBLE");
   const hudPauseHint = el("div", "hud-hint", "Tab · Pause");
   hud.append(hudLeft, timerBlock, metaHud, invincibleBadge, hudPauseHint);
@@ -264,6 +275,12 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     scrapBtn.type = "button";
     scrapBtn.addEventListener("click", () => handlers.onDevAddScraps?.());
     scrapList.append(scrapBtn);
+    const tierTitle = el("div", "dev-panel-title", "DEV · PALIERS");
+    const tierList = el("div", "dev-panel-list");
+    const unlockTierBtn = el("button", "dev-spawn interactive", "Débloquer Palier 2");
+    unlockTierBtn.type = "button";
+    unlockTierBtn.addEventListener("click", () => handlers.onDevUnlockTier2?.());
+    tierList.append(unlockTierBtn);
     const formationTitle = el("div", "dev-panel-title", "DEV · FORMATIONS");
     const formationList = el("div", "dev-panel-list");
     for (const formation of SPAWN_DIRECTOR.formations) {
@@ -281,6 +298,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       timeList,
       scrapTitle,
       scrapList,
+      tierTitle,
+      tierList,
       formationTitle,
       formationList,
     );
@@ -293,6 +312,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     el("p", "title-subtitle", "Greybox — survivre 20 min dans l'usine morte."),
   );
   const titleChassis = el("div", "chassis-select");
+  const titleTiers = el("div", "tier-select");
   const titleActions = el("div", "title-actions");
   const startBtn = el("button", "primary interactive", "Jouer");
   startBtn.type = "button";
@@ -320,7 +340,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     handlers.onResetSave();
   });
   startBtn.addEventListener("click", disarmReset);
-  titlePanel.append(titleChassis, titleActions, titleStats, resetBtn);
+  titlePanel.append(titleChassis, titleTiers, titleActions, titleStats, resetBtn);
   const versionBadge = el("button", "version-badge interactive", `v${GAME_VERSION}`);
   versionBadge.type = "button";
   versionBadge.setAttribute("aria-label", `Notes de version ${GAME_VERSION}`);
@@ -399,6 +419,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const overTitle = el("h2", "", "Exo-squelette hors service");
   overPanel.append(overTitle);
   const overStats = el("div", "stats-line");
+  const overUnlock = el("p", "victory-unlock hidden", "");
   const overMastery = el("div", "mastery-list gameover-mastery");
   const overPersist = el("p", "", "");
   const replayBtn = el("button", "primary interactive", "Rejouer");
@@ -409,7 +430,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   menuBtn.addEventListener("click", handlers.onMenu);
   const overActions = el("div", "overlay-actions");
   overActions.append(replayBtn, menuBtn);
-  overPanel.append(overStats, overMastery, overPersist, overActions);
+  overPanel.append(overStats, overUnlock, overMastery, overPersist, overActions);
   gameOver.append(overPanel);
 
   host.append(hud, title, metaScreen, notesScreen, levelUp, pause, gameOver);
@@ -498,6 +519,51 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       chassisGrid.append(card);
     }
     titleChassis.append(chassisGrid);
+
+    const selectedTier = clampSelectedTier(save.account.selectedTier, save.account.highestUnlockedTier);
+    titleTiers.replaceChildren(el("div", "hud-label", "Palier"));
+    const tierRow = el("div", "tier-row");
+    for (let tierId = DEFAULT_DIFFICULTY_TIER; tierId <= MAX_DIFFICULTY_TIER; tierId += 1) {
+      const def = DIFFICULTY_TIERS[tierId];
+      if (!def) {
+        continue;
+      }
+      const unlocked = save.account.highestUnlockedTier >= tierId;
+      const button = el("button", unlocked ? "tier-card interactive" : "tier-card locked");
+      button.type = "button";
+      button.disabled = !unlocked;
+      if (tierId === selectedTier) {
+        button.classList.add("selected");
+      }
+      button.append(el("strong", "", def.name));
+      if (!unlocked) {
+        button.append(el("span", "", def.unlockHint || TIER_2_UNLOCK_HINT));
+      } else {
+        const masteryMul = effectiveMasteryXpMultiplier(tierId, save.account.highestUnlockedTier);
+        button.append(el("span", "", `Gain XP maîtrise : ${formatMasteryXpPercent(masteryMul)}`));
+      }
+      if (unlocked) {
+        button.addEventListener("click", () => {
+          handlers.onSelectTier(tierId);
+        });
+      }
+      tierRow.append(button);
+    }
+    titleTiers.append(tierRow);
+    const selectedMastery = effectiveMasteryXpMultiplier(selectedTier, save.account.highestUnlockedTier);
+    titleTiers.append(
+      el("div", "tier-mastery", `Gain XP maîtrise : ${formatMasteryXpPercent(selectedMastery)}`),
+    );
+    if (selectedTier === DEFAULT_DIFFICULTY_TIER && save.account.highestUnlockedTier >= MAX_DIFFICULTY_TIER) {
+      titleTiers.append(
+        el(
+          "div",
+          "tier-warning",
+          `Gain XP maîtrise réduit : ${formatMasteryXpPercent(selectedMastery)} — passe en Palier 2`,
+        ),
+      );
+    }
+
     titleStats.replaceChildren(
       el("div", "", `Runs ${save.stats.runs}`),
       el("div", "", `Kills ${save.stats.kills}`),
@@ -619,7 +685,12 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     }
   });
 
-  const renderRunEnd = (state: GameState, save: SaveData, victory: boolean): void => {
+  const renderRunEnd = (
+    state: GameState,
+    save: SaveData,
+    victory: boolean,
+    unlockedTier2 = false,
+  ): void => {
     setHidden(levelUp, true);
     setHidden(pause, true);
     setHidden(devPanel, true);
@@ -627,11 +698,19 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     overPanel.classList.toggle("victory", victory);
     overTitle.textContent = victory ? "Victoire · Noyau Oméga détruit" : "Exo-squelette hors service";
     overStats.replaceChildren(
+      el("div", "", formatDifficultyTierName(state.tier)),
       el("div", "", `Temps ${formatTime(state.timeMs)}`),
       el("div", "", `Kills ${state.kills}`),
       el("div", "", formatScrapsHud(state.scraps)),
       el("div", "", `Niveau ${state.level}`),
     );
+    if (victory && unlockedTier2) {
+      overUnlock.textContent = "Palier 2 débloqué — ennemis plus coriaces, maîtrise plus rentable.";
+      setHidden(overUnlock, false);
+    } else {
+      overUnlock.textContent = "";
+      setHidden(overUnlock, true);
+    }
     overMastery.replaceChildren();
     for (const line of gameOverChassisLines(state)) {
       overMastery.append(el("div", "mastery-line", line));
@@ -671,6 +750,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       const xpText = formatRunXpHud(state.level, state.xp, state.xpToNext);
       const timerText = formatRunTimerHud(state.timeMs);
       const timerProgress = runTimerProgress(state.timeMs);
+      const palierText = formatDifficultyTierName(state.tier);
       const killsText = `Kills ${state.kills}`;
       const scrapsText = formatScrapsHud(state.scraps);
       const dashMax = Math.max(1, state.player.dashCooldownMaxMs);
@@ -695,6 +775,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         xpText,
         timerText,
         timerProgress.toFixed(3),
+        palierText,
         killsText,
         scrapsText,
         dashCharge.toFixed(3),
@@ -722,6 +803,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       xpFill.style.width = `${clamp01(state.xp / state.xpToNext) * 100}%`;
       timer.textContent = timerText;
       timerFill.style.width = `${timerProgress * 100}%`;
+      palierHud.textContent = palierText;
       kills.textContent = killsText;
       scraps.textContent = scrapsText;
       dashFill.style.width = `${dashCharge * 100}%`;
@@ -788,6 +870,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       const chassisProgress = state.chassisMastery[state.chassisId];
       chassis.append(el("div", "hud-label", chassisDef ? `Exo-squelette · ${chassisDef.name}` : "Exo-squelette"));
       chassis.append(
+        el("div", "pause-stat", formatDifficultyTierName(state.tier)),
         el("div", "pause-stat", `PV ${Math.ceil(state.player.hp)} / ${Math.ceil(state.player.maxHp)}`),
         el("div", "pause-stat", formatScrapsHud(state.scraps)),
         el("div", "pause-stat", `Vitesse ${formatUiNumber(state.player.moveSpeed)}`),
@@ -863,8 +946,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     showGameOver(state: GameState, save: SaveData): void {
       renderRunEnd(state, save, false);
     },
-    showVictory(state: GameState, save: SaveData): void {
-      renderRunEnd(state, save, true);
+    showVictory(state: GameState, save: SaveData, unlockedTier2 = false): void {
+      renderRunEnd(state, save, true, unlockedTier2);
     },
     setDevPanelOpen(open: boolean): void {
       if (!import.meta.env.DEV) {

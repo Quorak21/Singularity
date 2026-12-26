@@ -292,9 +292,9 @@ describe("Brouilleur / Zone", () => {
     stepGame(game, idle(), FIXED_DT);
     expect(game.player.hp).toBe(92);
 
-    spawnEnemy(game, "scrapDrone", 0, 0);
+    const drone = spawnEnemy(game, "scrapDrone", 0, 0);
     stepGame(game, idle(), FIXED_DT);
-    expect(game.player.hp).toBe(82);
+    expect(game.player.hp).toBeCloseTo(92 - drone.contactDamage);
   });
 
   it("conserve le timer de tick en sortant brièvement de la zone", () => {

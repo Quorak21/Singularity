@@ -4,6 +4,7 @@ import {
   CONTACT_SEPARATION,
   DASH,
   DEFAULT_CHASSIS_ID,
+  DEFAULT_DIFFICULTY_TIER,
   DEFAULT_WEAPON_ID,
   ELITE_DAMAGE_MULTIPLIER,
   ELITE_FIRST_SPAWN_MS,
@@ -49,6 +50,11 @@ import {
   WEAPONS,
   getExoskeletonSlotCap,
   xpRequiredForLevel,
+  clampHighestUnlockedTier,
+  clampSelectedTier,
+  enemyScrapMultiplier,
+  isBossEnemyId,
+  scaledScrapAmount,
 } from "../data";
 import type { EnemyDef, WeaponDef } from "../data/types";
 import { clampEntityToArena, clampPointToArena } from "./arenaClamp";
@@ -236,6 +242,10 @@ export function createGame(options: CreateGameOptions = {}): GameState {
   const weaponMastery = cloneWeaponMasteryMap(options.weaponMastery);
   const chassisMastery = cloneChassisMasteryMap(options.chassisMastery);
   const startingWeapon = createWeaponRuntime(weapon);
+  const highestUnlockedTier = clampHighestUnlockedTier(
+    options.highestUnlockedTier ?? DEFAULT_DIFFICULTY_TIER,
+  );
+  const tier = clampSelectedTier(options.tier ?? DEFAULT_DIFFICULTY_TIER, highestUnlockedTier);
 
   const state: GameState = {
     status: "playing",
@@ -317,6 +327,8 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     chassisMasteryXpGained: 0,
     sharedBonuses: computeSharedBonuses(weaponMastery, chassisMastery),
     runXpFactor: 1,
+    tier,
+    highestUnlockedTier,
   };
 
   applySharedBonusesToChassis(state, state.sharedBonuses);
@@ -563,7 +575,10 @@ function fireEnemyShot(state: GameState, enemy: EnemyState, def: EnemyDef): void
     y: enemy.y + heading.y * (enemy.radius + 4),
     vx: heading.x * ranged.projectileSpeed,
     vy: heading.y * ranged.projectileSpeed,
-    damage: ranged.projectileDamage * (enemy.isElite ? ELITE_DAMAGE_MULTIPLIER : 1),
+    damage:
+      ranged.projectileDamage *
+      (enemy.isElite ? ELITE_DAMAGE_MULTIPLIER : 1) *
+      enemy.damageScale,
     radius: ranged.projectileRadius,
     lifeMs: ranged.projectileLifetime * 1000,
     color: ranged.projectileColor,
@@ -678,7 +693,7 @@ function fireSniperLaser(state: GameState, enemy: EnemyState, def: EnemyDef): vo
       laser.beamWidth * 0.5,
     )
   ) {
-    applyLaserHit(state, laser.beamDamage);
+    applyLaserHit(state, laser.beamDamage * enemy.damageScale);
   }
 }
 
@@ -777,7 +792,7 @@ function updateJamEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt: 
     comfortBand(dist, zone.preferredRange, zone.rangeSlack) &&
     dist <= zone.dropRange
   ) {
-    dropJammerZone(state, state.player.x, state.player.y, zone);
+    dropJammerZone(state, state.player.x, state.player.y, zone, enemy.damageScale);
     enemy.fireCooldownMs = zone.dropCooldownMs;
   }
 }
@@ -1206,6 +1221,10 @@ function maybeDropNanorepair(state: GameState, x: number, y: number): void {
   capOldest(state.nanorepairs, MAX_NANOREPAIR_DROPS);
 }
 
+function scrapDropMultiplier(state: GameState, enemy: EnemyState): number {
+  return enemyScrapMultiplier(state.tier, state.timeMs, isBossEnemyId(enemy.defId));
+}
+
 function dropScrapPickup(
   state: GameState,
   enemy: EnemyState,
@@ -1217,7 +1236,7 @@ function dropScrapPickup(
     id: nextEntityId(state),
     x: position.x,
     y: position.y,
-    value,
+    value: scaledScrapAmount(value, scrapDropMultiplier(state, enemy)),
     radius: SCRAP_RADIUS,
   });
   mergeOldestLoot(state.scrapDrops, MAX_SCRAP_DROPS, SCRAP_RADIUS, SCRAP_PILE_RADIUS_MAX);
@@ -1264,7 +1283,7 @@ function maybeDropScrap(state: GameState, enemy: EnemyState): void {
 
 function killEnemy(state: GameState, enemy: EnemyState): void {
   state.kills += 1;
-  grantKillMasteryXp(state, enemy.defId, enemy.isElite);
+  grantKillMasteryXp(state, enemy);
   state.gems.push({
     id: nextEntityId(state),
     x: enemy.x,

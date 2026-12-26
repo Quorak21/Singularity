@@ -180,7 +180,7 @@ function placeOrbitalStrikes(state: GameState, enemy: EnemyState): void {
       phase: "telegraph",
       remainingMs: telegraphMs,
       telegraphMaxMs: telegraphMs,
-      damage: BIG_BOSS_ORBITAL_DAMAGE,
+      damage: BIG_BOSS_ORBITAL_DAMAGE * enemy.damageScale,
     };
     state.orbitalStrikes.push(strike);
   }
@@ -210,7 +210,7 @@ function fireSpiralShot(state: GameState, enemy: EnemyState, angle: number): voi
     y: enemy.y + dirY * (enemy.radius + 4),
     vx: dirX * BIG_BOSS_PROJECTILE_SPEED,
     vy: dirY * BIG_BOSS_PROJECTILE_SPEED,
-    damage: BIG_BOSS_PROJECTILE_DAMAGE,
+    damage: BIG_BOSS_PROJECTILE_DAMAGE * enemy.damageScale,
     radius: BIG_BOSS_PROJECTILE_RADIUS,
     lifeMs: BIG_BOSS_PROJECTILE_LIFETIME * 1000,
     color: BIG_BOSS_PROJECTILE_COLOR,
@@ -255,7 +255,7 @@ function applyLaserSpinDamage(state: GameState, enemy: EnemyState, runtime: BigB
       if (playerIgnoresDamage(state)) {
         return;
       }
-      applyBossHit(state, BIG_BOSS_LASER_DAMAGE);
+      applyBossHit(state, BIG_BOSS_LASER_DAMAGE * enemy.damageScale);
       runtime.laserHitCooldownMs = scaledMs(BIG_BOSS_LASER_HIT_COOLDOWN_MS, enemy);
       return;
     }

@@ -104,7 +104,7 @@ describe("cooldown de contact par ennemi", () => {
       stepGame(contactThenLaser, idle(), FIXED_DT);
       guard += 1;
     }
-    expect(contactThenLaser.player.hp).toBe(laserHp - (laserDef?.beamDamage ?? 20));
+    expect(contactThenLaser.player.hp).toBeCloseTo(laserHp - (laserDef?.beamDamage ?? 20) * sniper.damageScale);
 
     const contactThenZone = createGame({ seed: 505, autoSpawn: false });
     contactThenZone.weapons = [];

@@ -179,7 +179,7 @@ function fireMiniBossVolley(state: GameState, enemy: EnemyState, wave: number): 
       y: enemy.y + dirY * (enemy.radius + 4),
       vx: dirX * MINI_BOSS_PROJECTILE_SPEED,
       vy: dirY * MINI_BOSS_PROJECTILE_SPEED,
-      damage: MINI_BOSS_PROJECTILE_DAMAGE,
+      damage: MINI_BOSS_PROJECTILE_DAMAGE * enemy.damageScale,
       radius: MINI_BOSS_PROJECTILE_RADIUS,
       lifeMs: MINI_BOSS_PROJECTILE_LIFETIME * 1000,
       color: MINI_BOSS_PROJECTILE_COLOR,
