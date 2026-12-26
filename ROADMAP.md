@@ -16,11 +16,6 @@ Slice 0 jouable : exo-squelettes, armes, roster, maîtrise, Hangar, lisibilité 
 
 ## Slice 1 — Map, coffres, boss, events
 
-### PR #27 — Event : tempête d’éclairs
-
-- Event temporaire : dégâts ennemis **et** joueur
-- Télégraphe visuel
-
 ### PR #28 — Event : panne des lasers
 
 - Event temporaire qui coupe / altère les tirs laser

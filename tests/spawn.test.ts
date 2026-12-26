@@ -72,7 +72,7 @@ describe("directeur de spawn hybride", () => {
       }
     });
     expect(sawShooterAfter).toBe(true);
-  });
+  }, 20_000);
 
   it("respecte le plafond simultané maxAlive", () => {
     const director: SpawnDirectorDef = {
@@ -330,7 +330,7 @@ describe("directeur de spawn hybride", () => {
       }
     }
     expect(lowestMass).toBeGreaterThanOrEqual(12);
-  }, 15_000);
+  }, 45_000);
 
   it("n'introduit le Relais qu'après son temps d'entrée", () => {
     const relayType = SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "relay");

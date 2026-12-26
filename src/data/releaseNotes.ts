@@ -1,4 +1,4 @@
-export const GAME_VERSION = "0.0.26";
+export const GAME_VERSION = "0.0.27";
 
 export interface ReleaseNoteEntry {
   title: string;
@@ -7,6 +7,10 @@ export interface ReleaseNoteEntry {
 
 /** Changelog rapide des évolutions jouables récentes. */
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "Tempête d'éclairs",
+    detail: "Événement dynamique périodique : impacts télégraphiés autour de l'exo-squelette, dégâts aux ennemis et au joueur, Dash et invincibilité protègent.",
+  },
   {
     title: "Obstacles de map et anti-kite",
     detail: "Murs, conteneurs et bunkers structurent l’arène. Les projectiles s’arrêtent au contact. Le Tireur tire plus loin, une partie des spawns arrive devant la marche, et la vitesse des ennemis monte doucement jusqu’à 20:00.",
@@ -49,7 +53,7 @@ export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
 export const ROADMAP_MILESTONES: ReadonlyArray<ReleaseNoteEntry> = [
   {
     title: "Événements dynamiques",
-    detail: "Tempête d’éclairs, panne des lasers, gravité changeante, tour radio.",
+    detail: "Panne des lasers, gravité changeante, tour radio.",
   },
   {
     title: "Terminaux de défi et perks",
