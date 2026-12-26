@@ -1,4 +1,4 @@
-export const GAME_VERSION = "0.0.25";
+export const GAME_VERSION = "0.0.26";
 
 export interface ReleaseNoteEntry {
   title: string;
@@ -7,6 +7,10 @@ export interface ReleaseNoteEntry {
 
 /** Changelog rapide des évolutions jouables récentes. */
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "Obstacles de map et anti-kite",
+    detail: "Blocs, piliers et murets industriels structurent l’arène. Les projectiles s’arrêtent au contact. Une partie des spawns arrive devant la marche, et la vitesse des ennemis monte doucement jusqu’à 20:00.",
+  },
   {
     title: "2 paliers, XP dégressive et scaling temporel",
     detail: "Palier 2 après le Noyau Oméga en Palier 1. Farmer un palier trop bas réduit l’XP de maîtrise (60 % à 1 palier d’écart). PV, dégâts, XP et Scraps montent de 00:00 à 20:00.",
@@ -44,8 +48,8 @@ export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
 /** Roadmap grossière pour les testeurs. */
 export const ROADMAP_MILESTONES: ReadonlyArray<ReleaseNoteEntry> = [
   {
-    title: "Obstacles et événements dynamiques",
-    detail: "Relief d’arène, tempête d’éclairs, panne des lasers, gravité changeante, tour radio.",
+    title: "Événements dynamiques",
+    detail: "Tempête d’éclairs, panne des lasers, gravité changeante, tour radio.",
   },
   {
     title: "Terminaux de défi et perks",

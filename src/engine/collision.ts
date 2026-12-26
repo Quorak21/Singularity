@@ -41,6 +41,35 @@ export function distPointToSegment(
   return Math.hypot(px - (x1 + dx * t), py - (y1 + dy * t));
 }
 
+export function closestPointOnAabb(
+  px: number,
+  py: number,
+  minX: number,
+  minY: number,
+  maxX: number,
+  maxY: number,
+): { x: number; y: number } {
+  return {
+    x: Math.max(minX, Math.min(maxX, px)),
+    y: Math.max(minY, Math.min(maxY, py)),
+  };
+}
+
+export function circleHitsAabb(
+  cx: number,
+  cy: number,
+  radius: number,
+  minX: number,
+  minY: number,
+  maxX: number,
+  maxY: number,
+): boolean {
+  const closest = closestPointOnAabb(cx, cy, minX, minY, maxX, maxY);
+  const dx = cx - closest.x;
+  const dy = cy - closest.y;
+  return dx * dx + dy * dy <= radius * radius;
+}
+
 export function circleHitsSegment(
   cx: number,
   cy: number,

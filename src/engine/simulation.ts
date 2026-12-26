@@ -59,6 +59,13 @@ import {
 import type { EnemyDef, WeaponDef } from "../data/types";
 import { clampEntityToArena, clampPointToArena } from "./arenaClamp";
 import { circleHitsSegment, circlesOverlap } from "./collision";
+import {
+  circleHitsAnyObstacle,
+  generateObstacles,
+  isClearOfObstacles,
+  placeClearOfObstacles,
+  resolveEntityAgainstObstacles,
+} from "./obstacles";
 import { nextEntityId } from "./ids";
 import type { MoveInput } from "./input";
 import { applyLevelUpChoice, rollLevelUpChoices } from "./levelup";
@@ -291,6 +298,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     nanorepairs: [],
     scrapDrops: [],
     chests: [],
+    obstacles: [],
     fx: [],
     toasts: [],
     popups: [],
@@ -338,6 +346,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     state.weaponMastery[startingWeapon.id]?.level ?? 1,
     weaponOverclockLevel(state.weaponMastery[startingWeapon.id] ?? createDefaultWeaponMastery()),
   );
+  state.obstacles = generateObstacles(state);
   spawnInitialChests(state);
   return state;
 }
@@ -530,7 +539,9 @@ function movePlayer(state: GameState, input: MoveInput, dt: number): void {
     player.y += dir.y * speed * dt;
   }
 
+  resolveEntityAgainstObstacles(state, player);
   clampEntityToArena(player);
+  resolveEntityAgainstObstacles(state, player);
 }
 
 function enemyDefOf(enemy: EnemyState): EnemyDef {
@@ -812,7 +823,9 @@ function moveEnemies(state: GameState, dt: number): void {
       enemy.x += dir.x * speed * dt;
       enemy.y += dir.y * speed * dt;
     }
+    resolveEntityAgainstObstacles(state, enemy);
     clampEntityToArena(enemy);
+    resolveEntityAgainstObstacles(state, enemy);
     enemy.hitFlashMs = Math.max(0, enemy.hitFlashMs - dt * 1000);
   }
 
@@ -869,7 +882,9 @@ function moveEnemies(state: GameState, dt: number): void {
   }
 
   for (const enemy of state.enemies) {
+    resolveEntityAgainstObstacles(state, enemy);
     clampEntityToArena(enemy);
+    resolveEntityAgainstObstacles(state, enemy);
   }
 }
 
@@ -1101,7 +1116,9 @@ function applyOrbitKnockback(
 
   enemy.x += dir.x * knockback;
   enemy.y += dir.y * knockback;
+  resolveEntityAgainstObstacles(state, enemy);
   clampEntityToArena(enemy);
+  resolveEntityAgainstObstacles(state, enemy);
 }
 
 function updateOrbitWeapons(state: GameState, dt: number): void {
@@ -1183,23 +1200,33 @@ function updateOrbitWeapons(state: GameState, dt: number): void {
 }
 
 function offsetFromGem(
+  state: GameState,
   originX: number,
   originY: number,
   itemRadius: number,
   angle: number,
 ): { x: number; y: number } {
-  const place = (heading: number): { x: number; y: number } =>
-    clampPointToArena(
+  const place = (heading: number): { x: number; y: number } => {
+    const clamped = clampPointToArena(
       originX + Math.cos(heading) * LOOT_SPREAD_PX,
       originY + Math.sin(heading) * LOOT_SPREAD_PX,
       itemRadius,
     );
-  const primary = place(angle);
+    return placeClearOfObstacles(state, clamped.x, clamped.y, itemRadius);
+  };
   const minSeparation = GEM_RADIUS + itemRadius;
-  if (distSq(originX, originY, primary.x, primary.y) >= minSeparation * minSeparation) {
-    return primary;
+  const candidates = [angle, angle + Math.PI, angle + Math.PI / 2, angle - Math.PI / 2];
+  for (const heading of candidates) {
+    const point = place(heading);
+    if (
+      distSq(originX, originY, point.x, point.y) >= minSeparation * minSeparation &&
+      isClearOfObstacles(state, point.x, point.y, itemRadius)
+    ) {
+      return point;
+    }
   }
-  return place(angle + Math.PI);
+  const origin = clampPointToArena(originX, originY, itemRadius);
+  return placeClearOfObstacles(state, origin.x, origin.y, itemRadius);
 }
 
 function maybeDropNanorepair(state: GameState, x: number, y: number): void {
@@ -1209,7 +1236,7 @@ function maybeDropNanorepair(state: GameState, x: number, y: number): void {
   if (state.rng.next() >= NANOREPAIR_DROP_CHANCE) {
     return;
   }
-  const position = offsetFromGem(x, y, NANOREPAIR_RADIUS, NANOREPAIR_DROP_ANGLE);
+  const position = offsetFromGem(state, x, y, NANOREPAIR_RADIUS, NANOREPAIR_DROP_ANGLE);
   state.nanorepairs.push({
     id: nextEntityId(state),
     x: position.x,
@@ -1231,7 +1258,7 @@ function dropScrapPickup(
   value: number,
   angle = SCRAP_DROP_ANGLE,
 ): void {
-  const position = offsetFromGem(enemy.x, enemy.y, SCRAP_RADIUS, angle);
+  const position = offsetFromGem(state, enemy.x, enemy.y, SCRAP_RADIUS, angle);
   state.scrapDrops.push({
     id: nextEntityId(state),
     x: position.x,
@@ -1366,6 +1393,9 @@ function updateProjectiles(state: GameState, dt: number): void {
     projectile.y += projectile.vy * dt;
     projectile.lifeMs -= dt * 1000;
     if (projectile.lifeMs <= 0 || projectileOutOfArena(projectile)) {
+      continue;
+    }
+    if (circleHitsAnyObstacle(state.obstacles, projectile.x, projectile.y, projectile.radius)) {
       continue;
     }
 

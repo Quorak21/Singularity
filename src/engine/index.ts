@@ -1,4 +1,22 @@
-export { circleHitsSegment, circlesOverlap, circlesSeparate, distPointToSegment } from "./collision";
+export {
+  circleHitsAabb,
+  circleHitsSegment,
+  circlesOverlap,
+  circlesSeparate,
+  closestPointOnAabb,
+  distPointToSegment,
+} from "./collision";
+export {
+  aabbGap,
+  circleHitsAnyObstacle,
+  circleHitsObstacle,
+  generateObstacles,
+  isClearOfObstacles,
+  obstacleClearsOrigin,
+  obstacleInsideWallMargin,
+  resolveCircleAgainstObstacles,
+  resolveEntityAgainstObstacles,
+} from "./obstacles";
 export {
   addDevScraps,
   canAffordScrapChest,
@@ -116,6 +134,7 @@ export type {
   BigBossRuntime,
   MiniBossPhase,
   MiniBossRuntime,
+  ObstacleState,
   OrbitalStrike,
   OrbitalStrikePhase,
   OrbitHitCooldown,

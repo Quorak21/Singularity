@@ -18,6 +18,7 @@ import {
 import { clampEntityToArena, clampPointToArena } from "./arenaClamp";
 import { nextEntityId } from "./ids";
 import { normalize } from "./math";
+import { resolveEntityAgainstObstacles } from "./obstacles";
 import { enemyMoveSpeed } from "./support";
 import type { EnemyState, GameState, MiniBossRuntime } from "./types";
 
@@ -255,7 +256,9 @@ export function updateMiniBoss(state: GameState, dt: number): void {
     const speed = enemyMoveSpeed(state, enemy);
     enemy.x += dir.x * speed * dt;
     enemy.y += dir.y * speed * dt;
+    resolveEntityAgainstObstacles(state, enemy);
     clampEntityToArena(enemy);
+    resolveEntityAgainstObstacles(state, enemy);
     runtime.phaseMs = Math.max(0, runtime.phaseMs - dtMs);
     if (runtime.phaseMs <= 0) {
       startChargeAim(state, enemy, runtime);
@@ -286,7 +289,13 @@ export function updateMiniBoss(state: GameState, dt: number): void {
     enemy.x += runtime.chargeDirX * step;
     enemy.y += runtime.chargeDirY * step;
     runtime.chargeTraveled += step;
+    const hitObstacle = resolveEntityAgainstObstacles(state, enemy);
     clampEntityToArena(enemy);
+    resolveEntityAgainstObstacles(state, enemy);
+    if (hitObstacle) {
+      startRecover(runtime);
+      return;
+    }
     if (runtime.chargeTraveled + 0.01 >= runtime.chargeLength || step <= 0) {
       const end = clampPointToArena(
         runtime.chargeOriginX + runtime.chargeDirX * runtime.chargeLength,
@@ -295,6 +304,9 @@ export function updateMiniBoss(state: GameState, dt: number): void {
       );
       enemy.x = end.x;
       enemy.y = end.y;
+      resolveEntityAgainstObstacles(state, enemy);
+      clampEntityToArena(enemy);
+      resolveEntityAgainstObstacles(state, enemy);
       startRecover(runtime);
     }
     return;
