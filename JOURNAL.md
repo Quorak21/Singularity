@@ -5,7 +5,7 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 ## PR #25 — 2 paliers de difficulté + XP dégressive + scaling temporel
 
 - 2 paliers data-driven : Palier 1 (`×1,0`) débloqué par défaut ; Palier 2 après la première victoire contre le **Noyau Oméga** en Palier 1 (PV `×2,1`, dégâts `×1,45`, XP de maîtrise `×1,75`, Scraps `×1,35`)
-- XP de maîtrise persistante (armes, exo-squelette, Overclock) : `M(Δ) = 1 / (1 + 2,5 · Δ²)` avec `Δ = max(0, palier débloqué − palier joué)` ; l’XP de run n’est pas dégressive
+- XP de maîtrise persistante (armes, exo-squelette, Overclock) : `M(Δ) = 3 / (3 + 2 · Δ²)` avec `Δ = max(0, palier débloqué − palier joué)` (`Δ = 1` → `60 %`) ; l’XP de run n’est pas dégressive
 - Scaling temporel `00:00 → 20:00` selon le temps de run uniquement : PV `×1 → ×4`, dégâts `×1 → ×1,6`, XP `×1 → ×1,8`, Scraps `×1 → ×1,5` (arrondi, min 1)
 - Mini-boss **Broyeur** et Gros Boss **Noyau Oméga** : scaling de palier seulement, sans multiplicateur temporel
 - Save : `highestUnlockedTier` et `selectedTier`, migration rétro-compatible ; sélecteur compact sur l’écran titre, Palier visible en HUD / pause / fin de run

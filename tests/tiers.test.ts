@@ -35,11 +35,12 @@ function killSpawned(game: GameState, enemyId: string): void {
 }
 
 describe("paliers de difficulté et XP dégressive", () => {
-  it("applique M(delta) = 1 / (1 + 2.5 * delta^2) pour delta 0, 1 et 2", () => {
+  it("applique M(delta) = 3 / (3 + 2 * delta^2) pour delta 0, 1, 2 et 3", () => {
     expect(masteryXpDegressiveFactor(1, 1)).toBe(1);
     expect(masteryXpDegressiveFactor(2, 2)).toBe(1);
-    expect(masteryXpDegressiveFactor(2, 1)).toBeCloseTo(1 / 3.5);
-    expect(masteryXpDegressiveFactor(3, 1)).toBeCloseTo(1 / (1 + 2.5 * 4));
+    expect(masteryXpDegressiveFactor(2, 1)).toBe(0.6);
+    expect(masteryXpDegressiveFactor(3, 1)).toBeCloseTo(3 / 11);
+    expect(masteryXpDegressiveFactor(4, 1)).toBeCloseTo(1 / 7);
     expect(masteryXpDegressiveFactor(1, 2)).toBe(1);
   });
 
@@ -107,7 +108,7 @@ describe("paliers de difficulté et XP dégressive", () => {
     farm.weapons = farm.weapons.slice(0, 1);
     killSpawned(farm, "scrapDrone");
     expect(farm.masteryXpGained.pulse).toBe(
-      Math.floor(masteryXpForEnemy("scrapDrone") * (1 / 3.5)),
+      Math.floor(masteryXpForEnemy("scrapDrone") * 0.6),
     );
   });
 

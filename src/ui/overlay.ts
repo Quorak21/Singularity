@@ -540,7 +540,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         button.append(el("span", "", def.unlockHint || TIER_2_UNLOCK_HINT));
       } else {
         const masteryMul = effectiveMasteryXpMultiplier(tierId, save.account.highestUnlockedTier);
-        button.append(el("span", "", `Maîtrise ${formatMasteryXpPercent(masteryMul)}`));
+        button.append(el("span", "", `Gain XP maîtrise : ${formatMasteryXpPercent(masteryMul)}`));
       }
       if (unlocked) {
         button.addEventListener("click", () => {
@@ -552,14 +552,14 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     titleTiers.append(tierRow);
     const selectedMastery = effectiveMasteryXpMultiplier(selectedTier, save.account.highestUnlockedTier);
     titleTiers.append(
-      el("div", "tier-mastery", `XP de maîtrise · ${formatMasteryXpPercent(selectedMastery)}`),
+      el("div", "tier-mastery", `Gain XP maîtrise : ${formatMasteryXpPercent(selectedMastery)}`),
     );
     if (selectedTier === DEFAULT_DIFFICULTY_TIER && save.account.highestUnlockedTier >= MAX_DIFFICULTY_TIER) {
       titleTiers.append(
         el(
           "div",
           "tier-warning",
-          `Maîtrise réduite : ${formatMasteryXpPercent(selectedMastery)} — passe en Palier 2`,
+          `Gain XP maîtrise réduit : ${formatMasteryXpPercent(selectedMastery)} — passe en Palier 2`,
         ),
       );
     }

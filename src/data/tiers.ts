@@ -7,7 +7,8 @@ export const MAX_DIFFICULTY_TIER = 2;
 export const DEFAULT_DIFFICULTY_TIER = 1;
 export const TIER_2_UNLOCK_HINT = "Vaincre le Noyau Oméga (Palier 1)";
 
-export const MASTERY_XP_DEGRESSIVE_K = 2.5;
+export const MASTERY_XP_DEGRESSIVE_BASE = 3;
+export const MASTERY_XP_DEGRESSIVE_DELTA_K = 2;
 
 export const TEMPORAL_HP_START = 1;
 export const TEMPORAL_HP_END = 4;
@@ -85,10 +86,13 @@ export function masteryXpTierDelta(highestUnlockedTier: number, currentTier: num
   return Math.max(0, clampHighestUnlockedTier(highestUnlockedTier) - clampDifficultyTier(currentTier));
 }
 
-/** M(Δ) = 1 / (1 + 2.5 · Δ²). */
+/** M(Δ) = 3 / (3 + 2 · Δ²), équivalent à 1 / (1 + (2/3) · Δ²). */
 export function masteryXpDegressiveFactor(highestUnlockedTier: number, currentTier: number): number {
   const delta = masteryXpTierDelta(highestUnlockedTier, currentTier);
-  return 1 / (1 + MASTERY_XP_DEGRESSIVE_K * delta * delta);
+  return (
+    MASTERY_XP_DEGRESSIVE_BASE /
+    (MASTERY_XP_DEGRESSIVE_BASE + MASTERY_XP_DEGRESSIVE_DELTA_K * delta * delta)
+  );
 }
 
 export function effectiveMasteryXpMultiplier(tier: number, highestUnlockedTier: number): number {

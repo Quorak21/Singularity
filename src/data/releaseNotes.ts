@@ -9,7 +9,7 @@ export interface ReleaseNoteEntry {
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
   {
     title: "2 paliers, XP dégressive et scaling temporel",
-    detail: "Palier 2 après le Noyau Oméga en Palier 1. Farmer un palier trop bas réduit l’XP de maîtrise. PV, dégâts, XP et Scraps montent de 00:00 à 20:00.",
+    detail: "Palier 2 après le Noyau Oméga en Palier 1. Farmer un palier trop bas réduit l’XP de maîtrise (60 % à 1 palier d’écart). PV, dégâts, XP et Scraps montent de 00:00 à 20:00.",
   },
   {
     title: "Gros Boss Noyau Oméga à 20:00",

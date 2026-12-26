@@ -187,7 +187,7 @@ Maîtrise d’armes et d'exo-squelettes, conservée entre les runs.
 L’XP persistante baisse fortement si l’on farme un palier trop bas par rapport au palier visé. \(\Delta\) = écart de palier.
 
 \[
-M(\Delta) = \frac{1}{1 + 2.5 \cdot \Delta^2}
+M(\Delta) = \frac{3}{3 + 2 \cdot \Delta^2}
 \]
 
 Objectif : pousser le joueur vers le palier le plus haut qu’il peut tenir, sans bloquer un farm de confort trop rentable.
@@ -251,7 +251,7 @@ Overclock (k = niveau d’Overclock), armes uniquement, après le cap 100 :
 Dégressivité :
 
 \[
-M(\Delta) = \frac{1}{1 + 2.5 \cdot \Delta^2}
+M(\Delta) = \frac{3}{3 + 2 \cdot \Delta^2}
 \]
 
 ## Loots et perks au sol en run
