@@ -1,7 +1,25 @@
+import { ARENA } from "./arena";
 import { BIG_BOSS_DEF, BIG_BOSS_ENEMY_ID } from "./boss";
 import { ELITE_RADIUS_MULTIPLIER } from "./elites";
 import { MINI_BOSS_DEF, MINI_BOSS_ENEMY_ID } from "./miniboss";
 import type { EnemyDef } from "./types";
+
+export const SHOOTER_PREFERRED_RANGE = 336;
+export const SHOOTER_FIRE_RANGE = 476;
+export const SHOOTER_PROJECTILE_SPEED = 148;
+/** Marge hors murs, alignée sur `projectileOutOfArena`. */
+export const SHOOTER_PROJECTILE_ARENA_PAD = 80;
+
+/** Diagonale complète de l'arène, pads de sortie inclus. */
+export function shooterArenaTravelPx(): number {
+  const spanX = ARENA.halfWidth * 2 + SHOOTER_PROJECTILE_ARENA_PAD * 2;
+  const spanY = ARENA.halfHeight * 2 + SHOOTER_PROJECTILE_ARENA_PAD * 2;
+  return Math.hypot(spanX, spanY);
+}
+
+/** Durée de vie assez longue pour traverser l'arène ; la sortie de map nettoie ensuite. */
+export const SHOOTER_PROJECTILE_LIFETIME =
+  shooterArenaTravelPx() / SHOOTER_PROJECTILE_SPEED + 2;
 
 export const ENEMIES: Record<string, EnemyDef> = {
   scrapDrone: {
@@ -30,14 +48,14 @@ export const ENEMIES: Record<string, EnemyDef> = {
     shape: "diamond",
     canBeElite: true,
     ranged: {
-      preferredRange: 240,
+      preferredRange: SHOOTER_PREFERRED_RANGE,
       rangeSlack: 20,
-      fireRange: 340,
+      fireRange: SHOOTER_FIRE_RANGE,
       telegraphMs: 400,
       fireCooldownMs: 1600,
-      projectileSpeed: 148,
+      projectileSpeed: SHOOTER_PROJECTILE_SPEED,
       projectileRadius: 7,
-      projectileLifetime: 2.6,
+      projectileLifetime: SHOOTER_PROJECTILE_LIFETIME,
       projectileDamage: 12,
       projectileColor: 0xff_4a_d2,
     },

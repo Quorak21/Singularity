@@ -110,6 +110,10 @@ describe("obstacles de map", () => {
 
     expect(first.obstacles.length).toBeGreaterThanOrEqual(OBSTACLE_COUNT_MIN);
     expect(first.obstacles.length).toBeLessThanOrEqual(OBSTACLE_COUNT_MAX);
+    expect(first.obstacles.some((obstacle) => obstacle.halfWidth >= 40 || obstacle.halfHeight >= 40)).toBe(
+      true,
+    );
+    expect(first.obstacles.filter((obstacle) => obstacle.kind === "wall").length).toBeGreaterThanOrEqual(6);
     expect(first.obstacles).toEqual(second.obstacles);
     expect(first.obstacles).not.toEqual(other.obstacles);
 

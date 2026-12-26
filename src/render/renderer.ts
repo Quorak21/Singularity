@@ -7,6 +7,8 @@ import {
   OBSTACLE_FRAME_COLOR,
   OBSTACLE_MARK_AMBER,
   OBSTACLE_MARK_CYAN,
+  OBSTACLE_SHADOW_COLOR,
+  OBSTACLE_STRIPE_COLOR,
   DEFAULT_CHASSIS_ID,
   ELITE_HP_BAR_BACK,
   ELITE_HP_BAR_FILL,
@@ -800,7 +802,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       x + radius >= viewLeft && x - radius <= viewRight && y + radius >= viewTop && y - radius <= viewBottom;
 
     for (const obstacle of state.obstacles) {
-      const reach = Math.max(obstacle.halfWidth, obstacle.halfHeight) + 6;
+      const reach = Math.max(obstacle.halfWidth, obstacle.halfHeight) + 12;
       if (!inView(obstacle.x, obstacle.y, reach)) {
         continue;
       }
@@ -808,21 +810,31 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       const top = obstacle.y - obstacle.halfHeight;
       const width = obstacle.halfWidth * 2;
       const height = obstacle.halfHeight * 2;
+      obstaclesGfx.rect(left + 5, top + 6, width, height);
+      obstaclesGfx.fill({ color: OBSTACLE_SHADOW_COLOR, alpha: 0.34 });
       obstaclesGfx.rect(left, top, width, height);
-      obstaclesGfx.fill({ color: OBSTACLE_BODY_COLOR, alpha: 0.96 });
-      obstaclesGfx.rect(left + 3, top + 3, Math.max(2, width - 6), Math.max(2, height - 6));
-      obstaclesGfx.stroke({ width: 1.15, color: OBSTACLE_BEVEL_COLOR, alpha: 0.72 });
+      obstaclesGfx.fill({ color: OBSTACLE_BODY_COLOR, alpha: 0.97 });
+      obstaclesGfx.rect(left + 4, top + 4, Math.max(2, width - 8), Math.max(2, height - 8));
+      obstaclesGfx.stroke({ width: 1.35, color: OBSTACLE_BEVEL_COLOR, alpha: 0.82 });
       obstaclesGfx.rect(left, top, width, height);
-      obstaclesGfx.stroke({ width: 1.8, color: OBSTACLE_FRAME_COLOR, alpha: 0.92 });
+      obstaclesGfx.stroke({ width: 2.35, color: OBSTACLE_FRAME_COLOR, alpha: 0.96 });
       const mark = obstacle.kind === "pillar" ? OBSTACLE_MARK_CYAN : OBSTACLE_MARK_AMBER;
       if (obstacle.kind === "wall") {
-        obstaclesGfx.rect(obstacle.x - obstacle.halfWidth + 8, obstacle.y - 1.4, Math.max(8, width - 16), 2.8);
-        obstaclesGfx.fill({ color: mark, alpha: 0.55 });
+        const stripeW = Math.max(10, width - 18);
+        obstaclesGfx.rect(obstacle.x - stripeW / 2, obstacle.y - 5.2, stripeW, 2.4);
+        obstaclesGfx.fill({ color: OBSTACLE_STRIPE_COLOR, alpha: 0.42 });
+        obstaclesGfx.rect(obstacle.x - stripeW / 2, obstacle.y + 2.8, stripeW, 2.4);
+        obstaclesGfx.fill({ color: mark, alpha: 0.38 });
+      } else if (obstacle.kind === "block") {
+        obstaclesGfx.rect(left + 8, obstacle.y - 2.2, Math.max(10, width - 16), 4.4);
+        obstaclesGfx.fill({ color: OBSTACLE_STRIPE_COLOR, alpha: 0.4 });
+        obstaclesGfx.rect(obstacle.x - 8, obstacle.y - 1.4, 16, 2.8);
+        obstaclesGfx.fill({ color: mark, alpha: 0.48 });
       } else {
-        obstaclesGfx.rect(obstacle.x - 7, obstacle.y - 1.3, 14, 2.6);
-        obstaclesGfx.fill({ color: mark, alpha: 0.5 });
-        obstaclesGfx.rect(obstacle.x - 1.3, obstacle.y - 7, 2.6, 14);
-        obstaclesGfx.fill({ color: mark, alpha: 0.42 });
+        obstaclesGfx.rect(obstacle.x - 8, obstacle.y - 1.5, 16, 3);
+        obstaclesGfx.fill({ color: mark, alpha: 0.52 });
+        obstaclesGfx.rect(obstacle.x - 1.5, obstacle.y - 8, 3, 16);
+        obstaclesGfx.fill({ color: mark, alpha: 0.44 });
       }
     }
 

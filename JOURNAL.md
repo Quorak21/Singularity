@@ -10,6 +10,7 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 - Spawns, coffres à Scraps et drops décalés jamais placés dans un obstacle
 - Anti-kite : ~38 % des spawns de masse dans un cône devant la marche, vitesse temporelle `×1,0 → ×1,22` sur 20 min, variance Chasseur `±8 %`
 - Greybox industriel lisible : corps gris-acier, cadre net, marquage ambre / cyan discret
+- Playtest : Tireur à portée `+40 %` (`336` / `476`), projectiles jusqu’aux limites de map ou obstacles ; 26 obstacles plus massifs (murs, conteneurs, bunkers), couloirs `>= 160 px`, rendu plus affirmé
 - Version `0.0.26`
 
 ## PR #25 — 2 paliers de difficulté + XP dégressive + scaling temporel

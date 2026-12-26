@@ -9,7 +9,7 @@ export interface ReleaseNoteEntry {
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
   {
     title: "Obstacles de map et anti-kite",
-    detail: "Blocs, piliers et murets industriels structurent l’arène. Les projectiles s’arrêtent au contact. Une partie des spawns arrive devant la marche, et la vitesse des ennemis monte doucement jusqu’à 20:00.",
+    detail: "Murs, conteneurs et bunkers structurent l’arène. Les projectiles s’arrêtent au contact. Le Tireur tire plus loin, une partie des spawns arrive devant la marche, et la vitesse des ennemis monte doucement jusqu’à 20:00.",
   },
   {
     title: "2 paliers, XP dégressive et scaling temporel",
