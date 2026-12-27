@@ -209,13 +209,14 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   bigBossBar.append(bigBossFill);
   bigBossHud.append(bigBossHead, bigBossBar);
   const eventHud = el("div", "hud-event hidden");
-  const eventTitle = el("div", "hud-event-title", "TEMPÊTE D'ÉCLAIRS");
-  const eventDetail = el("div", "hud-event-detail", "Éclairs : dégâts ennemis & joueur");
+  const eventTitle = el("div", "hud-event-title", "Tempête en cours !");
   const eventBar = el("div", "bar event");
   const eventFill = el("span");
   eventBar.append(eventFill);
-  eventHud.append(eventTitle, eventDetail, eventBar);
-  timerBlock.append(timer, timerBar, miniBossHud, bigBossHud, eventHud);
+  eventHud.append(eventTitle, eventBar);
+  timerBlock.append(timer, timerBar, miniBossHud, bigBossHud);
+  const hudTop = el("div", "hud-top");
+  hudTop.append(timerBlock, eventHud);
   const metaHud = el("div", "hud-meta");
   const palierHud = el("div", "hud-palier", "Palier 1");
   const kills = el("div", "hud-kills", "Kills 0");
@@ -223,7 +224,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   metaHud.append(palierHud, kills, scraps);
   const invincibleBadge = el("div", "dev-badge hidden", "DEV · INVINCIBLE");
   const hudPauseHint = el("div", "hud-hint", "Tab · Pause");
-  hud.append(hudLeft, timerBlock, metaHud, invincibleBadge, hudPauseHint);
+  hud.append(hudLeft, hudTop, metaHud, invincibleBadge, hudPauseHint);
 
   const devPanel = el("div", "dev-panel hidden");
   if (import.meta.env.DEV) {
@@ -790,7 +791,6 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       const activeEvent = state.activeEvent;
       const eventDef = activeEvent ? DYNAMIC_EVENTS[activeEvent.id] : undefined;
       const eventTitleText = eventDef?.hudTitle ?? "";
-      const eventDetailText = eventDef?.hudDetail ?? "";
       const eventRatio =
         activeEvent && activeEvent.durationMs > 0
           ? clamp01(activeEvent.remainingMs / activeEvent.durationMs)
@@ -816,7 +816,6 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         bigBossPhase2 ? "1" : "0",
         bigBossBoosted ? "1" : "0",
         eventTitleText,
-        eventDetailText,
         eventRatio.toFixed(3),
       ].join("|");
       if (hudKey === lastHudKey) {
@@ -860,7 +859,6 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       }
       if (activeEvent && eventDef) {
         eventTitle.textContent = eventTitleText;
-        eventDetail.textContent = eventDetailText;
         eventFill.style.width = `${eventRatio * 100}%`;
         setHidden(eventHud, false);
       } else {

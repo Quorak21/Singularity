@@ -1,12 +1,11 @@
 import {
+  ARENA,
   DYNAMIC_EVENT_FIRST_MS,
   DYNAMIC_EVENT_IDS,
   DYNAMIC_EVENT_INTERVAL_MS,
   LIGHTNING_BLAST_MS,
   LIGHTNING_MAX_STRIKES,
   LIGHTNING_PLACE_ATTEMPTS,
-  LIGHTNING_SPAWN_RADIUS_MAX,
-  LIGHTNING_SPAWN_RADIUS_MIN,
   LIGHTNING_STRIKE_INTERVAL_MAX_MS,
   LIGHTNING_STRIKE_INTERVAL_MIN_MS,
   LIGHTNING_STRIKE_RADIUS,
@@ -63,20 +62,14 @@ export function lightningStrikePlacementValid(
 
 function placeLightningStrike(state: GameState): { x: number; y: number } | null {
   const radius = LIGHTNING_STRIKE_RADIUS;
+  const maxX = Math.max(0, ARENA.halfWidth - radius);
+  const maxY = Math.max(0, ARENA.halfHeight - radius);
   for (let attempt = 0; attempt < LIGHTNING_PLACE_ATTEMPTS; attempt += 1) {
-    const angle = state.rng.range(0, Math.PI * 2);
-    const dist = state.rng.range(LIGHTNING_SPAWN_RADIUS_MIN, LIGHTNING_SPAWN_RADIUS_MAX);
-    const rawX = state.player.x + Math.cos(angle) * dist;
-    const rawY = state.player.y + Math.sin(angle) * dist;
-    const clamped = clampPointToArena(rawX, rawY, radius);
-    if (lightningStrikePlacementValid(state, clamped.x, clamped.y, radius)) {
-      return clamped;
+    const x = state.rng.range(-maxX, maxX);
+    const y = state.rng.range(-maxY, maxY);
+    if (lightningStrikePlacementValid(state, x, y, radius)) {
+      return { x, y };
     }
-  }
-
-  const fallback = clampPointToArena(state.player.x, state.player.y, radius);
-  if (lightningStrikePlacementValid(state, fallback.x, fallback.y, radius)) {
-    return fallback;
   }
   return null;
 }
@@ -188,6 +181,13 @@ function endDynamicEvent(state: GameState): void {
   state.nextLightningStrikeMs = 0;
 }
 
+function deferNextEvent(state: GameState, durationMs: number): void {
+  state.nextEventMs = Math.max(
+    state.nextEventMs,
+    state.timeMs + durationMs + DYNAMIC_EVENT_INTERVAL_MS,
+  );
+}
+
 export function startDynamicEvent(state: GameState, id: DynamicEventId): boolean {
   if (state.status !== "playing") {
     return false;
@@ -195,16 +195,15 @@ export function startDynamicEvent(state: GameState, id: DynamicEventId): boolean
   if (state.activeEvent && state.activeEvent.id !== id) {
     return false;
   }
+  const def = dynamicEventDef(id);
   if (state.activeEvent && state.activeEvent.id === id) {
-    const def = dynamicEventDef(id);
     state.activeEvent.remainingMs = def.durationMs;
     state.activeEvent.durationMs = def.durationMs;
+    deferNextEvent(state, def.durationMs);
     return true;
   }
   beginDynamicEvent(state, id);
-  if (state.timeMs >= state.nextEventMs) {
-    state.nextEventMs = state.timeMs + DYNAMIC_EVENT_INTERVAL_MS;
-  }
+  deferNextEvent(state, def.durationMs);
   return true;
 }
 
@@ -215,8 +214,10 @@ function maybeStartScheduledEvent(state: GameState): void {
   if (state.timeMs < state.nextEventMs) {
     return;
   }
-  beginDynamicEvent(state, pickScheduledEventId(state));
-  state.nextEventMs = state.timeMs + DYNAMIC_EVENT_INTERVAL_MS;
+  const id = pickScheduledEventId(state);
+  const def = dynamicEventDef(id);
+  beginDynamicEvent(state, id);
+  state.nextEventMs = state.timeMs + def.durationMs + DYNAMIC_EVENT_INTERVAL_MS;
 }
 
 function tickLightningStorm(state: GameState, dtMs: number): void {

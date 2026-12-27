@@ -7,6 +7,7 @@ import {
   ENEMIES,
   LIGHTNING_BOSS_HP_RATIO,
   LIGHTNING_ENEMY_HP_RATIO,
+  LIGHTNING_MAX_STRIKES,
   LIGHTNING_STORM_DURATION_MS,
   LIGHTNING_STRIKE_RADIUS,
   LIGHTNING_TELEGRAPH_MS,
@@ -106,7 +107,7 @@ function waitForBlast(game: GameState, strikeId: number, pinPlayer = false): Lig
 }
 
 describe("événements dynamiques", () => {
-  it("déclenche la Tempête d'éclairs vers 02:30 puis la termine proprement", () => {
+  it("déclenche la Tempête d'éclairs vers 02:00 puis la termine proprement", () => {
     const game = createGame({ seed: 2701, autoSpawn: false });
     isolate(game);
     expect(game.activeEvent).toBeNull();
@@ -120,7 +121,9 @@ describe("événements dynamiques", () => {
     expect(game.activeEvent?.id).toBe("lightningStorm");
     expect(game.activeEvent?.durationMs).toBe(LIGHTNING_STORM_DURATION_MS);
     expect(game.lightningStrikes.length).toBeGreaterThan(0);
-    expect(game.nextEventMs).toBeGreaterThanOrEqual(game.timeMs + DYNAMIC_EVENT_INTERVAL_MS - 50);
+    expect(game.nextEventMs).toBeGreaterThanOrEqual(
+      game.timeMs + LIGHTNING_STORM_DURATION_MS + DYNAMIC_EVENT_INTERVAL_MS - 50,
+    );
 
     stepMs(game, LIGHTNING_STORM_DURATION_MS + 40);
     expect(game.activeEvent).toBeNull();
@@ -174,12 +177,22 @@ describe("événements dynamiques", () => {
           expect(strike.telegraphMaxMs).toBe(LIGHTNING_TELEGRAPH_MS);
         }
       }
-      expect(game.lightningStrikes.length).toBeLessThanOrEqual(8);
+      expect(game.lightningStrikes.length).toBeLessThanOrEqual(LIGHTNING_MAX_STRIKES);
     };
 
     inspect();
-    stepMs(game, 2400, idle(), inspect);
+    let farthest = 0;
+    stepMs(game, 2400, idle(), () => {
+      inspect();
+      for (const strike of game.lightningStrikes) {
+        farthest = Math.max(
+          farthest,
+          Math.hypot(strike.x - game.player.x, strike.y - game.player.y),
+        );
+      }
+    });
     expect(seen.size).toBeGreaterThan(2);
+    expect(farthest).toBeGreaterThan(400);
   });
 
   it("inflige des dégâts d'éclair aux ennemis, y compris kill et loot", () => {
@@ -331,9 +344,44 @@ describe("événements dynamiques", () => {
     expect(startDynamicEvent(game, "lightningStorm")).toBe(true);
     expect(game.activeEvent?.id).toBe("lightningStorm");
     expect(game.lightningStrikes.length).toBeGreaterThan(0);
-    expect(game.nextEventMs).toBe(DYNAMIC_EVENT_FIRST_MS);
+    expect(game.nextEventMs).toBe(
+      Math.max(
+        DYNAMIC_EVENT_FIRST_MS,
+        game.timeMs + LIGHTNING_STORM_DURATION_MS + DYNAMIC_EVENT_INTERVAL_MS,
+      ),
+    );
 
     game.status = "paused";
     expect(startDynamicEvent(game, "lightningStorm")).toBe(false);
+  });
+
+  it("empêche une tempête F2 juste avant 02:00 d'enchaîner la tempête planifiée", () => {
+    const game = createGame({ seed: 2714, autoSpawn: false });
+    isolate(game);
+    game.timeMs = DYNAMIC_EVENT_FIRST_MS - 800;
+    expect(startDynamicEvent(game, "lightningStorm")).toBe(true);
+    expect(game.activeEvent?.id).toBe("lightningStorm");
+    const deferred = game.nextEventMs;
+    expect(deferred).toBeGreaterThanOrEqual(
+      game.timeMs + LIGHTNING_STORM_DURATION_MS + DYNAMIC_EVENT_INTERVAL_MS,
+    );
+
+    stepMs(game, LIGHTNING_STORM_DURATION_MS + 80);
+    expect(game.activeEvent).toBeNull();
+    expect(game.timeMs).toBeGreaterThan(DYNAMIC_EVENT_FIRST_MS);
+    expect(game.nextEventMs).toBe(deferred);
+
+    stepMs(game, 400);
+    expect(game.activeEvent).toBeNull();
+  });
+
+  it("planifie six tempêtes sur une run de 20 minutes", () => {
+    expect(DYNAMIC_EVENT_FIRST_MS).toBe(120_000);
+    expect(DYNAMIC_EVENT_INTERVAL_MS).toBe(165_000);
+    const stride = LIGHTNING_STORM_DURATION_MS + DYNAMIC_EVENT_INTERVAL_MS;
+    const starts = [0, 1, 2, 3, 4, 5].map((index) => DYNAMIC_EVENT_FIRST_MS + index * stride);
+    expect(starts).toEqual([120_000, 307_000, 494_000, 681_000, 868_000, 1_055_000]);
+    expect(starts[5]).toBeLessThan(20 * 60 * 1000);
+    expect(DYNAMIC_EVENT_FIRST_MS + 6 * stride).toBe(1_242_000);
   });
 });

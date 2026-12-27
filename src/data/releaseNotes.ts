@@ -9,7 +9,7 @@ export interface ReleaseNoteEntry {
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
   {
     title: "Tempête d'éclairs",
-    detail: "Événement dynamique périodique : impacts télégraphiés autour de l'exo-squelette, dégâts aux ennemis et au joueur, Dash et invincibilité protègent.",
+    detail: "Événement dynamique périodique : impacts télégraphiés sur toute l'arène, 20 % des PV max aux unités et Élites, 5 % aux boss, dégâts aussi au joueur. Dash et invincibilité protègent.",
   },
   {
     title: "Obstacles de map et anti-kite",

@@ -10,21 +10,19 @@ export interface DynamicEventDef {
   durationMs: number;
 }
 
-/** Premier événement vers 02:30, puis intervalle régulier. */
-export const DYNAMIC_EVENT_FIRST_MS = 150_000;
-export const DYNAMIC_EVENT_INTERVAL_MS = 195_000;
+/** Premier événement à 02:00, puis 02:45 après la fin de l'événement. */
+export const DYNAMIC_EVENT_FIRST_MS = 120_000;
+export const DYNAMIC_EVENT_INTERVAL_MS = 165_000;
 
 export const LIGHTNING_STORM_DURATION_MS = 22_000;
 export const LIGHTNING_STRIKE_RADIUS = 60;
 export const LIGHTNING_TELEGRAPH_MS = 1100;
 export const LIGHTNING_BLAST_MS = 220;
-export const LIGHTNING_STRIKE_INTERVAL_MIN_MS = 450;
-export const LIGHTNING_STRIKE_INTERVAL_MAX_MS = 600;
-export const LIGHTNING_MAX_STRIKES = 8;
-export const LIGHTNING_SPAWN_RADIUS_MIN = 28;
-export const LIGHTNING_SPAWN_RADIUS_MAX = 248;
-export const LIGHTNING_PLACE_ATTEMPTS = 16;
-export const LIGHTNING_ENEMY_HP_RATIO = 0.3;
+export const LIGHTNING_STRIKE_INTERVAL_MIN_MS = 130;
+export const LIGHTNING_STRIKE_INTERVAL_MAX_MS = 190;
+export const LIGHTNING_MAX_STRIKES = 28;
+export const LIGHTNING_PLACE_ATTEMPTS = 24;
+export const LIGHTNING_ENEMY_HP_RATIO = 0.2;
 export const LIGHTNING_BOSS_HP_RATIO = 0.05;
 export const LIGHTNING_PLAYER_DAMAGE = 18;
 
@@ -40,7 +38,7 @@ export const DYNAMIC_EVENTS: Record<DynamicEventId, DynamicEventDef> = {
   lightningStorm: {
     id: "lightningStorm",
     name: "Tempête d'éclairs",
-    hudTitle: "TEMPÊTE D'ÉCLAIRS",
+    hudTitle: "Tempête en cours !",
     hudDetail: "Éclairs : dégâts ennemis & joueur",
     durationMs: LIGHTNING_STORM_DURATION_MS,
   },
@@ -58,7 +56,7 @@ export function dynamicEventDef(id: DynamicEventId): DynamicEventDef {
   return def;
 }
 
-/** Dégâts d'éclair : 30 % des PV max, 5 % pour le Broyeur et le Noyau Oméga. */
+/** Dégâts d'éclair : 20 % des PV max, 5 % pour le Broyeur et le Noyau Oméga. */
 export function lightningEnemyDamage(maxHp: number, enemyId: string): number {
   const ratio = isBossEnemyId(enemyId) ? LIGHTNING_BOSS_HP_RATIO : LIGHTNING_ENEMY_HP_RATIO;
   return Math.max(0, maxHp) * ratio;

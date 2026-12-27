@@ -4,11 +4,11 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 
 ## PR #27 — Événement dynamique : Tempête d'éclairs
 
-- Socle data-driven des événements de run (`lightningStorm`, extensible) : premier déclenchement vers **02:30**, puis intervalle régulier ~**03:15**, durée ~**22 s**, un seul événement actif, planning déterministe via `state.rng`
-- **Tempête d'éclairs** : impacts autour du joueur toutes les ~`450–600 ms`, rayon `60`, clampés à l'arène et hors obstacles
+- Socle data-driven des événements de run (`lightningStorm`, extensible) : premier déclenchement à **02:00**, puis **02:45** après la fin de l'événement (`03:07` entre deux départs), durée ~**22 s**, six tempêtes sur 20 min, un seul événement actif, planning déterministe via `state.rng` ; `F2` repousse toujours le prochain créneau pour éviter deux tempêtes dos à dos
+- **Tempête d'éclairs** : impacts uniformes sur toute l'arène toutes les ~`130–190 ms`, plafond `28` impacts simultanés, rayon `60`, hors obstacles
 - Télégraphe cyan-électrique ~`1100 ms` (remplissage progressif + anneau qui se resserre), puis éclair vertical court ~`220 ms` sans flash plein écran
-- Dégâts : ennemis et Élites `30 %` des PV max, Broyeur et Noyau Oméga `5 %` des PV max, via `enemyDamageTaken` / `noteEnemyHit` puis `resolveDeadEnemies` ; joueur `18` scalés au palier via `incomingPlayerDamage` / `notePlayerHit` ; Dash et `F1` ignorent les dégâts
-- HUD : bannière discrète sous le timer (sous les barres de boss) avec temps restant ; panneau dev `F2` : **Tempête d'éclairs**
+- Dégâts : ennemis et Élites `20 %` des PV max, Broyeur et Noyau Oméga `5 %` des PV max, via `enemyDamageTaken` / `noteEnemyHit` puis `resolveDeadEnemies` ; joueur `18` scalés au palier via `incomingPlayerDamage` / `notePlayerHit` ; Dash et `F1` ignorent les dégâts
+- HUD : bannière centrée **Tempête en cours !** sous le timer et les barres de boss, pulsation douce, barre de durée restante ; panneau dev `F2` : **Tempête d'éclairs**
 - Version `0.0.27`
 
 ## PR #26 — Obstacles de map + anti-kite
