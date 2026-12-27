@@ -2,6 +2,13 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #28 — Noyau Oméga même si le Broyeur est vivant
+
+- Cause : le spawn unique du **Noyau Oméga** (timer **20:00**, skip F2 et bouton **Spawn Gros Boss**) était bloqué par `MAX_ENEMIES` (`220`). Avec le **Broyeur** encore vivant, l'arène saturée empêchait le Gros Boss d'apparaître
+- Les spawns uniques Broyeur et Noyau Oméga ignorent le plafond global ; ils passent avant le directeur de spawn pour rester prioritaires
+- Les deux boss peuvent coexister ; barres HUD et badges `BOOST RELAIS` restent indépendants ; la Victoire arrive toujours à la mort du Noyau Oméga même si le Broyeur vit encore
+- Version `0.0.28`
+
 ## PR #27 — Événement dynamique : Tempête d'éclairs
 
 - Socle data-driven des événements de run (`lightningStorm`, extensible) : premier déclenchement à **02:00**, puis **02:45** après la fin de l'événement (`03:07` entre deux départs), durée ~**22 s**, six tempêtes sur 20 min, un seul événement actif, planning déterministe via `state.rng` ; `F2` repousse toujours le prochain créneau pour éviter deux tempêtes dos à dos

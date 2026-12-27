@@ -1,4 +1,4 @@
-export const GAME_VERSION = "0.0.27";
+export const GAME_VERSION = "0.0.28";
 
 export interface ReleaseNoteEntry {
   title: string;
@@ -7,6 +7,10 @@ export interface ReleaseNoteEntry {
 
 /** Changelog rapide des évolutions jouables récentes. */
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "Noyau Oméga même avec le Broyeur vivant",
+    detail: "Le Gros Boss apparaît à 20:00 et via F2 même si le Broyeur est encore sur la map, y compris quand l'arène est saturée. Les deux barres de vie restent visibles. La victoire arrive à la destruction du Noyau Oméga.",
+  },
   {
     title: "Tempête d'éclairs",
     detail: "Événement dynamique périodique : impacts télégraphiés sur toute l'arène, 20 % des PV max aux unités et Élites, 5 % aux boss, dégâts aussi au joueur. Dash et invincibilité protègent.",

@@ -23,10 +23,12 @@ import {
   BIG_BOSS_XP,
   ENEMIES,
   GEM_RADIUS,
+  MAX_ENEMIES,
   MAX_ENEMY_RADIUS,
   MINI_BOSS_ENEMY_ID,
   MINI_BOSS_TIME_MS,
   RUN_DURATION_MS,
+  SCRAP_DRONE_ENEMY_ID,
   SCRAP_RADIUS,
   SPAWN_DIRECTOR,
   bigBossArenaTravelPx,
@@ -38,9 +40,12 @@ import {
   createGame,
   livingBigBoss,
   livingMiniBoss,
+  skipRunTime,
   spawnBigBoss,
   spawnBigBossNearPlayer,
+  spawnEnemy,
   spawnMiniBoss,
+  spawnMiniBossNearPlayer,
   stepGame,
 } from "../src/engine/simulation";
 import { maybeSpawnBigBoss } from "../src/engine/spawn";
@@ -89,6 +94,12 @@ function placeBoss(game: GameState, x: number, y: number) {
     throw new Error("Noyau Oméga manquant");
   }
   return boss;
+}
+
+function fillArena(game: GameState): void {
+  while (game.enemies.length < MAX_ENEMIES) {
+    spawnEnemy(game, SCRAP_DRONE_ENEMY_ID, 420, 180);
+  }
 }
 
 describe("Gros Boss Noyau Oméga", () => {
@@ -173,6 +184,51 @@ describe("Gros Boss Noyau Oméga", () => {
     expect(game.status).toBe("playing");
     expect(livingMiniBoss(game)?.id).toBe(mini.id);
     expect(livingBigBoss(game)).not.toBeNull();
+    expect(livingOmegas(game)).toHaveLength(1);
+  });
+
+  it("fait apparaître le Noyau Oméga à 20:00 même si le Broyeur vit et que l'arène est saturée", () => {
+    const game = createGame({ seed: 2414, autoSpawn: true });
+    isolate(game);
+    spawnMiniBoss(game, 280, 0);
+    expect(livingMiniBoss(game)).not.toBeNull();
+    fillArena(game);
+    expect(game.enemies.length).toBeGreaterThanOrEqual(MAX_ENEMIES);
+    game.timeMs = RUN_DURATION_MS - 1;
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.status).toBe("playing");
+    expect(livingMiniBoss(game)).not.toBeNull();
+    expect(livingBigBoss(game)).not.toBeNull();
+    expect(livingOmegas(game)).toHaveLength(1);
+    expect(game.enemies.length).toBeGreaterThan(MAX_ENEMIES);
+  });
+
+  it("fait apparaître le Noyau Oméga au skip 20:00 si le Broyeur vit encore", () => {
+    const game = createGame({ seed: 2415, autoSpawn: true });
+    isolate(game);
+    spawnMiniBossNearPlayer(game);
+    fillArena(game);
+    game.timeMs = RUN_DURATION_MS - 1000;
+    expect(skipRunTime(game)).toBe(true);
+    expect(game.timeMs).toBe(RUN_DURATION_MS);
+    expect(livingMiniBoss(game)).not.toBeNull();
+    expect(livingBigBoss(game)).not.toBeNull();
+    expect(game.status).toBe("playing");
+  });
+
+  it("spawn le Gros Boss via l'outil dev même si le Broyeur est déjà présent", () => {
+    const game = createGame({ seed: 2416, autoSpawn: false });
+    isolate(game);
+    game.autoSpawn = false;
+    const mini = spawnMiniBossNearPlayer(game);
+    expect(mini).not.toBeNull();
+    fillArena(game);
+    const spawned = spawnBigBossNearPlayer(game);
+    expect(spawned).not.toBeNull();
+    expect(livingMiniBoss(game)?.id).toBe(mini?.id);
+    expect(livingBigBoss(game)?.id).toBe(spawned?.id);
+    expect(livingOmegas(game)).toHaveLength(1);
+    expect(game.enemies.filter((enemy) => enemy.defId === MINI_BOSS_ENEMY_ID && enemy.hp > 0)).toHaveLength(1);
   });
 
   it("télégraphie une croix laser de longueur fixe, indépendante de la distance du joueur", () => {
