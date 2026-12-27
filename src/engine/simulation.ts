@@ -1726,12 +1726,14 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   }
 
   if (state.autoSpawn && state.status === "playing") {
-    tickSpawnDirector(state, dt);
     maybeSpawnMiniBoss(state);
-    refreshSupportAuras(state);
   }
   if (state.status === "playing") {
     maybeSpawnBigBoss(state);
+  }
+  if (state.autoSpawn && state.status === "playing") {
+    tickSpawnDirector(state, dt);
+    refreshSupportAuras(state);
   }
 
   if (state.status === "playing") {

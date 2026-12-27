@@ -591,9 +591,6 @@ export function spawnMiniBoss(state: GameState, x: number, y: number): EnemyStat
   if (living) {
     return living;
   }
-  if (state.enemies.length >= MAX_ENEMIES) {
-    return null;
-  }
   const enemy = spawnEnemy(state, MINI_BOSS_ENEMY_ID, x, y, false);
   state.miniBossSpawned = true;
   return enemy;
@@ -633,9 +630,6 @@ export function spawnBigBoss(state: GameState, x: number, y: number): EnemyState
   const living = livingBigBoss(state);
   if (living) {
     return living;
-  }
-  if (state.enemies.length >= MAX_ENEMIES) {
-    return null;
   }
   const enemy = spawnEnemy(state, BIG_BOSS_ENEMY_ID, x, y, false);
   state.bigBossSpawned = true;

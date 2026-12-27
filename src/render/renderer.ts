@@ -66,6 +66,7 @@ import {
   segmentBoundsIntersectView,
   sniperTelegraphBeam,
 } from "./geometry";
+import { hidePooledLabels } from "./overlayLabels";
 import type {
   ChainBolt,
   CombatPopup,
@@ -825,15 +826,9 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     enemiesGfx.clear();
     playerGfx.clear();
     fxGfx.clear();
-    for (const label of popupTexts) {
-      label.visible = false;
-    }
-    for (const label of chestPromptTexts) {
-      label.visible = false;
-    }
-    for (const label of toastTexts) {
-      label.visible = false;
-    }
+    hidePooledLabels(popupTexts);
+    hidePooledLabels(chestPromptTexts);
+    hidePooledLabels(toastTexts);
 
     if (!state) {
       playerGfx.circle(0, 0, idleChassis.radius + 6);
@@ -1475,12 +1470,14 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     }
 
     const popupCount = Math.min(state.popups.length, MAX_COMBAT_POPUPS);
+    let popupLabelIndex = 0;
     for (let i = 0; i < popupCount; i += 1) {
       const popup = state.popups[i];
       if (!popup || !inView(popup.x, popup.y, 18)) {
         continue;
       }
-      const label = ensurePopupText(i);
+      const label = ensurePopupText(popupLabelIndex);
+      popupLabelIndex += 1;
       const fade = Math.max(0, popup.lifeMs / Math.max(1, popup.maxLifeMs));
       const exoCue = popup.kind === "exo";
       label.visible = true;
@@ -1495,12 +1492,14 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     }
 
     const toastCount = Math.min(state.toasts.length, MAX_RUN_TOASTS);
+    let toastLabelIndex = 0;
     for (let i = 0; i < toastCount; i += 1) {
       const toast = state.toasts[i];
       if (!toast || !inView(toast.x, toast.y, 24)) {
         continue;
       }
-      const label = ensureToastText(i);
+      const label = ensureToastText(toastLabelIndex);
+      toastLabelIndex += 1;
       const fade = Math.max(0, toast.lifeMs / Math.max(1, toast.maxLifeMs));
       label.visible = true;
       label.text = toast.text;
