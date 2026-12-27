@@ -1,4 +1,4 @@
-import { difficultyTierDef } from "./tiers";
+import { difficultyTierDef, isBossEnemyId } from "./tiers";
 
 export type DynamicEventId = "lightningStorm";
 
@@ -24,7 +24,8 @@ export const LIGHTNING_MAX_STRIKES = 8;
 export const LIGHTNING_SPAWN_RADIUS_MIN = 28;
 export const LIGHTNING_SPAWN_RADIUS_MAX = 248;
 export const LIGHTNING_PLACE_ATTEMPTS = 16;
-export const LIGHTNING_ENEMY_DAMAGE = 55;
+export const LIGHTNING_ENEMY_HP_RATIO = 0.3;
+export const LIGHTNING_BOSS_HP_RATIO = 0.05;
 export const LIGHTNING_PLAYER_DAMAGE = 18;
 
 export const LIGHTNING_TELEGRAPH_COLOR = 0x3e_e0_ff;
@@ -57,9 +58,10 @@ export function dynamicEventDef(id: DynamicEventId): DynamicEventDef {
   return def;
 }
 
-/** Dégâts d'éclair aux ennemis : base × PV de palier, pour rester significatifs en Palier 1/2. */
-export function lightningEnemyDamage(tier: number): number {
-  return LIGHTNING_ENEMY_DAMAGE * difficultyTierDef(tier).hpMultiplier;
+/** Dégâts d'éclair : 30 % des PV max, 5 % pour le Broyeur et le Noyau Oméga. */
+export function lightningEnemyDamage(maxHp: number, enemyId: string): number {
+  const ratio = isBossEnemyId(enemyId) ? LIGHTNING_BOSS_HP_RATIO : LIGHTNING_ENEMY_HP_RATIO;
+  return Math.max(0, maxHp) * ratio;
 }
 
 /** Dégâts d'éclair au joueur : base × dégâts de palier. */

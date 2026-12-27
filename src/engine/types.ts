@@ -315,7 +315,6 @@ export interface LightningStrike {
   phase: LightningStrikePhase;
   remainingMs: number;
   telegraphMaxMs: number;
-  enemyDamage: number;
   playerDamage: number;
 }
 

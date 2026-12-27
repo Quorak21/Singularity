@@ -5,6 +5,8 @@ import {
   DYNAMIC_EVENT_FIRST_MS,
   DYNAMIC_EVENT_INTERVAL_MS,
   ENEMIES,
+  LIGHTNING_BOSS_HP_RATIO,
+  LIGHTNING_ENEMY_HP_RATIO,
   LIGHTNING_STORM_DURATION_MS,
   LIGHTNING_STRIKE_RADIUS,
   LIGHTNING_TELEGRAPH_MS,
@@ -15,7 +17,13 @@ import {
 import { startDynamicEvent } from "../src/engine/events";
 import { FIXED_DT } from "../src/engine/loop";
 import { circleHitsAnyObstacle } from "../src/engine/obstacles";
-import { createGame, spawnEnemy, stepGame } from "../src/engine/simulation";
+import {
+  createGame,
+  spawnBigBoss,
+  spawnEnemy,
+  spawnMiniBoss,
+  stepGame,
+} from "../src/engine/simulation";
 import { refreshSupportAuras } from "../src/engine/support";
 import type { GameState, LightningStrike } from "../src/engine/types";
 
@@ -187,15 +195,26 @@ describe("événements dynamiques", () => {
     waitForBlast(game, strike.id);
     const live = game.enemies.find((enemy) => enemy.id === hunter.id);
     expect(live).toBeDefined();
-    expect(live?.hp).toBeCloseTo(hpBefore - lightningEnemyDamage(game.tier));
+    expect(live?.hp).toBeCloseTo(hpBefore - hunter.maxHp * LIGHTNING_ENEMY_HP_RATIO);
     expect(live?.hitFlashMs).toBeGreaterThan(0);
+
+    const eliteGame = createGame({ seed: 2711, autoSpawn: false });
+    isolate(eliteGame);
+    expect(startDynamicEvent(eliteGame, "lightningStorm")).toBe(true);
+    const eliteStrike = isolateFirstStrike(eliteGame);
+    const elite = spawnEnemy(eliteGame, "scrapDrone", eliteStrike.x, eliteStrike.y, true);
+    elite.moveSpeed = 0;
+    const eliteHpBefore = elite.hp;
+    waitForBlast(eliteGame, eliteStrike.id);
+    const liveElite = eliteGame.enemies.find((enemy) => enemy.id === elite.id);
+    expect(liveElite?.hp).toBeCloseTo(eliteHpBefore - elite.maxHp * LIGHTNING_ENEMY_HP_RATIO);
 
     const killGame = createGame({ seed: 2705, autoSpawn: false });
     isolate(killGame);
     expect(startDynamicEvent(killGame, "lightningStorm")).toBe(true);
     const killStrike = isolateFirstStrike(killGame);
     const prey = spawnEnemy(killGame, "scrapDrone", killStrike.x, killStrike.y);
-    prey.hp = 10;
+    prey.hp = prey.maxHp * LIGHTNING_ENEMY_HP_RATIO * 0.5;
     prey.moveSpeed = 0;
     const gemsBefore = killGame.gems.length;
     waitForBlast(killGame, killStrike.id);
@@ -220,7 +239,42 @@ describe("événements dynamiques", () => {
     waitForBlast(game, strike.id);
     const live = game.enemies.find((enemy) => enemy.id === hunter.id);
     const factor = ENEMIES.relay?.support?.damageTakenFactor ?? 1;
-    expect(live?.hp).toBeCloseTo(hpBefore - lightningEnemyDamage(game.tier) * factor);
+    expect(live?.hp).toBeCloseTo(hpBefore - hunter.maxHp * LIGHTNING_ENEMY_HP_RATIO * factor);
+  });
+
+  it("plafonne les dégâts d'éclair à 5 % des PV max des boss", () => {
+    const miniGame = createGame({ seed: 2712, autoSpawn: false });
+    isolate(miniGame);
+    expect(startDynamicEvent(miniGame, "lightningStorm")).toBe(true);
+    const miniStrike = isolateFirstStrike(miniGame);
+    const miniBoss = spawnMiniBoss(miniGame, miniStrike.x, miniStrike.y);
+    expect(miniBoss).toBeDefined();
+    if (!miniBoss) {
+      throw new Error("Broyeur manquant");
+    }
+    miniBoss.moveSpeed = 0;
+    const miniHpBefore = miniBoss.hp;
+    waitForBlast(miniGame, miniStrike.id);
+    const liveMini = miniGame.enemies.find((enemy) => enemy.id === miniBoss.id);
+    expect(liveMini?.hp).toBeCloseTo(miniHpBefore - miniBoss.maxHp * LIGHTNING_BOSS_HP_RATIO);
+    expect(lightningEnemyDamage(miniBoss.maxHp, miniBoss.defId)).toBeCloseTo(
+      miniBoss.maxHp * LIGHTNING_BOSS_HP_RATIO,
+    );
+
+    const bigGame = createGame({ seed: 2713, autoSpawn: false });
+    isolate(bigGame);
+    expect(startDynamicEvent(bigGame, "lightningStorm")).toBe(true);
+    const bigStrike = isolateFirstStrike(bigGame);
+    const bigBoss = spawnBigBoss(bigGame, bigStrike.x, bigStrike.y);
+    expect(bigBoss).toBeDefined();
+    if (!bigBoss) {
+      throw new Error("Noyau Oméga manquant");
+    }
+    bigBoss.moveSpeed = 0;
+    const bigHpBefore = bigBoss.hp;
+    waitForBlast(bigGame, bigStrike.id);
+    const liveBig = bigGame.enemies.find((enemy) => enemy.id === bigBoss.id);
+    expect(liveBig?.hp).toBeCloseTo(bigHpBefore - bigBoss.maxHp * LIGHTNING_BOSS_HP_RATIO);
   });
 
   it("inflige des dégâts d'éclair au joueur et respecte Dash / F1", () => {

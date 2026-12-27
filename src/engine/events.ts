@@ -97,7 +97,6 @@ function spawnLightningStrike(state: GameState): LightningStrike | null {
     phase: "telegraph",
     remainingMs: LIGHTNING_TELEGRAPH_MS,
     telegraphMaxMs: LIGHTNING_TELEGRAPH_MS,
-    enemyDamage: lightningEnemyDamage(state.tier),
     playerDamage: lightningPlayerDamage(state.tier),
   };
   state.lightningStrikes.push(strike);
@@ -138,7 +137,11 @@ function detonateLightningStrike(state: GameState, strike: LightningStrike): voi
     ) {
       continue;
     }
-    const dealt = enemyDamageTaken(state, enemy, strike.enemyDamage);
+    const dealt = enemyDamageTaken(
+      state,
+      enemy,
+      lightningEnemyDamage(enemy.maxHp, enemy.defId),
+    );
     enemy.hp -= dealt;
     noteEnemyHit(state, enemy, dealt);
   }

@@ -7,7 +7,7 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 - Socle data-driven des événements de run (`lightningStorm`, extensible) : premier déclenchement vers **02:30**, puis intervalle régulier ~**03:15**, durée ~**22 s**, un seul événement actif, planning déterministe via `state.rng`
 - **Tempête d'éclairs** : impacts autour du joueur toutes les ~`450–600 ms`, rayon `60`, clampés à l'arène et hors obstacles
 - Télégraphe cyan-électrique ~`1100 ms` (remplissage progressif + anneau qui se resserre), puis éclair vertical court ~`220 ms` sans flash plein écran
-- Dégâts : ennemis `55` scalés au palier via `enemyDamageTaken` / `noteEnemyHit` puis `resolveDeadEnemies` ; joueur `18` scalés au palier via `incomingPlayerDamage` / `notePlayerHit` ; Dash et `F1` ignorent les dégâts
+- Dégâts : ennemis et Élites `30 %` des PV max, Broyeur et Noyau Oméga `5 %` des PV max, via `enemyDamageTaken` / `noteEnemyHit` puis `resolveDeadEnemies` ; joueur `18` scalés au palier via `incomingPlayerDamage` / `notePlayerHit` ; Dash et `F1` ignorent les dégâts
 - HUD : bannière discrète sous le timer (sous les barres de boss) avec temps restant ; panneau dev `F2` : **Tempête d'éclairs**
 - Version `0.0.27`
 
