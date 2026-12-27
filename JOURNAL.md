@@ -7,6 +7,8 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 - Cause : le spawn unique du **Noyau Oméga** (timer **20:00**, skip F2 et bouton **Spawn Gros Boss**) était bloqué par `MAX_ENEMIES` (`220`). Avec le **Broyeur** encore vivant, l'arène saturée empêchait le Gros Boss d'apparaître
 - Les spawns uniques Broyeur et Noyau Oméga ignorent le plafond global ; ils passent avant le directeur de spawn pour rester prioritaires
 - Les deux boss peuvent coexister ; barres HUD et badges `BOOST RELAIS` restent indépendants ; la Victoire arrive toujours à la mort du Noyau Oméga même si le Broyeur vit encore
+- Crash à l'apparition du Noyau Oméga : un popup de dégâts hors champ (souvent un éclair de Tempête) laissait un trou dans le pool de textes Pixi, puis `label.visible` plantait le rendu et ne laissait que la grille. Le pool ignore désormais les trous et alloue les labels de façon dense
+- Un skip F2 peut déclencher la Tempête prévue dès **02:00** parce que le chrono saute le jalon ; l'événement ne bloque plus le spawn ni le rendu des boss
 - Version `0.0.28`
 
 ## PR #27 — Événement dynamique : Tempête d'éclairs

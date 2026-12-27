@@ -9,7 +9,7 @@ export interface ReleaseNoteEntry {
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
   {
     title: "Noyau Oméga même avec le Broyeur vivant",
-    detail: "Le Gros Boss apparaît à 20:00 et via F2 même si le Broyeur est encore sur la map, y compris quand l'arène est saturée. Les deux barres de vie restent visibles. La victoire arrive à la destruction du Noyau Oméga.",
+    detail: "Le Gros Boss apparaît à 20:00 et via F2 même si le Broyeur est encore sur la map, y compris quand l'arène est saturée. Les deux barres de vie restent visibles. Un popup hors champ ne fige plus le rendu. La victoire arrive à la destruction du Noyau Oméga.",
   },
   {
     title: "Tempête d'éclairs",
