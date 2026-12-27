@@ -99,9 +99,12 @@ export {
 export {
   activeDynamicEvent,
   createDynamicEventRuntime,
+  isEnergyOutageActive,
   lightningStrikePlacementValid,
   startDynamicEvent,
+  tickDynamicEventClock,
   tickDynamicEvents,
+  tickLightningStormPhase,
   updateLightningStrikes,
 } from "./events";
 export { syncProjectileLifetime } from "./weaponRuntime";

@@ -89,9 +89,17 @@ export {
 export { DASH } from "./dash";
 export {
   DYNAMIC_EVENTS,
+  DYNAMIC_EVENT_CADENCE_MS,
   DYNAMIC_EVENT_FIRST_MS,
   DYNAMIC_EVENT_IDS,
   DYNAMIC_EVENT_INTERVAL_MS,
+  DYNAMIC_EVENT_MAX_DURATION_MS,
+  ENERGY_OUTAGE_AMBIANCE_FADE,
+  ENERGY_OUTAGE_BACKGROUND,
+  ENERGY_OUTAGE_BORDER_COLOR,
+  ENERGY_OUTAGE_DURATION_MS,
+  ENERGY_OUTAGE_GRID_MAJOR,
+  ENERGY_OUTAGE_GRID_MINOR,
   LIGHTNING_BLAST_MS,
   LIGHTNING_BOLT_COLOR,
   LIGHTNING_BOLT_CORE_COLOR,
@@ -109,9 +117,13 @@ export {
   LIGHTNING_TELEGRAPH_COLOR,
   LIGHTNING_TELEGRAPH_MS,
   dynamicEventDef,
+  dynamicEventOverlapsBossWindow,
   isDynamicEventId,
   lightningEnemyDamage,
   lightningPlayerDamage,
+  nextBossWindowResumeMs,
+  scheduledDynamicEventStarts,
+  weaponDisabledDuringEnergyOutage,
 } from "./events";
 export type { DynamicEventDef, DynamicEventId } from "./events";
 export {

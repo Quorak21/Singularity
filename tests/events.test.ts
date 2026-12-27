@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   ARENA,
+  BIG_BOSS_TIME_MS,
   DASH,
+  DYNAMIC_EVENT_CADENCE_MS,
   DYNAMIC_EVENT_FIRST_MS,
+  DYNAMIC_EVENT_IDS,
   DYNAMIC_EVENT_INTERVAL_MS,
+  DYNAMIC_EVENTS,
+  ENERGY_OUTAGE_DURATION_MS,
   ENEMIES,
   LIGHTNING_BOSS_HP_RATIO,
   LIGHTNING_ENEMY_HP_RATIO,
@@ -11,9 +16,13 @@ import {
   LIGHTNING_STORM_DURATION_MS,
   LIGHTNING_STRIKE_RADIUS,
   LIGHTNING_TELEGRAPH_MS,
+  MINI_BOSS_TIME_MS,
   RELAY_ENEMY_ID,
+  RUN_DURATION_MS,
+  dynamicEventOverlapsBossWindow,
   lightningEnemyDamage,
   lightningPlayerDamage,
+  scheduledDynamicEventStarts,
 } from "../src/data";
 import { startDynamicEvent } from "../src/engine/events";
 import { FIXED_DT } from "../src/engine/loop";
@@ -107,7 +116,7 @@ function waitForBlast(game: GameState, strikeId: number, pinPlayer = false): Lig
 }
 
 describe("événements dynamiques", () => {
-  it("déclenche la Tempête d'éclairs vers 02:00 puis la termine proprement", () => {
+  it("déclenche un événement dynamique vers 02:00 puis le termine proprement", () => {
     const game = createGame({ seed: 2701, autoSpawn: false });
     isolate(game);
     expect(game.activeEvent).toBeNull();
@@ -118,18 +127,24 @@ describe("événements dynamiques", () => {
     expect(game.activeEvent).toBeNull();
 
     stepMs(game, 40);
-    expect(game.activeEvent?.id).toBe("lightningStorm");
-    expect(game.activeEvent?.durationMs).toBe(LIGHTNING_STORM_DURATION_MS);
-    expect(game.lightningStrikes.length).toBeGreaterThan(0);
-    expect(game.nextEventMs).toBeGreaterThanOrEqual(
-      game.timeMs + LIGHTNING_STORM_DURATION_MS + DYNAMIC_EVENT_INTERVAL_MS - 50,
+    const startedId = game.activeEvent?.id;
+    expect(startedId === "lightningStorm" || startedId === "energyOutage").toBe(true);
+    expect(game.activeEvent?.durationMs).toBe(
+      startedId ? DYNAMIC_EVENTS[startedId].durationMs : 0,
     );
+    if (startedId === "lightningStorm") {
+      expect(game.lightningStrikes.length).toBeGreaterThan(0);
+    }
+    expect(game.nextEventMs).toBeGreaterThanOrEqual(game.timeMs + DYNAMIC_EVENT_CADENCE_MS - 50);
 
-    stepMs(game, LIGHTNING_STORM_DURATION_MS + 40);
+    const durationMs = game.activeEvent?.durationMs ?? 0;
+    stepMs(game, durationMs + 40);
     expect(game.activeEvent).toBeNull();
 
-    stepMs(game, LIGHTNING_TELEGRAPH_MS + 280);
-    expect(game.lightningStrikes).toHaveLength(0);
+    if (startedId === "lightningStorm") {
+      stepMs(game, LIGHTNING_TELEGRAPH_MS + 280);
+      expect(game.lightningStrikes).toHaveLength(0);
+    }
   });
 
   it("n'autorise qu'un seul événement actif et reprend ensuite le planning", () => {
@@ -147,7 +162,7 @@ describe("événements dynamiques", () => {
     expect(game.activeEvent?.id).toBe("lightningStorm");
 
     stepMs(game, LIGHTNING_STORM_DURATION_MS + 40);
-    expect(game.activeEvent?.id).toBe("lightningStorm");
+    expect(game.activeEvent?.id).toBe("energyOutage");
   });
 
   it("place les impacts télégraphiés dans l'arène et hors des obstacles", () => {
@@ -375,13 +390,58 @@ describe("événements dynamiques", () => {
     expect(game.activeEvent).toBeNull();
   });
 
-  it("planifie six tempêtes sur une run de 20 minutes", () => {
+  it("planifie six événements sur une run de 20 minutes, sans recouvrir 10:00 ni 20:00", () => {
     expect(DYNAMIC_EVENT_FIRST_MS).toBe(120_000);
     expect(DYNAMIC_EVENT_INTERVAL_MS).toBe(165_000);
-    const stride = LIGHTNING_STORM_DURATION_MS + DYNAMIC_EVENT_INTERVAL_MS;
-    const starts = [0, 1, 2, 3, 4, 5].map((index) => DYNAMIC_EVENT_FIRST_MS + index * stride);
+    expect(DYNAMIC_EVENT_CADENCE_MS).toBe(187_000);
+    expect(DYNAMIC_EVENT_IDS).toEqual(["lightningStorm", "energyOutage"]);
+    const starts = scheduledDynamicEventStarts(RUN_DURATION_MS);
     expect(starts).toEqual([120_000, 307_000, 494_000, 681_000, 868_000, 1_055_000]);
-    expect(starts[5]).toBeLessThan(20 * 60 * 1000);
-    expect(DYNAMIC_EVENT_FIRST_MS + 6 * stride).toBe(1_242_000);
+    expect(starts).toHaveLength(6);
+    expect(starts[5]).toBeLessThan(RUN_DURATION_MS);
+    expect(DYNAMIC_EVENT_FIRST_MS + 6 * DYNAMIC_EVENT_CADENCE_MS).toBe(1_242_000);
+
+    const durations = [LIGHTNING_STORM_DURATION_MS, ENERGY_OUTAGE_DURATION_MS];
+    for (const startMs of starts) {
+      for (const durationMs of durations) {
+        expect(dynamicEventOverlapsBossWindow(startMs, durationMs)).toBe(false);
+        if (startMs < MINI_BOSS_TIME_MS) {
+          expect(startMs + durationMs).toBeLessThanOrEqual(MINI_BOSS_TIME_MS);
+        }
+        if (startMs < BIG_BOSS_TIME_MS) {
+          expect(startMs + durationMs).toBeLessThanOrEqual(BIG_BOSS_TIME_MS);
+        }
+      }
+    }
+
+    const afterBoss = scheduledDynamicEventStarts(RUN_DURATION_MS + 4 * 60 * 1000);
+    expect(afterBoss.length).toBeGreaterThan(6);
+    expect(afterBoss[6]).toBe(1_242_000);
+  });
+
+  it("tire Tempête d'éclairs et Panne énergétique dans la pool sans répétition immédiate", () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const game = createGame({ seed, autoSpawn: false });
+      isolate(game);
+      game.timeMs = DYNAMIC_EVENT_FIRST_MS;
+      game.nextEventMs = DYNAMIC_EVENT_FIRST_MS;
+      stepMs(game, 20);
+      const first = game.activeEvent?.id;
+      expect(first === "lightningStorm" || first === "energyOutage").toBe(true);
+      if (first) {
+        seen.add(first);
+      }
+      const durationMs = game.activeEvent?.durationMs ?? 0;
+      stepMs(game, durationMs + 40);
+      expect(game.activeEvent).toBeNull();
+      game.timeMs = game.nextEventMs;
+      stepMs(game, 20);
+      const second = game.activeEvent?.id;
+      expect(second === "lightningStorm" || second === "energyOutage").toBe(true);
+      expect(second).not.toBe(first);
+    }
+    expect(seen.has("lightningStorm")).toBe(true);
+    expect(seen.has("energyOutage")).toBe(true);
   });
 });

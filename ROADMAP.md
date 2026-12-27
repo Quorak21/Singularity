@@ -16,64 +16,60 @@ Slice 0 jouable : exo-squelettes, armes, roster, maîtrise, Hangar, lisibilité 
 
 ## Slice 1 — Map, coffres, boss, events
 
-### PR #28 — Event : panne des lasers
-
-- Event temporaire qui coupe / altère les tirs laser
-
-### PR #29 — Event : gravité changeante
-
-- Event temporaire qui modifie le déplacement
-
 ### PR #30 — Review et stabilisation
 
 - Review du code jouable après élites, boss, paliers, obstacles et events
 - Correctifs : erreurs, failles de gameplay, code redondant ou mort, perf
 - Run toujours lançable en 1 clic dans le navigateur
 
-### PR #31 — Tour radio
+### PR #31 — Event : gravité changeante
+
+- Event temporaire qui modifie le déplacement
+
+### PR #32 — Tour radio
 
 - 1 tour radio : rester vivant proche pendant la charge → objet aléatoire de sa pool
 
-### PR #32 — Terminal de défi : horde marquée
+### PR #33 — Terminal de défi : horde marquée
 
 - Défi : éliminer une horde marquée, récompense = objet
 - Les élites peuvent apparaître dans le défi
 
-### PR #33 — Terminal de défi : 0 dégât reçu 30–60 s
+### PR #34 — Terminal de défi : 0 dégât reçu 30–60 s
 
 - Défi de survie sans prendre de dégât
 
-### PR #34 — Terminal de défi : pas de dash 30–60 s
+### PR #35 — Terminal de défi : pas de dash 30–60 s
 
 - Défi : ne pas dasher
 
-### PR #35 — Terminal de défi : coffre éphémère
+### PR #36 — Terminal de défi : coffre éphémère
 
 - Atteindre un coffre avant disparition
 
-### PR #36 — Terminal de défi : mob doré fuyard
+### PR #37 — Terminal de défi : mob doré fuyard
 
 - Tuer un mob doré qui fuit
 
-### PR #37 — Perks au sol : vitesse, cadence, bouclier
+### PR #38 — Perks au sol : vitesse, cadence, bouclier
 
 - Drops temporaires distincts des gemmes et de la Nanoréparation
 
-### PR #38 — Perk Scraps (jackpot)
+### PR #39 — Perk Scraps (jackpot)
 
 - Boost Scraps à effet casino
 
-### PR #39 — Joker
+### PR #40 — Joker
 
 - Drop rare, **non aspiré** par l’aimant à XP
 - Premier effet : doubler les perks précédents
 
-### PR #40 — Joker : Apocalypse / Démon / Médoc
+### PR #41 — Joker : Apocalypse / Démon / Médoc
 
 - Les 3 autres issues du Joker, une par sous-jalon si besoin de rester petit
 - Apocalypse, Le Démon, Médoc mystère (1 min)
 
-### PR #41 — Review et stabilisation
+### PR #42 — Review et stabilisation
 
 - Review du code jouable après Terminaux de défi, perks et Joker complet
 - Correctifs : erreurs, failles de gameplay, code redondant ou mort, perf
@@ -81,103 +77,103 @@ Slice 0 jouable : exo-squelettes, armes, roster, maîtrise, Hangar, lisibilité 
 
 ## Slice 2 — Méta, tâches, ateliers, casier
 
-### PR #42 — Crédits persistants
+### PR #43 — Crédits persistants
 
 - Élites : ~30 % de lâcher 1 Crédit
 - Mini-boss et Gros Boss : 1 Crédit garanti au premier kill d’un palier, puis taux standard
 - Save : solde de Crédits
 - Mort : Crédits, XP persistante et mods de la run restent acquis
 
-### PR #43 — Raretés Blanc → Vert
+### PR #44 — Raretés Blanc → Vert
 
 - Objets Blanc / Vert, coût de déblocage croissant
 
-### PR #44 — Raretés Bleu → Violet → Jaune
+### PR #45 — Raretés Bleu → Violet → Jaune
 
 - Suite des raretés, prérequis croissants
 
-### PR #45 — 1er module
+### PR #46 — 1er module
 
 - 1 module, slot unique d’abord
 - Effet passif de run
 
-### PR #46 — 2ᵉ slot de module
+### PR #47 — 2ᵉ slot de module
 
 - Plafond de **2 modules** en run au départ
 
-### PR #47 — Onglet Tâches (guide visuel)
+### PR #48 — Onglet Tâches (guide visuel)
 
 - Affiche 3 objectifs atteignables (Arme / Module / Objet `???`) avec barre de progression
 - **Jamais un verrou** : toutes les conditions sont suivies en arrière-plan et débloquent même si l’entrée n’est pas dans les 3 tâches
 - Achat en Crédits une fois les conditions remplies
 
-### PR #48 — Atelier d’armes (achat méta)
+### PR #49 — Atelier d’armes (achat méta)
 
 - Gros achat méta, premier slot de mod
 - Drop de mod sur boss selon armes débloquées
 
-### PR #49 — Atelier d’armes : upgrades internes
+### PR #50 — Atelier d’armes : upgrades internes
 
 - Slots / capacité supplémentaires
 
-### PR #50 — Atelier de modules
+### PR #51 — Atelier de modules
 
 - Même boucle que l’atelier d’armes, pour les modules
 
-### PR #51 — Review et stabilisation
+### PR #52 — Review et stabilisation
 
 - Review du code jouable après Crédits, raretés d’objets, modules, Tâches et ateliers
 - Correctifs : erreurs, failles de gameplay, code redondant ou mort, perf
 - Run toujours lançable en 1 clic dans le navigateur
 
-### PR #52 — Casier (ban de pool)
+### PR #53 — Casier (ban de pool)
 
 - Achat méta : bannir armes / modules / objets de sa pool
 - Upgrades internes de capacité de ban
 
-### PR #53 — 3ᵉ palier + scaling
+### PR #54 — 3ᵉ palier + scaling
 
 - 3ᵉ palier si la dégressive et les maîtrises tiennent
 - Roster de palier : Masse (Chasseur, Tireur) + spécialistes rares, scaling jusqu’au Gros Boss
 
 ## Slice 3 — Skills, uniques, compagnon
 
-### PR #54 — Skill actif slot 1
+### PR #55 — Skill actif slot 1
 
 - 1 skill équipable sur **1**, cooldown lisible
 - Achat méta minimal pour le préparer
 
-### PR #55 — Skills slots 2 et 3
+### PR #56 — Skills slots 2 et 3
 
 - Skills sur **2** et **3**
 - Upgrade méta des skills
 
-### PR #56 — Skill signature d'exo-squelette
+### PR #57 — Skill signature d'exo-squelette
 
 - Skill signature de l'exo-squelette joué
 - Au niveau 100 de l'exo-squelette : signature utilisable par les autres exo-squelettes
 
-### PR #57 — Premier Objet Unique
+### PR #58 — Premier Objet Unique
 
 - 1 Unique late-game, condition d’obtention exigeante
 - **1 Unique max par run**
 
-### PR #58 — Pool d’Uniques (~10)
+### PR #59 — Pool d’Uniques (~10)
 
 - Compléter la dizaine d’Uniques, effets déjantés, conditions absurdes
 
-### PR #59 — Compagnon (socle)
+### PR #60 — Compagnon (socle)
 
 - Achat méta Compagnon, présence en run, comportement simple
 - Feature dédiée : le détail du kit compagnon se découpe ensuite
 
-### PR #60 — Packaging desktop (préparation Steam)
+### PR #61 — Packaging desktop (préparation Steam)
 
 - Shell Electron ou Tauri
 - Save JSON inchangée, prête pour Steam Cloud
 - Branchement `steamworks.js` en stub local d’abord
 
-### PR #61 — Review et stabilisation v1
+### PR #62 — Review et stabilisation v1
 
 - Review du code jouable de la v1 après casier, 3ᵉ palier, skills, Uniques et Compagnon
 - Correctifs : erreurs, failles de gameplay, code redondant ou mort, perf

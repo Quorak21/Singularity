@@ -2,6 +2,15 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #29 — Événement dynamique : Panne énergétique
+
+- **Panne énergétique** (`energyOutage`) : durée **12 s**, pool avec la Tempête d'éclairs, pas de répétition immédiate
+- Coupe data-driven des armes non physiques : **Impulsion** et **Arc Tesla** s'arrêtent ; **Drones Orbitaux** et **Dash** restent actifs
+- Ennemis : Tireur, Sniper (visée annulée), projectiles du Broyeur, croix laser et spirale du Noyau Oméga coupés ; Chasseur, charge du Broyeur, Relais, Brouilleur et frappes orbitales restent actifs ; projectiles déjà en vol continuent
+- Cadence fixe **187 s** depuis **02:00** : six événements sur 20 min pour toute combinaison 22 s / 12 s, aucun recouvrement de **10:00** ni **20:00** ; `F2` ne chaîne pas un événement naturel
+- HUD : bannière **Panne énergétique !** ambre, barre de durée ; ambiance d'arène ambre douce sans flash ; bouton `F2` **Panne énergétique**
+- Version `0.0.29`
+
 ## PR #28 — Noyau Oméga même si le Broyeur est vivant
 
 - Cause : le spawn unique du **Noyau Oméga** (timer **20:00**, skip F2 et bouton **Spawn Gros Boss**) était bloqué par `MAX_ENEMIES` (`220`). Avec le **Broyeur** encore vivant, l'arène saturée empêchait le Gros Boss d'apparaître

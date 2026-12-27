@@ -1,4 +1,4 @@
-export const GAME_VERSION = "0.0.28";
+export const GAME_VERSION = "0.0.29";
 
 export interface ReleaseNoteEntry {
   title: string;
@@ -7,6 +7,10 @@ export interface ReleaseNoteEntry {
 
 /** Changelog rapide des évolutions jouables récentes. */
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "Panne énergétique",
+    detail: "Événement de 12 s : Impulsion, Arc Tesla, tirs et lasers ennemis s'arrêtent. Drones Orbitaux, Dash, contacts et charges restent actifs.",
+  },
   {
     title: "Noyau Oméga même avec le Broyeur vivant",
     detail: "Le Gros Boss apparaît à 20:00 et via F2 même si le Broyeur est encore sur la map, y compris quand l'arène est saturée. Les deux barres de vie restent visibles. Un popup hors champ ne fige plus le rendu. La victoire arrive à la destruction du Noyau Oméga.",
@@ -57,7 +61,7 @@ export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
 export const ROADMAP_MILESTONES: ReadonlyArray<ReleaseNoteEntry> = [
   {
     title: "Événements dynamiques",
-    detail: "Panne des lasers, gravité changeante, tour radio.",
+    detail: "Gravité changeante, tour radio.",
   },
   {
     title: "Terminaux de défi et perks",

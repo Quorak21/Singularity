@@ -90,7 +90,11 @@ import {
 } from "./boss";
 import { isMiniBossEnemy, isMiniBossPlanted, syncMiniBossRuntime, updateMiniBoss } from "./miniboss";
 import { maybeSpawnBigBoss, maybeSpawnMiniBoss, tickSpawnDirector } from "./spawn";
-import { tickDynamicEvents } from "./events";
+import {
+  isEnergyOutageActive,
+  tickDynamicEventClock,
+  tickLightningStormPhase,
+} from "./events";
 import { enemyHash, hashedMaxEnemyRadius, maxAliveEnemyRadius } from "./spatial";
 import {
   enemyDamageTaken,
@@ -211,6 +215,7 @@ function createWeaponRuntime(def: WeaponDef): WeaponRuntime {
     id: def.id,
     name: def.name,
     kind: def.kind,
+    physical: def.physical,
     damage: def.damage,
     fireRate: def.fireRate,
     cooldownMs: 0,
@@ -312,6 +317,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     jammerTickMs: 0,
     activeEvent: null,
     nextEventMs: DYNAMIC_EVENT_FIRST_MS,
+    lastEventId: null,
     lightningStrikes: [],
     nextLightningStrikeMs: 0,
     spawnBudget: SPAWN_DIRECTOR.startingBudget,
@@ -635,6 +641,12 @@ function updateKiteEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt:
   }
 
   const dtMs = dt * 1000;
+  if (isEnergyOutageActive(state)) {
+    enemy.telegraphMs = 0;
+    enemy.fireCooldownMs = Math.max(0, enemy.fireCooldownMs - dtMs);
+    return;
+  }
+
   if (enemy.telegraphMs > 0) {
     enemy.telegraphMs = Math.max(0, enemy.telegraphMs - dtMs);
     if (enemy.telegraphMs <= 0) {
@@ -746,6 +758,13 @@ function updateSnipeEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt
   }
 
   const dtMs = dt * 1000;
+  if (isEnergyOutageActive(state)) {
+    enemy.telegraphMs = 0;
+    enemy.aimLocked = false;
+    enemy.fireCooldownMs = Math.max(0, enemy.fireCooldownMs - dtMs);
+    return;
+  }
+
   if (enemy.telegraphMs > 0) {
     enemy.telegraphMs = Math.max(0, enemy.telegraphMs - dtMs);
     if (enemy.telegraphMs > laser.lockMs) {
@@ -1067,7 +1086,14 @@ function fireChainWeapon(state: GameState, weapon: WeaponRuntime, dt: number): v
 }
 
 function fireWeapons(state: GameState, dt: number): void {
+  const outage = isEnergyOutageActive(state);
   for (const weapon of state.weapons) {
+    if (outage && !weapon.physical) {
+      weapon.cooldownMs = Math.max(0, weapon.cooldownMs - dt * 1000);
+      weapon.burstRemaining = 0;
+      weapon.burstDelayMs = 0;
+      continue;
+    }
     if (weapon.kind === "chain") {
       fireChainWeapon(state, weapon, dt);
     } else if (weapon.kind === "projectile") {
@@ -1703,6 +1729,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   }
   tryStartDash(state, input);
   movePlayer(state, input, dt);
+  tickDynamicEventClock(state, dt);
   moveEnemies(state, dt);
   fireWeapons(state, dt);
   updateOrbitWeapons(state, dt);
@@ -1720,7 +1747,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   applyPassiveRegen(state, dt);
 
   if (state.status === "playing") {
-    if (tickDynamicEvents(state, dt)) {
+    if (tickLightningStormPhase(state, dt)) {
       resolveDeadEnemies(state);
     }
   }
