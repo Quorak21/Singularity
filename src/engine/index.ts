@@ -96,6 +96,14 @@ export {
   stepGame,
   togglePause,
 } from "./simulation";
+export {
+  activeDynamicEvent,
+  createDynamicEventRuntime,
+  lightningStrikePlacementValid,
+  startDynamicEvent,
+  tickDynamicEvents,
+  updateLightningStrikes,
+} from "./events";
 export { syncProjectileLifetime } from "./weaponRuntime";
 export {
   budgetPerSecond,
@@ -128,6 +136,9 @@ export type {
   GameState,
   JammerZone,
   JammerZonePhase,
+  DynamicEventRuntime,
+  LightningStrike,
+  LightningStrikePhase,
   LaserBeam,
   BigBossAttack,
   BigBossPhase,

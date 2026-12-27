@@ -48,6 +48,7 @@ import {
   RUN_TIME_CAP_BUFFER_MS,
   SPAWN_DIRECTOR,
   WEAPONS,
+  DYNAMIC_EVENT_FIRST_MS,
   getExoskeletonSlotCap,
   xpRequiredForLevel,
   clampHighestUnlockedTier,
@@ -89,6 +90,7 @@ import {
 } from "./boss";
 import { isMiniBossEnemy, isMiniBossPlanted, syncMiniBossRuntime, updateMiniBoss } from "./miniboss";
 import { maybeSpawnBigBoss, maybeSpawnMiniBoss, tickSpawnDirector } from "./spawn";
+import { tickDynamicEvents } from "./events";
 import { enemyHash, hashedMaxEnemyRadius, maxAliveEnemyRadius } from "./spatial";
 import {
   enemyDamageTaken,
@@ -308,6 +310,10 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     lasers: [],
     jammerZones: [],
     jammerTickMs: 0,
+    activeEvent: null,
+    nextEventMs: DYNAMIC_EVENT_FIRST_MS,
+    lightningStrikes: [],
+    nextLightningStrikeMs: 0,
     spawnBudget: SPAWN_DIRECTOR.startingBudget,
     specialistBudget: SPAWN_DIRECTOR.startingSpecialistBudget,
     pendingSpawnId: null,
@@ -1712,6 +1718,12 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
     applyJammerZoneDamage(state, dt);
   }
   applyPassiveRegen(state, dt);
+
+  if (state.status === "playing") {
+    if (tickDynamicEvents(state, dt)) {
+      resolveDeadEnemies(state);
+    }
+  }
 
   if (state.autoSpawn && state.status === "playing") {
     tickSpawnDirector(state, dt);

@@ -18,6 +18,7 @@ import {
   spawnMiniBossNearPlayer,
   spawnBigBossNearPlayer,
   spawnFormationById,
+  startDynamicEvent,
   stepGame,
   togglePause,
   weaponsAtMasteryCap,
@@ -273,6 +274,13 @@ async function boot(): Promise<void> {
         return;
       }
       ui.updateHud(game);
+    },
+    onDevStartLightningStorm: () => {
+      if (!game || game.status !== "playing") {
+        return;
+      }
+      startDynamicEvent(game, "lightningStorm");
+      requireUi().updateHud(game);
     },
     onDevAddScraps: () => {
       if (!game || !addDevScraps(game)) {
