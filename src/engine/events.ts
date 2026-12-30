@@ -1,8 +1,10 @@
 import {
   ARENA,
+  DYNAMIC_EVENT_CADENCE_MS,
   DYNAMIC_EVENT_FIRST_MS,
   DYNAMIC_EVENT_IDS,
   DYNAMIC_EVENT_INTERVAL_MS,
+  ENEMIES,
   LIGHTNING_BLAST_MS,
   LIGHTNING_MAX_STRIKES,
   LIGHTNING_PLACE_ATTEMPTS,
@@ -13,6 +15,7 @@ import {
   dynamicEventDef,
   lightningEnemyDamage,
   lightningPlayerDamage,
+  nextBossWindowResumeMs,
 } from "../data";
 import type { DynamicEventId } from "../data/events";
 import { clampPointToArena } from "./arenaClamp";
@@ -38,8 +41,17 @@ export function activeDynamicEvent(state: GameState): DynamicEventRuntime | null
   return state.activeEvent;
 }
 
+export function isEnergyOutageActive(state: GameState): boolean {
+  return state.activeEvent?.id === "energyOutage";
+}
+
 function pickScheduledEventId(state: GameState): DynamicEventId {
-  return state.rng.pick(DYNAMIC_EVENT_IDS);
+  const lastId = state.lastEventId;
+  const pool =
+    lastId === null
+      ? DYNAMIC_EVENT_IDS
+      : DYNAMIC_EVENT_IDS.filter((id) => id !== lastId);
+  return state.rng.pick(pool.length > 0 ? pool : DYNAMIC_EVENT_IDS);
 }
 
 function nextStrikeIntervalMs(state: GameState): number {
@@ -167,12 +179,27 @@ export function updateLightningStrikes(state: GameState, dt: number): boolean {
   return killed;
 }
 
+function cancelEnergyOutageTelegraphs(state: GameState): void {
+  for (const enemy of state.enemies) {
+    const def = ENEMIES[enemy.defId];
+    if (!def?.ranged && !def?.laser) {
+      continue;
+    }
+    enemy.telegraphMs = 0;
+    enemy.aimLocked = false;
+  }
+}
+
 function beginDynamicEvent(state: GameState, id: DynamicEventId): void {
   state.activeEvent = createDynamicEventRuntime(id);
+  state.lastEventId = id;
   if (id === "lightningStorm") {
     state.nextLightningStrikeMs = 0;
     spawnLightningStrike(state);
     state.nextLightningStrikeMs = nextStrikeIntervalMs(state);
+  }
+  if (id === "energyOutage") {
+    cancelEnergyOutageTelegraphs(state);
   }
 }
 
@@ -199,6 +226,9 @@ export function startDynamicEvent(state: GameState, id: DynamicEventId): boolean
   if (state.activeEvent && state.activeEvent.id === id) {
     state.activeEvent.remainingMs = def.durationMs;
     state.activeEvent.durationMs = def.durationMs;
+    if (id === "energyOutage") {
+      cancelEnergyOutageTelegraphs(state);
+    }
     deferNextEvent(state, def.durationMs);
     return true;
   }
@@ -216,8 +246,13 @@ function maybeStartScheduledEvent(state: GameState): void {
   }
   const id = pickScheduledEventId(state);
   const def = dynamicEventDef(id);
+  const resumeMs = nextBossWindowResumeMs(state.timeMs, def.durationMs);
+  if (resumeMs !== null) {
+    state.nextEventMs = resumeMs + 1;
+    return;
+  }
   beginDynamicEvent(state, id);
-  state.nextEventMs = state.timeMs + def.durationMs + DYNAMIC_EVENT_INTERVAL_MS;
+  state.nextEventMs = state.timeMs + DYNAMIC_EVENT_CADENCE_MS;
 }
 
 function tickLightningStorm(state: GameState, dtMs: number): void {
@@ -234,7 +269,7 @@ function tickLightningStorm(state: GameState, dtMs: number): void {
   }
 }
 
-export function tickDynamicEvents(state: GameState, dt: number): boolean {
+export function tickDynamicEventClock(state: GameState, dt: number): void {
   const dtMs = dt * 1000;
   if (state.activeEvent) {
     state.activeEvent.remainingMs = Math.max(0, state.activeEvent.remainingMs - dtMs);
@@ -243,8 +278,16 @@ export function tickDynamicEvents(state: GameState, dt: number): boolean {
     }
   }
   maybeStartScheduledEvent(state);
-  tickLightningStorm(state, dtMs);
+}
+
+export function tickLightningStormPhase(state: GameState, dt: number): boolean {
+  tickLightningStorm(state, dt * 1000);
   return updateLightningStrikes(state, dt);
+}
+
+export function tickDynamicEvents(state: GameState, dt: number): boolean {
+  tickDynamicEventClock(state, dt);
+  return tickLightningStormPhase(state, dt);
 }
 
 export function initialNextEventMs(): number {

@@ -373,6 +373,19 @@ body,
   background: #3ee0ff;
 }
 
+.hud-event.energy-outage {
+  border-color: rgba(255, 122, 74, 0.7);
+}
+
+.hud-event.energy-outage .hud-event-title {
+  color: #ffe0cc;
+  text-shadow: 0 0 14px rgba(255, 122, 74, 0.4);
+}
+
+.hud-event.energy-outage .bar.event > span {
+  background: #ff7a4a;
+}
+
 @keyframes hud-event-pulse {
   0%,
   100% {

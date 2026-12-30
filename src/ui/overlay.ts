@@ -88,6 +88,7 @@ export interface UiHandlers {
   onDevAddScraps?: () => void;
   onDevUnlockTier2?: () => void;
   onDevStartLightningStorm?: () => void;
+  onDevStartEnergyOutage?: () => void;
 }
 
 export interface GameUi {
@@ -296,7 +297,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     const lightningBtn = el("button", "dev-spawn interactive", "Tempête d'éclairs");
     lightningBtn.type = "button";
     lightningBtn.addEventListener("click", () => handlers.onDevStartLightningStorm?.());
-    eventList.append(lightningBtn);
+    const energyOutageBtn = el("button", "dev-spawn interactive", "Panne énergétique");
+    energyOutageBtn.type = "button";
+    energyOutageBtn.addEventListener("click", () => handlers.onDevStartEnergyOutage?.());
+    eventList.append(lightningBtn, energyOutageBtn);
     const formationTitle = el("div", "dev-panel-title", "DEV · FORMATIONS");
     const formationList = el("div", "dev-panel-list");
     for (const formation of SPAWN_DIRECTOR.formations) {
@@ -817,6 +821,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         bigBossBoosted ? "1" : "0",
         eventTitleText,
         eventRatio.toFixed(3),
+        activeEvent?.id ?? "",
       ].join("|");
       if (hudKey === lastHudKey) {
         return;
@@ -860,8 +865,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       if (activeEvent && eventDef) {
         eventTitle.textContent = eventTitleText;
         eventFill.style.width = `${eventRatio * 100}%`;
+        eventHud.classList.toggle("energy-outage", activeEvent.id === "energyOutage");
         setHidden(eventHud, false);
       } else {
+        eventHud.classList.remove("energy-outage");
         setHidden(eventHud, true);
       }
     },

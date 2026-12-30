@@ -282,11 +282,16 @@ Loot **aléatoire au sol** à la mort d’un ennemi.
 
 ## Événements temporaires dynamiques en run
 
-Pendant la run, aléatoirement :
+Pendant la run, aléatoirement, sans répéter le même événement deux fois de suite :
 
-- **Tempête d’éclairs** — dégâts aux ennemis **et** au joueur.
-- **Panne des lasers**
+- **Tempête d’éclairs** — dégâts aux ennemis **et** au joueur. Durée **22 s**.
+- **Panne énergétique** — durée **12 s**. Coupe symétrique des armes à projectiles / énergie :
+  - Joueur : **Impulsion** et **Arc Tesla** ne tirent plus. Les armes physiques restent actives (**Drones Orbitaux**, plus tard mêlée ou jet). Le **Dash** reste actif.
+  - Ennemis : tirs du **Tireur**, visée / laser du **Sniper** (la visée en cours est annulée), projectiles en étoile du **Broyeur**, croix laser et spirale du **Noyau Oméga**. Les projectiles déjà en vol continuent. La croix laser active est suspendue pendant la panne.
+  - Restent actifs : contact du **Chasseur**, charge physique du **Broyeur**, aura du **Relais**, zones du **Brouilleur**, déplacement / contact / frappes orbitales du **Noyau Oméga**.
 - **Gravité changeante**
+
+Cadence : premier événement à **02:00**, puis toutes les **187 s** (départ à départ). Six événements sur 20 min, quelle que soit la combinaison 22 s / 12 s. Aucun événement ne recouvre **10:00** ni **20:00**. Si le combat du Gros Boss dépasse 20:00, d’autres événements peuvent suivre. `F2` ne peut pas enchaîner un événement naturel juste après.
 
 ## Map vivante, tours radio et Terminaux de défi
 

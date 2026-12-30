@@ -282,6 +282,13 @@ async function boot(): Promise<void> {
       startDynamicEvent(game, "lightningStorm");
       requireUi().updateHud(game);
     },
+    onDevStartEnergyOutage: () => {
+      if (!game || game.status !== "playing") {
+        return;
+      }
+      startDynamicEvent(game, "energyOutage");
+      requireUi().updateHud(game);
+    },
     onDevAddScraps: () => {
       if (!game || !addDevScraps(game)) {
         return;

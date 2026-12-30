@@ -19,6 +19,7 @@ import { clampEntityToArena, clampPointToArena } from "./arenaClamp";
 import { nextEntityId } from "./ids";
 import { normalize } from "./math";
 import { resolveEntityAgainstObstacles } from "./obstacles";
+import { isEnergyOutageActive } from "./events";
 import { enemyMoveSpeed } from "./support";
 import type { EnemyState, GameState, MiniBossRuntime } from "./types";
 
@@ -167,6 +168,9 @@ function refreshChargeAim(state: GameState, enemy: EnemyState, runtime: MiniBoss
 }
 
 function fireMiniBossVolley(state: GameState, enemy: EnemyState, wave: number): void {
+  if (isEnergyOutageActive(state)) {
+    return;
+  }
   const count = Math.max(8, Math.min(10, MINI_BOSS_VOLLEY_COUNT));
   const step = (Math.PI * 2) / count;
   const offset = wave <= 0 ? 0 : step * 0.5;

@@ -20,6 +20,8 @@ export interface WeaponDef {
   id: string;
   name: string;
   kind: WeaponKind;
+  /** Arme physique (contact, mêlée, jet) : reste active pendant la Panne énergétique. */
+  physical: boolean;
   damage: number;
   fireRate: number;
   range: number;

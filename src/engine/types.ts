@@ -47,6 +47,7 @@ export interface WeaponRuntime {
   id: string;
   name: string;
   kind: WeaponKind;
+  physical: boolean;
   damage: number;
   fireRate: number;
   cooldownMs: number;
@@ -353,6 +354,7 @@ export interface GameState {
   jammerTickMs: number;
   activeEvent: DynamicEventRuntime | null;
   nextEventMs: number;
+  lastEventId: DynamicEventId | null;
   lightningStrikes: Array<LightningStrike>;
   nextLightningStrikeMs: number;
   spawnBudget: number;

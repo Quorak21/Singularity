@@ -54,10 +54,16 @@ import {
   LIGHTNING_FILL_COLOR,
   LIGHTNING_RING_COLOR,
   LIGHTNING_TELEGRAPH_COLOR,
+  ENERGY_OUTAGE_AMBIANCE_FADE,
+  ENERGY_OUTAGE_BACKGROUND,
+  ENERGY_OUTAGE_BORDER_COLOR,
+  ENERGY_OUTAGE_GRID_MAJOR,
+  ENERGY_OUTAGE_GRID_MINOR,
 } from "../data";
 import { isPlayerInChestRange } from "../engine/chests";
 import { cameraShakeOffset, formatExoMasteryPopup, formatFxNumber } from "../engine/fx";
 import { bigBossLaserBeams, livingBigBoss } from "../engine/boss";
+import { isEnergyOutageActive } from "../engine/events";
 import { livingMiniBoss, miniBossCorridorFromRuntime } from "../engine/miniboss";
 import { orbitDronePosition } from "../engine/orbit";
 import {
@@ -663,6 +669,18 @@ function drawChainBolt(
   }
 }
 
+function lerpChannel(from: number, to: number, t: number): number {
+  return Math.round(from + (to - from) * t);
+}
+
+function lerpColor(from: number, to: number, t: number): number {
+  const clamped = Math.max(0, Math.min(1, t));
+  const r = lerpChannel((from >> 16) & 0xff, (to >> 16) & 0xff, clamped);
+  const g = lerpChannel((from >> 8) & 0xff, (to >> 8) & 0xff, clamped);
+  const b = lerpChannel(from & 0xff, to & 0xff, clamped);
+  return (r << 16) | (g << 8) | b;
+}
+
 export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
   const app = new Application();
   await app.init({
@@ -770,8 +788,9 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
   };
 
   const idleChassis = requireChassis();
+  let energyOutageBlend = 0;
 
-  const drawArenaGrid = (): void => {
+  const drawArenaGrid = (outageBlend: number): void => {
     grid.clear();
     const size = ARENA.gridSize;
     const pad = size * 2;
@@ -781,6 +800,15 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     const bottom = ARENA.halfHeight + pad;
     const startX = Math.floor(left / size) * size;
     const startY = Math.floor(top / size) * size;
+    const minor = lerpColor(ARENA.gridMinor, ENERGY_OUTAGE_GRID_MINOR, outageBlend);
+    const majorColor = lerpColor(ARENA.gridMajor, ENERGY_OUTAGE_GRID_MAJOR, outageBlend);
+    const border = lerpColor(ARENA.gridMajor, ENERGY_OUTAGE_BORDER_COLOR, outageBlend);
+    const dim = 1 - outageBlend * 0.22;
+
+    if (outageBlend > 0.01) {
+      grid.rect(-ARENA.halfWidth, -ARENA.halfHeight, ARENA.halfWidth * 2, ARENA.halfHeight * 2);
+      grid.fill({ color: ENERGY_OUTAGE_BACKGROUND, alpha: 0.18 * outageBlend });
+    }
 
     for (let x = startX; x <= right; x += size) {
       const major = Math.round(x / size) % ARENA.majorEvery === 0;
@@ -788,8 +816,8 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       grid.lineTo(x, bottom);
       grid.stroke({
         width: major ? 2 : 1,
-        color: major ? ARENA.gridMajor : ARENA.gridMinor,
-        alpha: major ? 0.55 : 0.35,
+        color: major ? majorColor : minor,
+        alpha: (major ? 0.55 : 0.35) * dim,
       });
     }
     for (let y = startY; y <= bottom; y += size) {
@@ -798,15 +826,15 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       grid.lineTo(right, y);
       grid.stroke({
         width: major ? 2 : 1,
-        color: major ? ARENA.gridMajor : ARENA.gridMinor,
-        alpha: major ? 0.55 : 0.35,
+        color: major ? majorColor : minor,
+        alpha: (major ? 0.55 : 0.35) * dim,
       });
     }
     grid.rect(-ARENA.halfWidth, -ARENA.halfHeight, ARENA.halfWidth * 2, ARENA.halfHeight * 2);
-    grid.stroke({ width: 3, color: ARENA.gridMajor, alpha: 0.85 });
+    grid.stroke({ width: 3, color: border, alpha: 0.85 });
   };
 
-  drawArenaGrid();
+  drawArenaGrid(0);
 
   const draw = (state: GameState | null): void => {
     const viewW = app.screen.width;
@@ -815,6 +843,18 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     const camY = state?.player.y ?? 0;
     const shake = state ? cameraShakeOffset(state) : { x: 0, y: 0 };
     world.position.set(viewW / 2 - camX + shake.x, viewH / 2 - camY + shake.y);
+
+    const outageTarget = state && isEnergyOutageActive(state) ? 1 : 0;
+    energyOutageBlend += (outageTarget - energyOutageBlend) * ENERGY_OUTAGE_AMBIANCE_FADE;
+    if (Math.abs(outageTarget - energyOutageBlend) < 0.01) {
+      energyOutageBlend = outageTarget;
+    }
+    drawArenaGrid(energyOutageBlend);
+    app.renderer.background.color = lerpColor(
+      ARENA.background,
+      ENERGY_OUTAGE_BACKGROUND,
+      energyOutageBlend,
+    );
 
     zonesGfx.clear();
     obstaclesGfx.clear();
@@ -835,6 +875,8 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       playerGfx.stroke({ width: 2, color: idleChassis.color, alpha: 0.35 });
       return;
     }
+
+    const energyOutage = isEnergyOutageActive(state);
 
     const chassis = requireChassis(state.chassisId);
 
@@ -1076,7 +1118,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     for (const enemy of state.enemies) {
       const def = ENEMIES[enemy.defId];
       const laser = def?.laser;
-      const telegraphing = enemy.telegraphMs > 0;
+      const telegraphing = enemy.telegraphMs > 0 && !energyOutage;
       const telegraphBeam =
         laser && telegraphing
           ? sniperTelegraphBeam(
@@ -1297,7 +1339,12 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
 
     const bigBoss = livingBigBoss(state);
     const bigBossRuntime = state.bigBoss;
-    if (bigBoss && bigBossRuntime && (bigBossRuntime.phase === "laserTelegraph" || bigBossRuntime.phase === "laserSpin")) {
+    if (
+      !energyOutage &&
+      bigBoss &&
+      bigBossRuntime &&
+      (bigBossRuntime.phase === "laserTelegraph" || bigBossRuntime.phase === "laserSpin")
+    ) {
       const beams = bigBossLaserBeams(bigBoss, bigBossRuntime.laserAngle);
       const active = bigBossRuntime.phase === "laserSpin";
       const beamColor = active ? BIG_BOSS_LASER_ACTIVE_COLOR : BIG_BOSS_LASER_TELEGRAPH_COLOR;

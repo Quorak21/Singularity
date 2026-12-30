@@ -34,6 +34,7 @@ import { nextEntityId } from "./ids";
 import { playerIgnoresDamage } from "./jammer";
 import { incomingPlayerDamage } from "./mastery";
 import { normalize } from "./math";
+import { isEnergyOutageActive } from "./events";
 import { enemyMoveSpeed } from "./support";
 import type { BigBossRuntime, EnemyState, GameState, OrbitalStrike } from "./types";
 
@@ -350,6 +351,9 @@ export function updateBigBoss(state: GameState, dt: number): void {
   }
 
   if (runtime.phase === "laserTelegraph") {
+    if (isEnergyOutageActive(state)) {
+      return;
+    }
     runtime.phaseMs = Math.max(0, runtime.phaseMs - dtMs);
     if (runtime.phaseMs <= 0) {
       startLaserSpin(runtime, enemy);
@@ -358,6 +362,9 @@ export function updateBigBoss(state: GameState, dt: number): void {
   }
 
   if (runtime.phase === "laserSpin") {
+    if (isEnergyOutageActive(state)) {
+      return;
+    }
     const spinMs = Math.max(1, scaledMs(BIG_BOSS_LASER_SPIN_MS, enemy));
     runtime.laserAngle += (BIG_BOSS_LASER_SPIN_RAD / spinMs) * dtMs;
     applyLaserSpinDamage(state, enemy, runtime, dtMs);
@@ -370,11 +377,15 @@ export function updateBigBoss(state: GameState, dt: number): void {
 
   if (runtime.phase === "spiral") {
     const interval = Math.max(1, BIG_BOSS_SPIRAL_INTERVAL_MS / tempo);
-    runtime.spiralShotMs -= dtMs;
-    while (runtime.spiralShotMs <= 0 && runtime.phaseMs > 0) {
-      fireSpiralShot(state, enemy, runtime.spiralAngle);
-      runtime.spiralAngle += BIG_BOSS_SPIRAL_ANGLE_STEP * tempo;
-      runtime.spiralShotMs += interval;
+    if (isEnergyOutageActive(state)) {
+      runtime.spiralShotMs = Math.max(runtime.spiralShotMs, interval);
+    } else {
+      runtime.spiralShotMs -= dtMs;
+      while (runtime.spiralShotMs <= 0 && runtime.phaseMs > 0) {
+        fireSpiralShot(state, enemy, runtime.spiralAngle);
+        runtime.spiralAngle += BIG_BOSS_SPIRAL_ANGLE_STEP * tempo;
+        runtime.spiralShotMs += interval;
+      }
     }
     runtime.phaseMs = Math.max(0, runtime.phaseMs - dtMs);
     if (runtime.phaseMs <= 0) {
