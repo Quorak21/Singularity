@@ -2,6 +2,14 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #33 — Feedback de hit joueur
+
+- Cause : la PR #15 avait remplacé le flash blanc par une teinte de `80 ms` trop faible ; les hits avant le contact perdaient une frame, et le micro-shake caméra restait trop discret
+- Chaque dégât joueur : teinte rouge de l'exo-squelette ~`150 ms` avec fondu, recul court du sprite seulement, popup rouge du montant, pulsation douce de la barre de PV
+- Hits empilés : la teinte reste tenue puis fond, le popup se fusionne, sans clignotement ni flash plein écran
+- Sources couvertes : contact, projectiles, lasers Sniper / Noyau Oméga, zones Brouilleur, Tempête d'éclairs, frappes orbitales ; Dash et `F1` n'affichent aucun feedback
+- Version `0.0.33`
+
 ## PR #32 — Sauvegarde protégée
 
 - Les saves écrites de la v0.0.1 à la v0.0.29 se chargent avec runs, kills, maîtrises, Overclock et paliers intacts

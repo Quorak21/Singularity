@@ -1,4 +1,4 @@
-export const GAME_VERSION = "0.0.32";
+export const GAME_VERSION = "0.0.33";
 
 export interface ReleaseNoteEntry {
   title: string;
@@ -7,6 +7,10 @@ export interface ReleaseNoteEntry {
 
 /** Changelog rapide des évolutions jouables récentes. */
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "Feedback de hit joueur",
+    detail: "Chaque dégât sur l'exo-squelette teinte le sprite en rouge, le recule légèrement, affiche le montant en rouge et pulse la barre de PV, sans flash ni strobe. Dash et F1 n'affichent rien.",
+  },
   {
     title: "Sauvegarde protégée",
     detail: "Les saves v0.0.1 à v0.0.29 se chargent avec la progression intacte. Une save illisible n'est plus écrasée, et une copie singularity.save.backup est écrite avant toute migration.",
