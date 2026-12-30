@@ -95,6 +95,7 @@ export interface UiHandlers {
   onDevUnlockTier2?: () => void;
   onDevStartLightningStorm?: () => void;
   onDevStartEnergyOutage?: () => void;
+  onDevStartGravityShift?: () => void;
 }
 
 export interface GameUi {
@@ -306,7 +307,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     const energyOutageBtn = el("button", "dev-spawn interactive", "Panne énergétique");
     energyOutageBtn.type = "button";
     energyOutageBtn.addEventListener("click", () => handlers.onDevStartEnergyOutage?.());
-    eventList.append(lightningBtn, energyOutageBtn);
+    const gravityShiftBtn = el("button", "dev-spawn interactive", "Anomalie gravitationnelle");
+    gravityShiftBtn.type = "button";
+    gravityShiftBtn.addEventListener("click", () => handlers.onDevStartGravityShift?.());
+    eventList.append(lightningBtn, energyOutageBtn, gravityShiftBtn);
     const formationTitle = el("div", "dev-panel-title", "DEV · FORMATIONS");
     const formationList = el("div", "dev-panel-list");
     for (const formation of SPAWN_DIRECTOR.formations) {
@@ -881,9 +885,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         eventTitle.textContent = eventTitleText;
         eventFill.style.width = `${eventRatio * 100}%`;
         eventHud.classList.toggle("energy-outage", activeEvent.id === "energyOutage");
+        eventHud.classList.toggle("gravity-shift", activeEvent.id === "gravityShift");
         setHidden(eventHud, false);
       } else {
-        eventHud.classList.remove("energy-outage");
+        eventHud.classList.remove("energy-outage", "gravity-shift");
         setHidden(eventHud, true);
       }
     },

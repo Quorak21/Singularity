@@ -97,6 +97,12 @@ import {
   tickDynamicEventClock,
   tickLightningStormPhase,
 } from "./events";
+import {
+  applyGravityToEnemies,
+  applyGravityToLoot,
+  applyGravityToPlayer,
+  applyGravityToProjectile,
+} from "./gravity";
 import { enemyHash, hashedMaxEnemyRadius, maxAliveEnemyRadius } from "./spatial";
 import {
   enemyDamageTaken,
@@ -322,6 +328,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     lastEventId: null,
     lightningStrikes: [],
     nextLightningStrikeMs: 0,
+    gravityWells: [],
     spawnBudget: SPAWN_DIRECTOR.startingBudget,
     specialistBudget: SPAWN_DIRECTOR.startingSpecialistBudget,
     pendingSpawnId: null,
@@ -1447,6 +1454,7 @@ function updateProjectiles(state: GameState, dt: number): void {
   enemyHash.rebuild(state.enemies);
 
   for (const projectile of state.projectiles) {
+    applyGravityToProjectile(state, projectile, dt);
     projectile.x += projectile.vx * dt;
     projectile.y += projectile.vy * dt;
     projectile.lifeMs -= dt * 1000;
@@ -1523,6 +1531,7 @@ function updateMagnetLoot<T extends { x: number; y: number; radius: number; life
   pickupPad: number,
   onPickup: (item: T) => void,
   expireLifeMs?: number,
+  attractByWells = false,
 ): Array<T> {
   const remaining: Array<T> = [];
   const magnetRadius = state.player.pickupRadius * GEM_MAGNET_FACTOR;
@@ -1533,6 +1542,9 @@ function updateMagnetLoot<T extends { x: number; y: number; radius: number; life
       if (item.lifeMs <= 0) {
         continue;
       }
+    }
+    if (attractByWells) {
+      applyGravityToLoot(state, item, dt);
     }
     const d2 = distSq(state.player.x, state.player.y, item.x, item.y);
     if (d2 <= magnetRadius * magnetRadius) {
@@ -1562,10 +1574,18 @@ function updateMagnetLoot<T extends { x: number; y: number; radius: number; life
 }
 
 function updateGems(state: GameState, dt: number): void {
-  state.gems = updateMagnetLoot(state, state.gems, dt, 4, (gem) => {
-    grantXp(state, gem.value);
-    spawnGemAbsorb(state, gem.x, gem.y);
-  });
+  state.gems = updateMagnetLoot(
+    state,
+    state.gems,
+    dt,
+    4,
+    (gem) => {
+      grantXp(state, gem.value);
+      spawnGemAbsorb(state, gem.x, gem.y);
+    },
+    undefined,
+    true,
+  );
   mergeOldestLoot(state.gems, MAX_GEMS, GEM_RADIUS, GEM_PILE_RADIUS_MAX);
 }
 
@@ -1586,10 +1606,18 @@ function updateNanorepairs(state: GameState, dt: number): void {
 }
 
 function updateScraps(state: GameState, dt: number): void {
-  state.scrapDrops = updateMagnetLoot(state, state.scrapDrops, dt, 0, (scrap) => {
-    state.scraps += Math.max(0, Math.floor(scrap.value));
-    spawnScrapAbsorb(state, scrap.x, scrap.y);
-  });
+  state.scrapDrops = updateMagnetLoot(
+    state,
+    state.scrapDrops,
+    dt,
+    0,
+    (scrap) => {
+      state.scraps += Math.max(0, Math.floor(scrap.value));
+      spawnScrapAbsorb(state, scrap.x, scrap.y);
+    },
+    undefined,
+    true,
+  );
   mergeOldestLoot(state.scrapDrops, MAX_SCRAP_DROPS, SCRAP_RADIUS, SCRAP_PILE_RADIUS_MAX);
 }
 
@@ -1759,7 +1787,9 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
     return;
   }
   tickDynamicEventClock(state, dt);
+  applyGravityToPlayer(state, dt);
   moveEnemies(state, dt);
+  applyGravityToEnemies(state, dt);
   if (haltIfRunStopped(state)) {
     return;
   }

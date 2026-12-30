@@ -12,6 +12,10 @@ export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
     detail: "Les saves v0.0.1 à v0.0.29 se chargent avec la progression intacte. Une save illisible n'est plus écrasée, et une copie singularity.save.backup est écrite avant toute migration.",
   },
   {
+    title: "Anomalie gravitationnelle",
+    detail: "Événement de 18 s : 5 à 6 puits, dont 2 proches, attirent dès le bord du rayon l'exo-squelette, les ennemis, le loot et les projectiles, sans dégâts. Relais, obstacles et coffres restent fixes. L'attraction du joueur est plafonnée pour toujours pouvoir s'éloigner.",
+  },
+  {
     title: "Review et stabilisation",
     detail: "Victoire du Noyau Oméga, i-frames de dash sur les frappes orbitales, obstacles qui bloquent lasers / éclairs / coffres, sauvegarde durcie, titre mobile lisible.",
   },
@@ -69,7 +73,7 @@ export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
 export const ROADMAP_MILESTONES: ReadonlyArray<ReleaseNoteEntry> = [
   {
     title: "Événements dynamiques",
-    detail: "Gravité changeante, tour radio.",
+    detail: "Tour radio.",
   },
   {
     title: "Terminaux de défi et perks",

@@ -289,9 +289,13 @@ Pendant la run, aléatoirement, sans répéter le même événement deux fois de
   - Joueur : **Impulsion** et **Arc Tesla** ne tirent plus. Les armes physiques restent actives (**Drones Orbitaux**, plus tard mêlée ou jet). Le **Dash** reste actif.
   - Ennemis : tirs du **Tireur**, visée / laser du **Sniper** (la visée en cours est annulée), projectiles en étoile du **Broyeur**, croix laser et spirale du **Noyau Oméga**. Les projectiles déjà en vol continuent. La croix laser active est suspendue pendant la panne.
   - Restent actifs : contact du **Chasseur**, charge physique du **Broyeur**, aura du **Relais**, zones du **Brouilleur**, déplacement / contact / frappes orbitales du **Noyau Oméga**.
-- **Gravité changeante**
+- **Anomalie gravitationnelle** — durée **18 s**. **5 à 6 puits gravitationnels** apparaissent dans l’arène, hors obstacles, à au moins **220 px** de l’exo-squelette et espacés entre eux. Au moins **2** puits apparaissent entre **300** et **550 px** de l’exo-squelette. Chaque puits a un rayon d’attraction d’environ **420–480 px**. L’attraction est déjà nette dès l’entrée dans le rayon (~**50 %** de la force max au bord) et monte jusqu’à **100 %** près du centre, sans dégâts :
+  - Attirés : exo-squelette, ennemis réguliers (**Chasseur**, **Tireur**, **Sniper**, **Brouilleur**, Élites), gemmes d’XP et Scraps au sol, projectiles en vol (joueur et ennemis).
+  - Fixes : pylônes **Relais**, obstacles, coffres.
+  - **Broyeur** et **Noyau Oméga** : attraction très faible.
+  - L’attraction de l’exo-squelette est plafonnée à **70 %** de sa vitesse de marche, pour toujours pouvoir s’éloigner. Le **Dash** permet de sortir. Le déplacement respecte les obstacles et les bords d’arène.
 
-Cadence : premier événement à **02:00**, puis toutes les **187 s** (départ à départ). Six événements sur 20 min, quelle que soit la combinaison 22 s / 12 s. Aucun événement ne recouvre **10:00** ni **20:00**. Si le combat du Gros Boss dépasse 20:00, d’autres événements peuvent suivre. `F2` ne peut pas enchaîner un événement naturel juste après.
+Cadence : premier événement à **02:00**, puis toutes les **187 s** (départ à départ). Six événements sur 20 min, quelle que soit la combinaison 22 s / 12 s / 18 s. Aucun événement ne recouvre **10:00** ni **20:00**. Si le combat du Gros Boss dépasse 20:00, d’autres événements peuvent suivre. `F2` ne peut pas enchaîner un événement naturel juste après.
 
 ## Map vivante, tours radio et Terminaux de défi
 

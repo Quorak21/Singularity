@@ -289,6 +289,13 @@ async function boot(): Promise<void> {
       startDynamicEvent(game, "energyOutage");
       requireUi().updateHud(game);
     },
+    onDevStartGravityShift: () => {
+      if (!game || game.status !== "playing") {
+        return;
+      }
+      startDynamicEvent(game, "gravityShift");
+      requireUi().updateHud(game);
+    },
     onDevAddScraps: () => {
       if (!game || !addDevScraps(game)) {
         return;

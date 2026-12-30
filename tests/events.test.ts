@@ -9,6 +9,7 @@ import {
   DYNAMIC_EVENT_INTERVAL_MS,
   DYNAMIC_EVENTS,
   ENERGY_OUTAGE_DURATION_MS,
+  GRAVITY_SHIFT_DURATION_MS,
   ENEMIES,
   LIGHTNING_BOSS_HP_RATIO,
   LIGHTNING_ENEMY_HP_RATIO,
@@ -128,12 +129,17 @@ describe("événements dynamiques", () => {
 
     stepMs(game, 40);
     const startedId = game.activeEvent?.id;
-    expect(startedId === "lightningStorm" || startedId === "energyOutage").toBe(true);
+    expect(
+      startedId === "lightningStorm" || startedId === "energyOutage" || startedId === "gravityShift",
+    ).toBe(true);
     expect(game.activeEvent?.durationMs).toBe(
       startedId ? DYNAMIC_EVENTS[startedId].durationMs : 0,
     );
     if (startedId === "lightningStorm") {
       expect(game.lightningStrikes.length).toBeGreaterThan(0);
+    }
+    if (startedId === "gravityShift") {
+      expect(game.gravityWells.length).toBeGreaterThanOrEqual(2);
     }
     expect(game.nextEventMs).toBeGreaterThanOrEqual(game.timeMs + DYNAMIC_EVENT_CADENCE_MS - 50);
 
@@ -144,6 +150,9 @@ describe("événements dynamiques", () => {
     if (startedId === "lightningStorm") {
       stepMs(game, LIGHTNING_TELEGRAPH_MS + 280);
       expect(game.lightningStrikes).toHaveLength(0);
+    }
+    if (startedId === "gravityShift") {
+      expect(game.gravityWells).toHaveLength(0);
     }
   });
 
@@ -162,7 +171,10 @@ describe("événements dynamiques", () => {
     expect(game.activeEvent?.id).toBe("lightningStorm");
 
     stepMs(game, LIGHTNING_STORM_DURATION_MS + 40);
-    expect(game.activeEvent?.id).toBe("energyOutage");
+    expect(game.activeEvent?.id).not.toBe("lightningStorm");
+    expect(
+      game.activeEvent?.id === "energyOutage" || game.activeEvent?.id === "gravityShift",
+    ).toBe(true);
   });
 
   it("place les impacts télégraphiés dans l'arène et hors des obstacles", () => {
@@ -394,14 +406,18 @@ describe("événements dynamiques", () => {
     expect(DYNAMIC_EVENT_FIRST_MS).toBe(120_000);
     expect(DYNAMIC_EVENT_INTERVAL_MS).toBe(165_000);
     expect(DYNAMIC_EVENT_CADENCE_MS).toBe(187_000);
-    expect(DYNAMIC_EVENT_IDS).toEqual(["lightningStorm", "energyOutage"]);
+    expect(DYNAMIC_EVENT_IDS).toEqual(["lightningStorm", "energyOutage", "gravityShift"]);
     const starts = scheduledDynamicEventStarts(RUN_DURATION_MS);
     expect(starts).toEqual([120_000, 307_000, 494_000, 681_000, 868_000, 1_055_000]);
     expect(starts).toHaveLength(6);
     expect(starts[5]).toBeLessThan(RUN_DURATION_MS);
     expect(DYNAMIC_EVENT_FIRST_MS + 6 * DYNAMIC_EVENT_CADENCE_MS).toBe(1_242_000);
 
-    const durations = [LIGHTNING_STORM_DURATION_MS, ENERGY_OUTAGE_DURATION_MS];
+    const durations = [
+      LIGHTNING_STORM_DURATION_MS,
+      ENERGY_OUTAGE_DURATION_MS,
+      GRAVITY_SHIFT_DURATION_MS,
+    ];
     for (const startMs of starts) {
       for (const durationMs of durations) {
         expect(dynamicEventOverlapsBossWindow(startMs, durationMs)).toBe(false);
@@ -419,16 +435,18 @@ describe("événements dynamiques", () => {
     expect(afterBoss[6]).toBe(1_242_000);
   });
 
-  it("tire Tempête d'éclairs et Panne énergétique dans la pool sans répétition immédiate", () => {
+  it("tire les trois événements dans la pool sans répétition immédiate", () => {
     const seen = new Set<string>();
-    for (let seed = 1; seed <= 40; seed += 1) {
+    for (let seed = 1; seed <= 60; seed += 1) {
       const game = createGame({ seed, autoSpawn: false });
       isolate(game);
       game.timeMs = DYNAMIC_EVENT_FIRST_MS;
       game.nextEventMs = DYNAMIC_EVENT_FIRST_MS;
       stepMs(game, 20);
       const first = game.activeEvent?.id;
-      expect(first === "lightningStorm" || first === "energyOutage").toBe(true);
+      expect(
+        first === "lightningStorm" || first === "energyOutage" || first === "gravityShift",
+      ).toBe(true);
       if (first) {
         seen.add(first);
       }
@@ -438,10 +456,13 @@ describe("événements dynamiques", () => {
       game.timeMs = game.nextEventMs;
       stepMs(game, 20);
       const second = game.activeEvent?.id;
-      expect(second === "lightningStorm" || second === "energyOutage").toBe(true);
+      expect(
+        second === "lightningStorm" || second === "energyOutage" || second === "gravityShift",
+      ).toBe(true);
       expect(second).not.toBe(first);
     }
     expect(seen.has("lightningStorm")).toBe(true);
     expect(seen.has("energyOutage")).toBe(true);
+    expect(seen.has("gravityShift")).toBe(true);
   });
 });
