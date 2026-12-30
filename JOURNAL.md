@@ -2,6 +2,16 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #31 — Événement dynamique : Gravité changeante
+
+- **Gravité changeante** (`gravityShift`) : durée **18 s**, pool avec Tempête d'éclairs et Panne énergétique, pas de répétition immédiate
+- **2 à 3 puits gravitationnels** : rayon d'attraction ~`260–320 px`, falloff doux vers le centre, spawn hors obstacles, `>= 220 px` de l'exo-squelette, espacés ; aucun dégât
+- Attraction symétrique : exo-squelette, Chasseur / Tireur / Sniper / Brouilleur / Élites, gemmes d'XP, Scraps, projectiles en vol ; Relais, obstacles et coffres restent fixes ; Broyeur et Noyau Oméga très faiblement attirés
+- Attraction joueur plafonnée à **55 %** de la vitesse de marche ; Dash toujours capable de sortir ; collision obstacles et bords d'arène conservés, garde distance nulle
+- Cadence fixe **187 s** depuis **02:00** : six événements sur 20 min pour toute combinaison 22 s / 12 s / 18 s, aucun recouvrement de **10:00** ni **20:00** ; `F2` ne chaîne pas un événement naturel
+- HUD : bannière **Gravité changeante !** violette, barre de durée ; puits à noyau sombre et anneau violet/magenta en rotation lente, fondu d'apparition / disparition, sans flash ; bouton `F2` **Gravité changeante**
+- Version `0.0.31`
+
 ## PR #30 — Review et stabilisation
 
 - Review du code jouable après Élites, Broyeur, Noyau Oméga, paliers, obstacles, Tempête d'éclairs et Panne énergétique

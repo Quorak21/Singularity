@@ -386,6 +386,19 @@ body,
   background: #ff7a4a;
 }
 
+.hud-event.gravity-shift {
+  border-color: rgba(197, 107, 255, 0.72);
+}
+
+.hud-event.gravity-shift .hud-event-title {
+  color: #f0d8ff;
+  text-shadow: 0 0 14px rgba(197, 107, 255, 0.42);
+}
+
+.hud-event.gravity-shift .bar.event > span {
+  background: #c56bff;
+}
+
 @keyframes hud-event-pulse {
   0%,
   100% {

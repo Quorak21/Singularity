@@ -104,6 +104,18 @@ export {
   tickLightningStormPhase,
   updateLightningStrikes,
 } from "./events";
+export {
+  applyGravityToEnemies,
+  applyGravityToLoot,
+  applyGravityToPlayer,
+  applyGravityToProjectile,
+  clearGravityWells,
+  gravityShiftForceFade,
+  gravityWellPlacementValid,
+  isGravityShiftActive,
+  spawnGravityWells,
+  writeGravityPull,
+} from "./gravity";
 export { syncProjectileLifetime } from "./weaponRuntime";
 export {
   budgetPerSecond,

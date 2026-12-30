@@ -1,4 +1,4 @@
-export const GAME_VERSION = "0.0.30";
+export const GAME_VERSION = "0.0.31";
 
 export interface ReleaseNoteEntry {
   title: string;
@@ -7,6 +7,10 @@ export interface ReleaseNoteEntry {
 
 /** Changelog rapide des évolutions jouables récentes. */
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "Gravité changeante",
+    detail: "Événement de 18 s : 2 à 3 puits attirent l'exo-squelette, les ennemis, le loot et les projectiles, sans dégâts. Relais, obstacles et coffres restent fixes. L'attraction du joueur est plafonnée pour toujours pouvoir s'éloigner.",
+  },
   {
     title: "Review et stabilisation",
     detail: "Victoire du Noyau Oméga, i-frames de dash sur les frappes orbitales, obstacles qui bloquent lasers / éclairs / coffres, sauvegarde durcie, titre mobile lisible.",
@@ -65,7 +69,7 @@ export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
 export const ROADMAP_MILESTONES: ReadonlyArray<ReleaseNoteEntry> = [
   {
     title: "Événements dynamiques",
-    detail: "Gravité changeante, tour radio.",
+    detail: "Tour radio.",
   },
   {
     title: "Terminaux de défi et perks",

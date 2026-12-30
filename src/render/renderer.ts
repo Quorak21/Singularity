@@ -59,6 +59,12 @@ import {
   ENERGY_OUTAGE_BORDER_COLOR,
   ENERGY_OUTAGE_GRID_MAJOR,
   ENERGY_OUTAGE_GRID_MINOR,
+  GRAVITY_WELL_CORE_COLOR,
+  GRAVITY_WELL_RADIUS_COLOR,
+  GRAVITY_WELL_RING_COLOR,
+  GRAVITY_WELL_RING_MAGENTA,
+  GRAVITY_WELL_SPIN_RAD_PER_SEC,
+  gravityShiftFade,
 } from "../data";
 import { isPlayerInChestRange } from "../engine/chests";
 import { cameraShakeOffset, formatExoMasteryPopup, formatFxNumber } from "../engine/fx";
@@ -80,6 +86,7 @@ import type {
   DeathShard,
   FxBurst,
   GameState,
+  GravityWell,
   JammerZone,
   LaserBeam,
   LightningStrike,
@@ -221,6 +228,49 @@ function drawDashedCircle(
     gfx.moveTo(x + Math.cos(start) * radius, y + Math.sin(start) * radius);
     gfx.lineTo(x + Math.cos(end) * radius, y + Math.sin(end) * radius);
     gfx.stroke({ width, color, alpha });
+  }
+}
+
+function drawGravityWell(
+  gfx: {
+    circle: (x: number, y: number, radius: number) => void;
+    fill: (style: { color: number; alpha: number }) => void;
+    stroke: (style: { width: number; color: number; alpha: number }) => void;
+    moveTo: (x: number, y: number) => void;
+    lineTo: (x: number, y: number) => void;
+  },
+  well: GravityWell,
+  fade: number,
+  spin: number,
+): void {
+  if (!(fade > 0)) {
+    return;
+  }
+  gfx.circle(well.x, well.y, well.radius);
+  gfx.stroke({ width: 1.15, color: GRAVITY_WELL_RADIUS_COLOR, alpha: 0.16 * fade });
+  gfx.circle(well.x, well.y, well.coreRadius + 10);
+  gfx.fill({ color: GRAVITY_WELL_RING_COLOR, alpha: 0.08 * fade });
+  gfx.circle(well.x, well.y, well.coreRadius);
+  gfx.fill({ color: GRAVITY_WELL_CORE_COLOR, alpha: 0.82 * fade });
+  gfx.circle(well.x, well.y, well.coreRadius);
+  gfx.stroke({ width: 1.4, color: GRAVITY_WELL_RING_MAGENTA, alpha: 0.38 * fade });
+
+  const ringRadius = well.coreRadius + 8;
+  const segments = 28;
+  const sweep = (Math.PI * 2) / segments;
+  for (let i = 0; i < segments; i += 1) {
+    if (i % 2 === 1) {
+      continue;
+    }
+    const start = spin + i * sweep;
+    const end = start + sweep * 0.72;
+    gfx.moveTo(well.x + Math.cos(start) * ringRadius, well.y + Math.sin(start) * ringRadius);
+    gfx.lineTo(well.x + Math.cos(end) * ringRadius, well.y + Math.sin(end) * ringRadius);
+    gfx.stroke({
+      width: 2.1,
+      color: i % 4 === 0 ? GRAVITY_WELL_RING_COLOR : GRAVITY_WELL_RING_MAGENTA,
+      alpha: 0.62 * fade,
+    });
   }
 }
 
@@ -940,6 +990,20 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         continue;
       }
       drawLightningStrike(zonesGfx, strike);
+    }
+
+    const gravityFade =
+      state.activeEvent?.id === "gravityShift"
+        ? gravityShiftFade(state.activeEvent.remainingMs, state.activeEvent.durationMs)
+        : 0;
+    if (gravityFade > 0) {
+      const spin = (state.timeMs / 1000) * GRAVITY_WELL_SPIN_RAD_PER_SEC;
+      for (const well of state.gravityWells) {
+        if (!inView(well.x, well.y, well.radius + 8)) {
+          continue;
+        }
+        drawGravityWell(zonesGfx, well, gravityFade, spin);
+      }
     }
 
     for (const zone of state.jammerZones) {
