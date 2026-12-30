@@ -2,6 +2,15 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #36 — Perks au sol
+
+- **Perks au sol** : drops rares au kill, taux plus élevés pour les Élites et les boss, cooldown court, plafond de **3** cadeaux au sol. Trois perks : **Surcharge moteur** (+40 % de marche, **10 s**), **Cadence max** (+50 % de cadence pour toutes les armes, **10 s**), **Bouclier** (absorbe **30 %** des PV max, **12 s** max)
+- Ramassage au contact, sans **E**. Un même perk repris rafraîchit la durée, sans empiler l’effet. Un perk reste **30 s** max au sol ; les **5** dernières secondes montrent un anneau qui se réduit et un fondu calme. Gemmes d’XP et Scraps ne despawnent jamais
+- Visuel : gros cadeau distinct par couleur et icône, flottement et halo doux, dessiné au-dessus du loot avec un écart pour ne pas s’empiler. Bulle douce autour de l’exo pendant le Bouclier
+- HUD : icônes des perks actifs et temps restant près des PV, popup court au ramassage. Dash et `F1` inchangés
+- `F2` : **Spawn Perk** (cycle des 3 types). Boutons Terminal retirés. Restent Mini-boss, Gros Boss, temps et Scraps
+- Version `0.0.36`
+
 ## PR #35 — Terminaux de défi
 
 - **Terminaux de défi** : première apparition vers **05:00**, puis environ toutes les **4 min**, décalés du planning Tour radio (**03:00**). Plafond de **3** terminaux inutilisés. Pas de spawn dans les **20 s** autour de **10:00** et **20:00** (report). Position hors obstacles, dans l’arène, à environ **500–900 px** de l’exo-squelette

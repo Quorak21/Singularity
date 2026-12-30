@@ -88,7 +88,11 @@ import {
   challengeTerminalVisualFade,
   formatChallengeInteractPrompt,
   formatEphemeralChestPrompt,
+  PERK_SHIELD_BUBBLE_COLOR,
+  PERK_SHIELD_BUBBLE_CORE,
+  perkDef,
 } from "../data";
+import { perkGroundVisual } from "../engine/perks";
 import {
   isPlayerInChallengeTerminalRange,
   isPlayerInEphemeralChestRange,
@@ -125,6 +129,75 @@ export interface GameRenderer {
   draw: (state: GameState | null) => void;
   resize: () => void;
   destroy: () => void;
+}
+
+function drawPerkGift(
+  gfx: Graphics,
+  perkId: "surchargeMoteur" | "cadenceMax" | "bouclier",
+  x: number,
+  y: number,
+  radius: number,
+  fade: number,
+  glow: number,
+  ringRatio: number,
+  showRing: boolean,
+): void {
+  const def = perkDef(perkId);
+  const size = radius * (0.72 + 0.28 * fade);
+  gfx.circle(x, y + 3, size + 10);
+  gfx.fill({ color: def.color, alpha: glow * fade });
+  gfx.roundRect(x - size, y - size * 0.78, size * 2, size * 1.62, 5);
+  gfx.fill({ color: def.color, alpha: 0.96 * fade });
+  gfx.roundRect(x - size, y - size * 0.78, size * 2, size * 1.62, 5);
+  gfx.stroke({ width: 2.2, color: def.coreColor, alpha: 0.9 * fade });
+  gfx.rect(x - 3.2, y - size * 0.78, 6.4, size * 1.62);
+  gfx.fill({ color: def.ribbonColor, alpha: 0.95 * fade });
+  gfx.rect(x - size, y - 3.2, size * 2, 6.4);
+  gfx.fill({ color: def.ribbonColor, alpha: 0.95 * fade });
+  gfx.ellipse(x - 7, y - size * 0.92, 7.5, 4.4);
+  gfx.fill({ color: def.ribbonColor, alpha: 0.95 * fade });
+  gfx.ellipse(x + 7, y - size * 0.92, 7.5, 4.4);
+  gfx.fill({ color: def.ribbonColor, alpha: 0.95 * fade });
+  gfx.circle(x, y - size * 0.78, 3.4);
+  gfx.fill({ color: def.coreColor, alpha: 0.95 * fade });
+
+  if (perkId === "surchargeMoteur") {
+    gfx.moveTo(x - 7, y + 5);
+    gfx.lineTo(x, y - 6);
+    gfx.lineTo(x + 7, y + 5);
+    gfx.stroke({ width: 2.4, color: def.coreColor, alpha: 0.95 * fade });
+    gfx.moveTo(x - 7, y + 10);
+    gfx.lineTo(x, y - 1);
+    gfx.lineTo(x + 7, y + 10);
+    gfx.stroke({ width: 2.2, color: def.coreColor, alpha: 0.8 * fade });
+  } else if (perkId === "cadenceMax") {
+    gfx.circle(x, y + 2, 7.2);
+    gfx.stroke({ width: 2.1, color: def.coreColor, alpha: 0.95 * fade });
+    gfx.moveTo(x, y + 2);
+    gfx.lineTo(x, y - 3.4);
+    gfx.moveTo(x, y + 2);
+    gfx.lineTo(x + 4.6, y + 4.2);
+    gfx.stroke({ width: 2, color: def.coreColor, alpha: 0.95 * fade });
+  } else {
+    gfx.moveTo(x, y - 7);
+    gfx.lineTo(x + 7.5, y - 3);
+    gfx.lineTo(x + 6, y + 6);
+    gfx.lineTo(x, y + 10);
+    gfx.lineTo(x - 6, y + 6);
+    gfx.lineTo(x - 7.5, y - 3);
+    gfx.closePath();
+    gfx.stroke({ width: 2.2, color: def.coreColor, alpha: 0.95 * fade });
+  }
+
+  if (showRing) {
+    gfx.circle(x, y, size + 12);
+    gfx.stroke({ width: 3.2, color: def.coreColor, alpha: 0.22 * fade });
+    const start = -Math.PI / 2;
+    const end = start + Math.PI * 2 * Math.max(0.02, ringRatio);
+    gfx.moveTo(x + Math.cos(start) * (size + 12), y + Math.sin(start) * (size + 12));
+    gfx.arc(x, y, size + 12, start, end);
+    gfx.stroke({ width: 3.4, color: def.color, alpha: 0.78 * fade });
+  }
 }
 
 function requireChassis(chassisId = DEFAULT_CHASSIS_ID) {
@@ -1119,6 +1192,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
   const scrapsGfx = new Graphics();
   const chestsGfx = new Graphics();
   const nanorepairsGfx = new Graphics();
+  const perksGfx = new Graphics();
   const projectilesGfx = new Graphics();
   const enemiesGfx = new Graphics();
   const radioTowersGfx = new Graphics();
@@ -1128,6 +1202,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
   const popupLayer = new Container();
   const popupTexts: Array<Text> = [];
   const chestPromptTexts: Array<Text> = [];
+  const perkLabelTexts: Array<Text> = [];
   const toastTexts: Array<Text> = [];
   world.addChild(
     grid,
@@ -1137,6 +1212,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     scrapsGfx,
     chestsGfx,
     nanorepairsGfx,
+    perksGfx,
     projectilesGfx,
     enemiesGfx,
     radioTowersGfx,
@@ -1186,6 +1262,27 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     label.anchor.set(0.5, 1);
     popupLayer.addChild(label);
     chestPromptTexts[index] = label;
+    return label;
+  };
+
+  const ensurePerkLabelText = (index: number): Text => {
+    const existing = perkLabelTexts[index];
+    if (existing) {
+      return existing;
+    }
+    const label = new Text({
+      text: "",
+      style: {
+        fontFamily: "Share Tech Mono, ui-monospace, monospace",
+        fontSize: 13,
+        fontWeight: "700",
+        fill: 0xff_f4_d8,
+        stroke: { color: 0x07_09_0d, width: 3 },
+      },
+    });
+    label.anchor.set(0.5, 1);
+    popupLayer.addChild(label);
+    perkLabelTexts[index] = label;
     return label;
   };
 
@@ -1284,6 +1381,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     scrapsGfx.clear();
     chestsGfx.clear();
     nanorepairsGfx.clear();
+    perksGfx.clear();
     projectilesGfx.clear();
     enemiesGfx.clear();
     radioTowersGfx.clear();
@@ -1292,6 +1390,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     fxGfx.clear();
     hidePooledLabels(popupTexts);
     hidePooledLabels(chestPromptTexts);
+    hidePooledLabels(perkLabelTexts);
     hidePooledLabels(toastTexts);
 
     if (!state) {
@@ -1496,6 +1595,35 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       nanorepairsGfx.fill({ color: NANOREPAIR_COLOR, alpha: 0.98 });
       nanorepairsGfx.circle(pack.x, pack.y, Math.max(1.6, size * 0.18));
       nanorepairsGfx.fill({ color: NANOREPAIR_CORE_COLOR, alpha: 0.95 });
+    }
+
+    let perkLabelIndex = 0;
+    for (const drop of state.perks) {
+      if (!inView(drop.x, drop.y, drop.radius + 18)) {
+        continue;
+      }
+      const visual = perkGroundVisual(drop, state.timeMs);
+      const drawY = drop.y + visual.bobY;
+      drawPerkGift(
+        perksGfx,
+        drop.perkId,
+        drop.x,
+        drawY,
+        drop.radius,
+        visual.fade,
+        visual.glow,
+        visual.ringRatio,
+        visual.showRing,
+      );
+      const def = perkDef(drop.perkId);
+      const label = ensurePerkLabelText(perkLabelIndex);
+      perkLabelIndex += 1;
+      label.visible = true;
+      label.text = def.name;
+      label.x = drop.x;
+      label.y = drawY - drop.radius - 10;
+      label.alpha = 0.55 + 0.45 * visual.fade;
+      label.style.fill = def.coreColor;
     }
 
     for (const shot of state.projectiles) {
@@ -1939,6 +2067,15 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     const knock = playerHitKnockOffset(state);
     const drawX = player.x + knock.x;
     const drawY = player.y + knock.y;
+    const shield = state.activePerks.find((perk) => perk.id === "bouclier" && perk.remainingMs > 0);
+    if (shield) {
+      const shieldFade = shield.remainingMs < 1800 ? Math.max(0.28, shield.remainingMs / 1800) : 1;
+      const bubble = player.radius + 13 + Math.sin(state.timeMs / 520) * 1.1;
+      playerGfx.circle(drawX, drawY, bubble);
+      playerGfx.fill({ color: PERK_SHIELD_BUBBLE_COLOR, alpha: 0.12 * shieldFade });
+      playerGfx.circle(drawX, drawY, bubble);
+      playerGfx.stroke({ width: 2.4, color: PERK_SHIELD_BUBBLE_CORE, alpha: 0.42 * shieldFade });
+    }
     for (const ghost of player.dashTrail) {
       const fade = ghost.lifeMs / ghost.maxLifeMs;
       drawChassisBody(playerGfx, chassis.shape, ghost.x, ghost.y, player.radius * (0.55 + 0.35 * fade));

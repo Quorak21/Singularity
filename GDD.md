@@ -2,7 +2,7 @@
 
 Document de référence. Court, actionnable, à faire évoluer avec les slices jouables.
 
-Les décisions ci-dessous sont **validées**. Les jalons futurs (Crédits, perks / Joker, skills 1-2-3, ateliers, casier, compagnon, raretés, onglet Tâches) sont **documentés ici** et découpés dans `ROADMAP.md`. Ils ne sont pas encore implémentés.
+Les décisions ci-dessous sont **validées**. Les jalons futurs (Crédits, perk Scraps / Joker, skills 1-2-3, ateliers, casier, compagnon, raretés, onglet Tâches) sont **documentés ici** et découpés dans `ROADMAP.md`. Ils ne sont pas encore implémentés.
 
 ## Vision
 
@@ -270,12 +270,19 @@ Loot **aléatoire au sol** à la mort d’un ennemi.
 - Collecte au contact (même rayon de ramassage que les gemmes).
 - Disparaît après **20 s** si elle n’est pas ramassée.
 
-### Perks temporaires lâchés par les mobs (jalons suivants)
+### Perks temporaires lâchés par les mobs
 
-- Boost vitesse
-- Boost cadence
+Drops rares au kill, plus fréquents sur les Élites et les boss. Plafond de **3** perks au sol. Ramassage au contact, sans **E**. Un même perk repris **rafraîchit** la durée, sans empiler l’effet. Un perk reste au sol **30 s** max, puis disparaît. Les gemmes d’XP et les Scraps ne despawnent jamais.
+
+Déjà en jeu :
+
+- **Surcharge moteur** : +40 % de vitesse de marche pendant 10 s
+- **Cadence max** : +50 % de cadence pour toutes les armes pendant 10 s
+- **Bouclier** : absorbe les prochains hits (30 % des PV max) pendant 12 s max
+
+Jalons suivants :
+
 - Boost Scraps (effet casino / jackpot)
-- Bouclier
 - **Joker** (rare) — **non aspiré** par l’aimant à XP. Effets possibles :
   - les perks précédents **doublés**, ou
   - **Apocalypse** : spawn décuplé, ou

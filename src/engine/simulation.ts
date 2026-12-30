@@ -144,8 +144,16 @@ import {
   cloneChassisMasteryMap,
   cloneWeaponMasteryMap,
   grantKillMasteryXp,
-  incomingPlayerDamage,
 } from "./mastery";
+import {
+  applyPlayerDamage,
+  maybeDropPerk,
+  perkFireRateFactor,
+  playerWalkSpeed,
+  tickActivePerks,
+  tickGroundPerks,
+  tickPerkDropCooldown,
+} from "./perks";
 import { pulseTravelLifeSeconds } from "./weaponRuntime";
 import { applyRunXp } from "./xp";
 import {
@@ -323,6 +331,8 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     gems: [],
     nanorepairs: [],
     scrapDrops: [],
+    perks: [],
+    activePerks: [],
     chests: [],
     obstacles: [],
     fx: [],
@@ -367,6 +377,8 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     bigBoss: null,
     orbitalStrikes: [],
     nanorepairDropCooldownMs: 0,
+    perkDropCooldownMs: 0,
+    devPerkCycleId: null,
     nextId: 1,
     autoSpawn: options.autoSpawn ?? true,
     invincible: false,
@@ -595,7 +607,7 @@ function movePlayer(state: GameState, input: MoveInput, dt: number): void {
     player.dashMs = Math.max(0, player.dashMs - dt * 1000);
     pushDashTrail(state);
   } else {
-    const speed = player.moveSpeed * playerJammerSlowFactor(state);
+    const speed = playerWalkSpeed(state, playerJammerSlowFactor(state));
     player.x += dir.x * speed * dt;
     player.y += dir.y * speed * dt;
   }
@@ -716,9 +728,10 @@ function updateKiteEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt:
 }
 
 function applyIncomingPlayerHit(state: GameState, damage: number): void {
-  const before = state.player.hp;
-  state.player.hp = Math.max(0, before - incomingPlayerDamage(state, damage));
-  notePlayerHit(state, before - state.player.hp);
+  const lost = applyPlayerDamage(state, damage);
+  if (lost > 0) {
+    notePlayerHit(state, lost);
+  }
 }
 
 function applyLaserHit(state: GameState, damage: number): void {
@@ -1090,7 +1103,7 @@ function fireProjectileWeapon(state: GameState, weapon: WeaponRuntime, dt: numbe
 
   weapon.burstRemaining = weapon.extraProjectiles;
   weapon.burstDelayMs = weapon.burstRemaining > 0 ? Math.max(1, weapon.burstIntervalMs) : 0;
-  weapon.cooldownMs = 1000 / Math.max(0.2, weapon.fireRate);
+  weapon.cooldownMs = 1000 / Math.max(0.2, weapon.fireRate * perkFireRateFactor(state));
 }
 
 function fireOneChain(
@@ -1157,7 +1170,7 @@ function fireChainWeapon(state: GameState, weapon: WeaponRuntime, dt: number): v
     return;
   }
 
-  weapon.cooldownMs = 1000 / Math.max(0.2, weapon.fireRate);
+  weapon.cooldownMs = 1000 / Math.max(0.2, weapon.fireRate * perkFireRateFactor(state));
 }
 
 function fireWeapons(state: GameState, dt: number): void {
@@ -1236,7 +1249,7 @@ function updateOrbitWeapons(state: GameState, dt: number): void {
     }
 
     const previousAngle = weapon.orbitAngle;
-    weapon.orbitAngle += weapon.rotationSpeed * dt;
+    weapon.orbitAngle += weapon.rotationSpeed * perkFireRateFactor(state) * dt;
     tickOrbitCooldowns(weapon, dtMs);
 
     const droneCount = Math.max(1, Math.floor(weapon.droneCount));
@@ -1297,7 +1310,7 @@ function updateOrbitWeapons(state: GameState, dt: number): void {
         weapon.hitCooldowns.push({
           droneIndex,
           enemyId: enemy.id,
-          remainingMs: Math.max(1, weapon.hitCooldownMs),
+          remainingMs: Math.max(1, weapon.hitCooldownMs / perkFireRateFactor(state)),
         });
       }
     }
@@ -1428,6 +1441,7 @@ function killEnemy(state: GameState, enemy: EnemyState): void {
   mergeOldestLoot(state.gems, MAX_GEMS, GEM_RADIUS, GEM_PILE_RADIUS_MAX);
   maybeDropNanorepair(state, enemy.x, enemy.y);
   maybeDropScrap(state, enemy);
+  maybeDropPerk(state, enemy);
   spawnDeathShards(state, enemy);
   if (isMiniBossEnemy(enemy)) {
     spawnRunToast(state, enemy.x, enemy.y - enemy.radius - 12, MINI_BOSS_TOAST, MINI_BOSS_TOAST_LIFE_MS);
@@ -1820,6 +1834,8 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   state.timeMs += dt * 1000;
   state.player.dashCooldownMs = Math.max(0, state.player.dashCooldownMs - dt * 1000);
   state.nanorepairDropCooldownMs = Math.max(0, state.nanorepairDropCooldownMs - dt * 1000);
+  tickPerkDropCooldown(state, dt);
+  tickActivePerks(state, dt);
   if (state.player.dashing && state.player.dashMs <= 0) {
     state.player.dashing = false;
   }
@@ -1847,6 +1863,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   updateGems(state, dt);
   updateNanorepairs(state, dt);
   updateScraps(state, dt);
+  tickGroundPerks(state, dt);
   applyContactDamage(state, dt);
   if (haltIfRunStopped(state)) {
     return;

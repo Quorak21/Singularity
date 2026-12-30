@@ -16,29 +16,21 @@ Slice 0 jouable : exo-squelettes, armes, roster, maîtrise, Hangar, lisibilité 
 
 ## Slice 1 — Map, coffres, boss, events
 
-### PR #36 — Review et stabilisation
-
-- Review du code jouable après Tour radio et Terminaux de défi
-- Correctifs : erreurs, failles de gameplay, code redondant ou mort, perf
-- Run toujours lançable en 1 clic dans le navigateur
-
-### PR #37 — Perks au sol : vitesse, cadence, bouclier
-
-- Drops temporaires distincts des gemmes et de la Nanoréparation
-
-### PR #38 — Perk Scraps (jackpot)
+### PR #37 — Perk Scraps (jackpot)
 
 - Boost Scraps à effet casino
 
-### PR #39 — Joker
+### PR #38 — Joker
 
 - Drop rare, **non aspiré** par l’aimant à XP
 - Premier effet : doubler les perks précédents
+- Autres issues ensuite si besoin de rester petit : Apocalypse, Le Démon, Médoc mystère (1 min)
 
-### PR #40 — Joker : Apocalypse / Démon / Médoc
+### PR #40 — Review et stabilisation
 
-- Les 3 autres issues du Joker, une par sous-jalon si besoin de rester petit
-- Apocalypse, Le Démon, Médoc mystère (1 min)
+- Review du code jouable après perks au sol, perk Scraps et Joker
+- Correctifs : erreurs, failles de gameplay, code redondant ou mort, perf
+- Run toujours lançable en 1 clic dans le navigateur
 
 ## Slice 2 — Méta, tâches, ateliers, casier
 
