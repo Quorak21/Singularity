@@ -20,6 +20,7 @@ export const RADIO_TOWER_PLACE_ATTEMPTS = 48;
 export const RADIO_TOWER_MIN_SEPARATION = 280;
 export const RADIO_TOWER_NEAR_PLAYER_DIST = 240;
 export const RADIO_TOWER_FADE_IN_MS = 480;
+export const RADIO_TOWER_FADE_OUT_MS = 420;
 export const RADIO_TOWER_CHARGE_RESET_MS = 420;
 export const RADIO_TOWER_HUD_MS = 2600;
 export const RADIO_TOWER_TOAST_LIFE_MS = 1100;
@@ -33,7 +34,6 @@ export const RADIO_TOWER_RING_COLOR = 0x3e_e0_ff;
 export const RADIO_TOWER_PROGRESS_COLOR = 0xff_c1_4a;
 export const RADIO_TOWER_FILL_COLOR = 0x3e_e0_ff;
 export const RADIO_TOWER_TRACK_COLOR = 0x08_10_14;
-export const RADIO_TOWER_SPENT_COLOR = 0x5a_64_6c;
 export const RADIO_TOWER_ARROW_COLOR = 0x7e_d4_e4;
 
 /** Pool d'objets de la Tour radio. Ajouter un ID ici suffit à l'inclure. */
@@ -75,4 +75,12 @@ export function radioTowerFadeIn(ageMs: number): number {
     return 1;
   }
   return Math.max(0, Math.min(1, ageMs / RADIO_TOWER_FADE_IN_MS));
+}
+
+export function radioTowerVisualFade(ageMs: number, fadeOutMs: number): number {
+  const fadeIn = radioTowerFadeIn(ageMs);
+  if (!(fadeOutMs > 0) || !(RADIO_TOWER_FADE_OUT_MS > 0)) {
+    return fadeIn;
+  }
+  return fadeIn * Math.max(0, Math.min(1, fadeOutMs / RADIO_TOWER_FADE_OUT_MS));
 }

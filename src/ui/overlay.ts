@@ -73,7 +73,7 @@ import {
 function radioChargeDisplayMs(state: GameState): number {
   let best = 0;
   for (const tower of state.radioTowers) {
-    if (tower.completed) {
+    if (tower.fadeOutMs > 0) {
       continue;
     }
     if (tower.displayChargeMs > best) {

@@ -20,7 +20,7 @@ import { FIXED_DT } from "../src/engine/loop";
 import { circleHitsAnyObstacle } from "../src/engine/obstacles";
 import {
   completeRadioTowerCharge,
-  countUncompletedRadioTowers,
+  countActiveRadioTowers,
   isRadioTowerInsideArena,
   spawnRadioTower,
   spawnRadioTowerNearPlayer,
@@ -96,15 +96,15 @@ describe("Tour radio", () => {
 
     game.timeMs = RADIO_TOWER_FIRST_MS + RADIO_TOWER_INTERVAL_MS;
     stepGame(game, idle(), FIXED_DT);
-    expect(countUncompletedRadioTowers(game)).toBe(2);
+    expect(countActiveRadioTowers(game)).toBe(2);
 
     game.timeMs = RADIO_TOWER_FIRST_MS + RADIO_TOWER_INTERVAL_MS * 2;
     stepGame(game, idle(), FIXED_DT);
-    expect(countUncompletedRadioTowers(game)).toBe(3);
+    expect(countActiveRadioTowers(game)).toBe(3);
 
     game.timeMs = RADIO_TOWER_FIRST_MS + RADIO_TOWER_INTERVAL_MS * 3;
     stepGame(game, idle(), FIXED_DT);
-    expect(countUncompletedRadioTowers(game)).toBe(3);
+    expect(countActiveRadioTowers(game)).toBe(3);
     expect(game.radioTowers).toHaveLength(3);
   });
 
@@ -138,7 +138,7 @@ describe("Tour radio", () => {
     standOutsideTower(game, tower!);
     stepMs(game, 61_000);
     expect(game.radioTowers).toHaveLength(1);
-    expect(game.radioTowers[0]?.completed).toBe(false);
+    expect(game.radioTowers[0]?.fadeOutMs).toBe(0);
   });
 
   it("charge seulement dans le rayon et remet la charge à 0 en sortant", () => {
@@ -176,7 +176,7 @@ describe("Tour radio", () => {
     expect(tower.chargeMs).toBeLessThan(charged + 200);
   });
 
-  it("accorde un objet de la pool à la fin de la charge et empêche de recharger", () => {
+  it("accorde un objet de la pool à la fin de la charge puis fait disparaître la tour", () => {
     const game = createGame({ seed: 3405, autoSpawn: false });
     isolate(game);
     const tower = spawnRadioTowerNearPlayer(game);
@@ -186,7 +186,8 @@ describe("Tour radio", () => {
     }
     standInTower(game, tower);
     stepMs(game, RADIO_TOWER_CHARGE_MS + 50);
-    expect(tower.completed).toBe(true);
+    expect(tower.fadeOutMs).toBeGreaterThan(0);
+    expect(tower.displayChargeMs).toBe(0);
     expect(RADIO_TOWER_OBJECT_POOL).toContain(CAPACITOR_OBJECT_ID);
     expect(game.runObjects[CAPACITOR_OBJECT_ID]).toBe(1);
     expect(game.toasts.some((toast) => toast.text === "Condensateur (+2 dégâts)")).toBe(true);
@@ -194,11 +195,10 @@ describe("Tour radio", () => {
     drainSfxCues(game);
 
     const objectsAfter = game.runObjects[CAPACITOR_OBJECT_ID];
-    standInTower(game, tower);
-    stepMs(game, 2000);
-    expect(tower.completed).toBe(true);
-    expect(tower.chargeMs).toBe(RADIO_TOWER_CHARGE_MS);
+    stepMs(game, 500);
+    expect(game.radioTowers).toHaveLength(0);
     expect(game.runObjects[CAPACITOR_OBJECT_ID]).toBe(objectsAfter);
+    expect(completeRadioTowerCharge(game)).toBe(false);
   });
 
   it("n'ajoute aucun spawn extra pendant la charge", () => {
@@ -279,14 +279,16 @@ describe("Tour radio", () => {
     expect(dist).toBeLessThan(RADIO_TOWER_CHARGE_RADIUS + 180);
 
     expect(completeRadioTowerCharge(game)).toBe(true);
-    expect(tower.completed).toBe(true);
+    expect(tower.fadeOutMs).toBeGreaterThan(0);
+    expect(tower.displayChargeMs).toBe(0);
     expect(game.runObjects[CAPACITOR_OBJECT_ID]).toBe(1);
     expect(completeRadioTowerCharge(game)).toBe(false);
+    expect(countActiveRadioTowers(game)).toBe(0);
 
     expect(spawnRadioTowerNearPlayer(game)).not.toBeNull();
     expect(spawnRadioTowerNearPlayer(game)).not.toBeNull();
     expect(spawnRadioTowerNearPlayer(game)).not.toBeNull();
-    expect(countUncompletedRadioTowers(game)).toBe(3);
+    expect(countActiveRadioTowers(game)).toBe(3);
     expect(spawnRadioTowerNearPlayer(game)).toBeNull();
     expect(spawnRadioTower(game)).toBeNull();
   });

@@ -4,6 +4,7 @@ import {
   RADIO_TOWER_CHARGE_MS,
   RADIO_TOWER_CHARGE_RADIUS,
   RADIO_TOWER_CHARGE_RESET_MS,
+  RADIO_TOWER_FADE_OUT_MS,
   RADIO_TOWER_HUD_MS,
   RADIO_TOWER_INTERVAL_MS,
   RADIO_TOWER_MAX_ACTIVE,
@@ -38,14 +39,18 @@ export function isRadioTowerInsideArena(x: number, y: number): boolean {
   return x >= -limit.maxX && x <= limit.maxX && y >= -limit.maxY && y <= limit.maxY;
 }
 
-export function countUncompletedRadioTowers(state: GameState): number {
+export function countActiveRadioTowers(state: GameState): number {
   let count = 0;
   for (const tower of state.radioTowers) {
-    if (!tower.completed) {
+    if (!(tower.fadeOutMs > 0)) {
       count += 1;
     }
   }
   return count;
+}
+
+function isRadioTowerActive(tower: RadioTower): boolean {
+  return !(tower.fadeOutMs > 0);
 }
 
 export function isPlayerInRadioTowerRange(state: GameState, tower: RadioTower): boolean {
@@ -124,7 +129,7 @@ function pushRadioTower(state: GameState, x: number, y: number): RadioTower {
     chargeMs: 0,
     displayChargeMs: 0,
     ageMs: 0,
-    completed: false,
+    fadeOutMs: 0,
     charging: false,
   };
   state.radioTowers.push(tower);
@@ -133,7 +138,7 @@ function pushRadioTower(state: GameState, x: number, y: number): RadioTower {
 }
 
 export function spawnRadioTower(state: GameState): RadioTower | null {
-  if (countUncompletedRadioTowers(state) >= RADIO_TOWER_MAX_ACTIVE) {
+  if (countActiveRadioTowers(state) >= RADIO_TOWER_MAX_ACTIVE) {
     return null;
   }
   const position = pickRadioTowerPosition(
@@ -151,7 +156,7 @@ export function spawnRadioTowerNearPlayer(state: GameState): RadioTower | null {
   if (state.status !== "playing" && state.status !== "paused") {
     return null;
   }
-  if (countUncompletedRadioTowers(state) >= RADIO_TOWER_MAX_ACTIVE) {
+  if (countActiveRadioTowers(state) >= RADIO_TOWER_MAX_ACTIVE) {
     return null;
   }
   const near = pickRadioTowerPosition(
@@ -177,13 +182,13 @@ function pickTowerRewardId(state: GameState): string | null {
 }
 
 function completeRadioTower(state: GameState, tower: RadioTower): void {
-  if (tower.completed) {
+  if (!isRadioTowerActive(tower)) {
     return;
   }
-  tower.completed = true;
+  tower.fadeOutMs = RADIO_TOWER_FADE_OUT_MS;
   tower.charging = false;
   tower.chargeMs = RADIO_TOWER_CHARGE_MS;
-  tower.displayChargeMs = RADIO_TOWER_CHARGE_MS;
+  tower.displayChargeMs = 0;
   const objectId = pickTowerRewardId(state);
   if (objectId) {
     grantRunObject(state, objectId, RADIO_TOWER_TOAST_LIFE_MS);
@@ -199,7 +204,7 @@ export function completeRadioTowerCharge(state: GameState): boolean {
   let chosen: RadioTower | null = null;
   let chosenD2 = Number.POSITIVE_INFINITY;
   for (const tower of state.radioTowers) {
-    if (tower.completed) {
+    if (!isRadioTowerActive(tower)) {
       continue;
     }
     if (isPlayerInRadioTowerRange(state, tower)) {
@@ -229,8 +234,9 @@ function tickTowerCharge(state: GameState, dt: number): void {
       : RADIO_TOWER_CHARGE_MS;
   for (const tower of state.radioTowers) {
     tower.ageMs += dtMs;
-    if (tower.completed) {
+    if (!isRadioTowerActive(tower)) {
       tower.charging = false;
+      tower.fadeOutMs = Math.max(0, tower.fadeOutMs - dtMs);
       continue;
     }
     const inside = isPlayerInRadioTowerRange(state, tower);
@@ -265,7 +271,7 @@ function maybeSpawnScheduledRadioTower(state: GameState): void {
     }
     return;
   }
-  if (countUncompletedRadioTowers(state) >= RADIO_TOWER_MAX_ACTIVE) {
+  if (countActiveRadioTowers(state) >= RADIO_TOWER_MAX_ACTIVE) {
     state.nextRadioTowerMs = state.timeMs + RADIO_TOWER_INTERVAL_MS;
     return;
   }
@@ -283,5 +289,15 @@ export function tickRadioTowers(state: GameState, dt: number): void {
   }
   maybeSpawnScheduledRadioTower(state);
   tickTowerCharge(state, dt);
+  removeFadedRadioTowers(state);
+}
+
+function removeFadedRadioTowers(state: GameState): void {
+  for (let i = state.radioTowers.length - 1; i >= 0; i -= 1) {
+    const tower = state.radioTowers[i];
+    if (tower && tower.fadeOutMs <= 0 && tower.chargeMs >= RADIO_TOWER_CHARGE_MS) {
+      state.radioTowers.splice(i, 1);
+    }
+  }
 }
 

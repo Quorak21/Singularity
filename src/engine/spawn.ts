@@ -337,7 +337,7 @@ function clearOfRadioTowerZones(state: GameState, x: number, y: number): boolean
   const minDist = RADIO_TOWER_CHARGE_RADIUS + RADIO_TOWER_SPAWN_MARGIN;
   const minSq = minDist * minDist;
   for (const tower of state.radioTowers) {
-    if (tower.completed) {
+    if (tower.fadeOutMs > 0) {
       continue;
     }
     const dx = x - tower.x;

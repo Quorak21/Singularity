@@ -327,6 +327,7 @@ export {
   RADIO_TOWER_CHARGE_RESET_MS,
   RADIO_TOWER_DISH_COLOR,
   RADIO_TOWER_FADE_IN_MS,
+  RADIO_TOWER_FADE_OUT_MS,
   RADIO_TOWER_FILL_COLOR,
   RADIO_TOWER_FIRST_MS,
   RADIO_TOWER_FRAME_COLOR,
@@ -343,7 +344,6 @@ export {
   RADIO_TOWER_SPAWN_MARGIN,
   RADIO_TOWER_SPAWN_MAX_DIST,
   RADIO_TOWER_SPAWN_MIN_DIST,
-  RADIO_TOWER_SPENT_COLOR,
   RADIO_TOWER_TOAST_LIFE_MS,
   RADIO_TOWER_TRACK_COLOR,
   RADIO_TOWER_WALL_MARGIN,
@@ -352,6 +352,7 @@ export {
   radioTowerChargeRatio,
   radioTowerFadeIn,
   radioTowerOverlapsBossWindow,
+  radioTowerVisualFade,
 } from "./radioTower";
 export { CHANGELOG, GAME_VERSION, ROADMAP_MILESTONES } from "./releaseNotes";
 export type { ReleaseNoteEntry } from "./releaseNotes";

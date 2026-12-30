@@ -342,7 +342,7 @@ export interface RadioTower {
   chargeMs: number;
   displayChargeMs: number;
   ageMs: number;
-  completed: boolean;
+  fadeOutMs: number;
   charging: boolean;
 }
 

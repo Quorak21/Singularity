@@ -28,7 +28,7 @@ export {
 } from "./chests";
 export {
   completeRadioTowerCharge,
-  countUncompletedRadioTowers,
+  countActiveRadioTowers,
   isPlayerInRadioTowerRange,
   isRadioTowerInsideArena,
   radioTowerPlacementValid,
