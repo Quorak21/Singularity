@@ -1,4 +1,4 @@
-export const GAME_VERSION = "0.0.34";
+export const GAME_VERSION = "0.0.35";
 
 export interface ReleaseNoteEntry {
   title: string;
@@ -7,6 +7,10 @@ export interface ReleaseNoteEntry {
 
 /** Changelog rapide des évolutions jouables récentes. */
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "Terminaux de défi",
+    detail: "Jusqu'à 3 terminaux restent sur la map, décalés des Tours radio. E lance un défi : Horde marquée, Zéro dégât, Pas de dash, Coffre éphémère ou Mob doré. Le terminal disparaît après activation. Réussite : Scraps et un objet. Échec : aucune pénalité.",
+  },
   {
     title: "Tour radio",
     detail: "Jusqu'à 3 tours radio restent sur la map. Rester 7 s dans le rayon charge la tour et donne un objet de sa pool. Sortir remet la charge à 0. Une tour terminée disparaît en fondu et libère une place. Aucun ennemi n'apparaît dans la zone de la tour.",
@@ -80,8 +84,8 @@ export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
 /** Roadmap grossière pour les testeurs. */
 export const ROADMAP_MILESTONES: ReadonlyArray<ReleaseNoteEntry> = [
   {
-    title: "Terminaux de défi et perks",
-    detail: "Défis volontaires, perks au sol et Joker.",
+    title: "Perks et Joker",
+    detail: "Perks au sol et Joker.",
   },
   {
     title: "Méta, Ateliers et Crédits",

@@ -4,6 +4,7 @@ import type { OverclockVisualTier } from "../data/overclock";
 import type { DynamicEventId } from "../data/events";
 import type { LevelUpChoice, ObstacleKind, WeaponKind } from "../data/types";
 import type { SfxId } from "../data/sfx";
+import type { ChallengeId } from "../data/challengeTerminal";
 import type { Rng } from "./rng";
 
 export type RunStatus = "playing" | "paused" | "levelup" | "gameover" | "victory";
@@ -98,6 +99,8 @@ export interface EnemyState {
   aimLocked: boolean;
   supportBuffed: boolean;
   isElite: boolean;
+  challengeMarked: boolean;
+  fleeStuckMs: number;
 }
 
 export type ProjectileOwner = "player" | "enemy";
@@ -346,6 +349,37 @@ export interface RadioTower {
   charging: boolean;
 }
 
+export interface ChallengeTerminal {
+  id: number;
+  x: number;
+  y: number;
+  bodyRadius: number;
+  zoneRadius: number;
+  ageMs: number;
+  fadeOutMs: number;
+  activated: boolean;
+}
+
+export interface EphemeralChest {
+  id: number;
+  x: number;
+  y: number;
+  radius: number;
+  remainingMs: number;
+  fadeOutMs: number;
+}
+
+export interface ActiveChallenge {
+  id: ChallengeId;
+  remainingMs: number;
+  durationMs: number;
+  lastHp: number;
+  markedTotal: number;
+  goldenEnemyId: number;
+}
+
+export type ChallengeBannerKind = "success" | "fail";
+
 export interface GameState {
   status: RunStatus;
   timeMs: number;
@@ -390,6 +424,14 @@ export interface GameState {
   radioTowers: Array<RadioTower>;
   nextRadioTowerMs: number;
   radioTowerHudMs: number;
+  challengeTerminals: Array<ChallengeTerminal>;
+  nextChallengeTerminalMs: number;
+  activeChallenge: ActiveChallenge | null;
+  lastChallengeId: ChallengeId | null;
+  forcedChallengeId: ChallengeId | null;
+  ephemeralChest: EphemeralChest | null;
+  challengeBanner: ChallengeBannerKind | null;
+  challengeBannerMs: number;
   spawnBudget: number;
   specialistBudget: number;
   pendingSpawnId: string | null;

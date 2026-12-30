@@ -43,7 +43,15 @@ export interface WeaponDef {
   knockback: number;
 }
 
-export type EnemyBehavior = "chase" | "kite" | "snipe" | "support" | "jam" | "miniboss" | "boss";
+export type EnemyBehavior =
+  | "chase"
+  | "kite"
+  | "snipe"
+  | "support"
+  | "jam"
+  | "flee"
+  | "miniboss"
+  | "boss";
 
 export type EnemyShape = "triangle" | "diamond" | "chevron" | "hexagon" | "octagon" | "crusher" | "omega";
 

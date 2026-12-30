@@ -75,7 +75,24 @@ import {
   RADIO_TOWER_TRACK_COLOR,
   radioTowerChargeRatio,
   radioTowerVisualFade,
+  CHALLENGE_CHEST_BODY_COLOR,
+  CHALLENGE_CHEST_CORE_COLOR,
+  CHALLENGE_CHEST_FRAME_COLOR,
+  CHALLENGE_GOLDEN_COLOR,
+  CHALLENGE_GOLDEN_CORE_COLOR,
+  CHALLENGE_MARK_COLOR,
+  CHALLENGE_TERMINAL_BODY_COLOR,
+  CHALLENGE_TERMINAL_CORE_COLOR,
+  CHALLENGE_TERMINAL_FRAME_COLOR,
+  GOLDEN_MOB_ENEMY_ID,
+  challengeTerminalVisualFade,
+  formatChallengeInteractPrompt,
+  formatEphemeralChestPrompt,
 } from "../data";
+import {
+  isPlayerInChallengeTerminalRange,
+  isPlayerInEphemeralChestRange,
+} from "../engine/challengeTerminal";
 import { isPlayerInChestRange } from "../engine/chests";
 import { formatExoMasteryPopup, formatFxNumber, playerHitFade, playerHitKnockOffset } from "../engine/fx";
 import { bigBossLaserBeams, livingBigBoss } from "../engine/boss";
@@ -402,6 +419,120 @@ function drawRadioTowerOffscreenArrow(
     y + Math.sin(angle - 2.45) * size * 0.68,
   ]);
   gfx.stroke({ width: 1, color: RADIO_TOWER_FRAME_COLOR, alpha: 0.38 * fade });
+}
+
+function drawChallengeOffscreenArrow(
+  gfx: {
+    poly: (points: Array<number>) => void;
+    fill: (style: { color: number; alpha: number }) => void;
+    stroke: (style: { width: number; color: number; alpha: number }) => void;
+  },
+  targetX: number,
+  targetY: number,
+  camX: number,
+  camY: number,
+  viewW: number,
+  viewH: number,
+  fade: number,
+  color: number,
+): void {
+  const marginX = 30;
+  const marginTop = 104;
+  const marginBottom = 32;
+  const left = camX - viewW / 2 + marginX;
+  const right = camX + viewW / 2 - marginX;
+  const top = camY - viewH / 2 + marginTop;
+  const bottom = camY + viewH / 2 - marginBottom;
+  if (targetX >= left && targetX <= right && targetY >= top && targetY <= bottom) {
+    return;
+  }
+  const x = Math.max(left, Math.min(right, targetX));
+  const y = Math.max(top, Math.min(bottom, targetY));
+  const angle = Math.atan2(targetY - y, targetX - x);
+  const size = 8;
+  gfx.poly([
+    x + Math.cos(angle) * size,
+    y + Math.sin(angle) * size,
+    x + Math.cos(angle + 2.45) * size * 0.68,
+    y + Math.sin(angle + 2.45) * size * 0.68,
+    x + Math.cos(angle - 2.45) * size * 0.68,
+    y + Math.sin(angle - 2.45) * size * 0.68,
+  ]);
+  gfx.fill({ color, alpha: 0.52 * fade });
+  gfx.poly([
+    x + Math.cos(angle) * size,
+    y + Math.sin(angle) * size,
+    x + Math.cos(angle + 2.45) * size * 0.68,
+    y + Math.sin(angle + 2.45) * size * 0.68,
+    x + Math.cos(angle - 2.45) * size * 0.68,
+    y + Math.sin(angle - 2.45) * size * 0.68,
+  ]);
+  gfx.stroke({ width: 1, color: CHALLENGE_TERMINAL_FRAME_COLOR, alpha: 0.4 * fade });
+}
+
+function drawChallengeTerminal(
+  gfx: {
+    circle: (x: number, y: number, radius: number) => void;
+    fill: (style: { color: number; alpha: number }) => void;
+    stroke: (style: { width: number; color: number; alpha: number }) => void;
+    rect: (x: number, y: number, w: number, h: number) => void;
+    roundRect: (x: number, y: number, w: number, h: number, r: number) => void;
+  },
+  terminal: {
+    x: number;
+    y: number;
+    bodyRadius: number;
+    ageMs: number;
+    fadeOutMs: number;
+  },
+): void {
+  const fade = challengeTerminalVisualFade(terminal.ageMs, terminal.fadeOutMs);
+  if (fade <= 0) {
+    return;
+  }
+  const body = terminal.bodyRadius;
+  gfx.roundRect(terminal.x - body * 0.72, terminal.y - body * 1.15, body * 1.44, body * 1.7, 3);
+  gfx.fill({ color: CHALLENGE_TERMINAL_BODY_COLOR, alpha: 0.96 * fade });
+  gfx.roundRect(terminal.x - body * 0.72, terminal.y - body * 1.15, body * 1.44, body * 1.7, 3);
+  gfx.stroke({ width: 1.8, color: CHALLENGE_TERMINAL_FRAME_COLOR, alpha: 0.9 * fade });
+  gfx.rect(terminal.x - body * 0.42, terminal.y - body * 0.72, body * 0.84, body * 0.55);
+  gfx.fill({ color: 0x14_10_1c, alpha: 0.94 * fade });
+  gfx.circle(terminal.x, terminal.y + body * 0.28, 4.4);
+  gfx.fill({ color: CHALLENGE_TERMINAL_CORE_COLOR, alpha: 0.92 * fade });
+}
+
+function drawEphemeralChest(
+  gfx: {
+    roundRect: (x: number, y: number, w: number, h: number, r: number) => void;
+    fill: (style: { color: number; alpha: number }) => void;
+    stroke: (style: { width: number; color: number; alpha: number }) => void;
+    rect: (x: number, y: number, w: number, h: number) => void;
+    circle: (x: number, y: number, radius: number) => void;
+  },
+  chest: { x: number; y: number; radius: number; fadeOutMs: number },
+  ready: boolean,
+): void {
+  const fade =
+    chest.fadeOutMs > 0 ? Math.max(0, Math.min(1, chest.fadeOutMs / 420)) : 1;
+  if (fade <= 0) {
+    return;
+  }
+  const half = chest.radius;
+  gfx.roundRect(chest.x - half, chest.y - half * 0.78, half * 2, half * 1.56, 3);
+  gfx.fill({ color: CHALLENGE_CHEST_BODY_COLOR, alpha: 0.96 * fade });
+  gfx.roundRect(chest.x - half, chest.y - half * 0.78, half * 2, half * 1.56, 3);
+  gfx.stroke({
+    width: ready ? 2.4 : 1.7,
+    color: CHALLENGE_CHEST_FRAME_COLOR,
+    alpha: (ready ? 0.98 : 0.82) * fade,
+  });
+  gfx.rect(chest.x - half + 3, chest.y - 2.2, half * 2 - 6, 3.2);
+  gfx.fill({ color: CHALLENGE_CHEST_FRAME_COLOR, alpha: 0.7 * fade });
+  gfx.circle(chest.x, chest.y + 1, ready ? 5.2 : 4.2);
+  gfx.fill({
+    color: ready ? CHALLENGE_CHEST_FRAME_COLOR : CHALLENGE_CHEST_CORE_COLOR,
+    alpha: (ready ? 0.95 : 0.72) * fade,
+  });
 }
 
 function drawRadioTower(
@@ -991,6 +1122,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
   const projectilesGfx = new Graphics();
   const enemiesGfx = new Graphics();
   const radioTowersGfx = new Graphics();
+  const challengeGfx = new Graphics();
   const playerGfx = new Graphics();
   const fxGfx = new Graphics();
   const popupLayer = new Container();
@@ -1008,6 +1140,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     projectilesGfx,
     enemiesGfx,
     radioTowersGfx,
+    challengeGfx,
     playerGfx,
     fxGfx,
     popupLayer,
@@ -1154,6 +1287,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     projectilesGfx.clear();
     enemiesGfx.clear();
     radioTowersGfx.clear();
+    challengeGfx.clear();
     playerGfx.clear();
     fxGfx.clear();
     hidePooledLabels(popupTexts);
@@ -1510,6 +1644,16 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         enemiesGfx.circle(enemy.x, enemy.y, enemy.radius + 4.4);
         enemiesGfx.stroke({ width: 2.1, color: ELITE_RING_GOLD, alpha: 0.96 });
       }
+      if (enemy.challengeMarked) {
+        enemiesGfx.circle(enemy.x, enemy.y, enemy.radius + 6.4);
+        enemiesGfx.stroke({ width: 2.2, color: CHALLENGE_MARK_COLOR, alpha: 0.92 });
+      }
+      if (enemy.defId === GOLDEN_MOB_ENEMY_ID) {
+        enemiesGfx.circle(enemy.x, enemy.y, enemy.radius + 5.2);
+        enemiesGfx.stroke({ width: 2.1, color: CHALLENGE_GOLDEN_COLOR, alpha: 0.9 });
+        enemiesGfx.circle(enemy.x, enemy.y, enemy.radius * 0.28);
+        enemiesGfx.fill({ color: CHALLENGE_GOLDEN_CORE_COLOR, alpha: 0.95 });
+      }
 
       if (def?.shape === "omega") {
         const phase2 = enemy.maxHp > 0 && enemy.hp / enemy.maxHp < 0.5;
@@ -1721,6 +1865,72 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
           viewW,
           viewH,
           fade,
+        );
+      }
+    }
+
+    for (const terminal of state.challengeTerminals) {
+      if (inView(terminal.x, terminal.y, terminal.bodyRadius + 28)) {
+        drawChallengeTerminal(challengeGfx, terminal);
+      }
+      if (!terminal.activated && inView(terminal.x, terminal.y, terminal.bodyRadius + 28)) {
+        const ready = isPlayerInChallengeTerminalRange(state, terminal) && !state.activeChallenge;
+        const prompt = ensureChestPromptText(chestPromptIndex);
+        chestPromptIndex += 1;
+        prompt.visible = true;
+        prompt.text = formatChallengeInteractPrompt(ready);
+        prompt.x = terminal.x;
+        prompt.y = terminal.y - terminal.bodyRadius - 14;
+        prompt.alpha = ready ? 0.98 : 0.5;
+        prompt.style.fill = ready ? 0xf0_d8_ff : 0x8a_a4_ad;
+        prompt.style.fontSize = ready ? 15 : 12;
+      }
+    }
+
+    const ephemeral = state.ephemeralChest;
+    if (ephemeral) {
+      const ready = isPlayerInEphemeralChestRange(state, ephemeral);
+      if (inView(ephemeral.x, ephemeral.y, ephemeral.radius + 28)) {
+        drawEphemeralChest(challengeGfx, ephemeral, ready);
+        const prompt = ensureChestPromptText(chestPromptIndex);
+        prompt.visible = true;
+        prompt.text = formatEphemeralChestPrompt(ready);
+        prompt.x = ephemeral.x;
+        prompt.y = ephemeral.y - ephemeral.radius - 8;
+        prompt.alpha = ready ? 0.98 : 0.5;
+        prompt.style.fill = ready ? 0xd8_ff_ea : 0x8a_a4_ad;
+        prompt.style.fontSize = ready ? 15 : 12;
+      }
+      if (!(ephemeral.fadeOutMs > 0)) {
+        drawChallengeOffscreenArrow(
+          challengeGfx,
+          ephemeral.x,
+          ephemeral.y,
+          camX,
+          camY,
+          viewW,
+          viewH,
+          1,
+          CHALLENGE_CHEST_FRAME_COLOR,
+        );
+      }
+    }
+
+    for (const enemy of state.enemies) {
+      if (enemy.defId !== GOLDEN_MOB_ENEMY_ID || enemy.hp <= 0) {
+        continue;
+      }
+      if (!inView(enemy.x, enemy.y, enemy.radius)) {
+        drawChallengeOffscreenArrow(
+          challengeGfx,
+          enemy.x,
+          enemy.y,
+          camX,
+          camY,
+          viewW,
+          viewH,
+          1,
+          CHALLENGE_GOLDEN_COLOR,
         );
       }
     }

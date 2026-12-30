@@ -1,4 +1,11 @@
-import { ENEMIES, RELAY_ENEMY_ID, isBossEnemyId, temporalSpeedMultiplier } from "../data";
+import {
+  ENEMIES,
+  GOLDEN_MOB_ENEMY_ID,
+  RELAY_ENEMY_ID,
+  isBossEnemyId,
+  temporalSpeedMultiplier,
+} from "../data";
+import { goldenFleeSpeed } from "./flee";
 import type { EnemySupportDef } from "../data/types";
 import { distSq } from "./math";
 import type { EnemyState, GameState } from "./types";
@@ -77,6 +84,9 @@ export function enemyDamageTaken(state: GameState, enemy: EnemyState, rawDamage:
 }
 
 export function enemyMoveSpeed(state: GameState, enemy: EnemyState): number {
+  if (enemy.defId === GOLDEN_MOB_ENEMY_ID) {
+    return goldenFleeSpeed(state);
+  }
   const timed = isBossEnemyId(enemy.defId)
     ? enemy.moveSpeed
     : enemy.moveSpeed * temporalSpeedMultiplier(state.timeMs);

@@ -1,26 +1,20 @@
 import "./style.css";
 import {
   addDevScraps,
-  addOverclockLevelsToWeapons,
   applyUpgrade,
-  chassisAtMasteryCap,
   createGame,
   createGameLoop,
   createKeyboardController,
   isRunEnded,
   jumpRunTimeToMiniBossNear,
   jumpRunTimeToNearEnd,
-  refreshLiveMasteryBonuses,
   skipRunTime,
-  snapshotMasteryBaseline,
   spawnMiniBossNearPlayer,
   spawnBigBossNearPlayer,
-  spawnRadioTowerNearPlayer,
-  completeRadioTowerCharge,
-  startDynamicEvent,
+  spawnChallengeTerminalNearPlayer,
+  cycleForcedChallenge,
   stepGame,
   togglePause,
-  weaponsAtMasteryCap,
   drainSfxCues,
 } from "./engine";
 import type { GameState } from "./engine/types";
@@ -34,10 +28,8 @@ import {
   loadSave,
   resetSave,
   setSelectedTier,
-  unlockDifficultyTier,
   writeSave,
 } from "./save";
-import { MAX_DIFFICULTY_TIER } from "./data";
 import type { SaveData } from "./save/schema";
 import { createUi } from "./ui";
 import type { GameUi } from "./ui";
@@ -144,58 +136,6 @@ async function boot(): Promise<void> {
     requireUi().hidePause();
   };
 
-  const applyDevMasteryCheat = (
-    mutate: (weapons: SaveData["weapons"]) => SaveData["weapons"],
-  ): void => {
-    if (game && isRunEnded(game.status)) {
-      return;
-    }
-    const source = game ? game.weaponMastery : save.weapons;
-    const next = mutate(source);
-    save = applyRunMastery(save, next, game ? game.chassisMastery : save.chassis);
-    try {
-      writeSave(save);
-    } catch {
-      // Quota, mode privé, ou stockage indisponible : le cheat reste local.
-    }
-    const ui = requireUi();
-    if (!game) {
-      ui.refreshMenu(save);
-      return;
-    }
-    refreshLiveMasteryBonuses(game, next, game.chassisMastery);
-    snapshotMasteryBaseline(game);
-    ui.updateHud(game);
-    if (game.status === "paused") {
-      ui.showPause(game);
-    }
-  };
-
-  const applyDevChassisCheat = (): void => {
-    if (game && isRunEnded(game.status)) {
-      return;
-    }
-    const source = game ? game.chassisMastery : save.chassis;
-    const next = chassisAtMasteryCap(source);
-    save = applyRunMastery(save, game ? game.weaponMastery : save.weapons, next);
-    try {
-      writeSave(save);
-    } catch {
-      // Quota, mode privé, ou stockage indisponible : le cheat reste local.
-    }
-    const ui = requireUi();
-    if (!game) {
-      ui.refreshMenu(save);
-      return;
-    }
-    refreshLiveMasteryBonuses(game, game.weaponMastery, next);
-    snapshotMasteryBaseline(game);
-    ui.updateHud(game);
-    if (game.status === "paused") {
-      ui.showPause(game);
-    }
-  };
-
   uiBox.current = createUi(mountUi, {
     onStart: startRun,
     onReplay: startRun,
@@ -241,13 +181,6 @@ async function boot(): Promise<void> {
       }
       requireUi().updateHud(game);
     },
-    onDevWeaponsToCap: () => {
-      applyDevMasteryCheat(weaponsAtMasteryCap);
-    },
-    onDevAddOverclock: (levels: number) => {
-      applyDevMasteryCheat((weapons) => addOverclockLevelsToWeapons(weapons, levels));
-    },
-    onDevChassisToCap: applyDevChassisCheat,
     onDevSkipRunTime: () => {
       if (!game || !skipRunTime(game)) {
         return;
@@ -264,56 +197,18 @@ async function boot(): Promise<void> {
       }
       requireUi().updateHud(game);
     },
-    onDevUnlockTier2: () => {
-      save = unlockDifficultyTier(save, MAX_DIFFICULTY_TIER);
-      try {
-        writeSave(save);
-      } catch {
-        // Quota, mode privé, ou stockage indisponible : le cheat reste local.
-      }
-      if (game) {
-        game.highestUnlockedTier = save.account.highestUnlockedTier;
-      }
-      const ui = requireUi();
-      if (!game) {
-        ui.refreshMenu(save);
-        return;
-      }
-      ui.updateHud(game);
-    },
-    onDevStartLightningStorm: () => {
+    onDevSpawnChallengeTerminal: () => {
       if (!game || game.status !== "playing") {
         return;
       }
-      startDynamicEvent(game, "lightningStorm");
+      spawnChallengeTerminalNearPlayer(game);
       requireUi().updateHud(game);
     },
-    onDevStartEnergyOutage: () => {
-      if (!game || game.status !== "playing") {
+    onDevCycleChallenge: () => {
+      if (!game || (game.status !== "playing" && game.status !== "paused")) {
         return;
       }
-      startDynamicEvent(game, "energyOutage");
-      requireUi().updateHud(game);
-    },
-    onDevStartGravityShift: () => {
-      if (!game || game.status !== "playing") {
-        return;
-      }
-      startDynamicEvent(game, "gravityShift");
-      requireUi().updateHud(game);
-    },
-    onDevSpawnRadioTower: () => {
-      if (!game || game.status !== "playing") {
-        return;
-      }
-      spawnRadioTowerNearPlayer(game);
-      requireUi().updateHud(game);
-    },
-    onDevChargeRadioTower: () => {
-      if (!game || game.status !== "playing") {
-        return;
-      }
-      completeRadioTowerCharge(game);
+      cycleForcedChallenge(game);
       requireUi().updateHud(game);
     },
     getAudioSettings: () => audio.getSettings(),

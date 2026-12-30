@@ -7,6 +7,8 @@ export type SfxId =
   | "cardPick"
   | "chestOpen"
   | "radioTowerSuccess"
+  | "challengeSuccess"
+  | "challengeFail"
   | "eventLightning"
   | "eventOutage"
   | "eventGravity"
@@ -37,6 +39,8 @@ export const SFX: Record<SfxId, SfxDef> = {
   cardPick: { id: "cardPick", cooldownMs: 80, maxVoices: 1, gain: 0.16, durationMs: 120 },
   chestOpen: { id: "chestOpen", cooldownMs: 160, maxVoices: 1, gain: 0.2, durationMs: 220 },
   radioTowerSuccess: { id: "radioTowerSuccess", cooldownMs: 220, maxVoices: 1, gain: 0.22, durationMs: 280 },
+  challengeSuccess: { id: "challengeSuccess", cooldownMs: 220, maxVoices: 1, gain: 0.2, durationMs: 260 },
+  challengeFail: { id: "challengeFail", cooldownMs: 220, maxVoices: 1, gain: 0.16, durationMs: 240 },
   eventLightning: { id: "eventLightning", cooldownMs: 400, maxVoices: 1, gain: 0.22, durationMs: 360 },
   eventOutage: { id: "eventOutage", cooldownMs: 400, maxVoices: 1, gain: 0.22, durationMs: 420 },
   eventGravity: { id: "eventGravity", cooldownMs: 400, maxVoices: 1, gain: 0.2, durationMs: 380 },
@@ -55,6 +59,8 @@ export const SFX_IDS: ReadonlyArray<SfxId> = [
   "cardPick",
   "chestOpen",
   "radioTowerSuccess",
+  "challengeSuccess",
+  "challengeFail",
   "eventLightning",
   "eventOutage",
   "eventGravity",

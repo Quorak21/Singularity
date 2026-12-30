@@ -2,7 +2,7 @@
 
 Document de référence. Court, actionnable, à faire évoluer avec les slices jouables.
 
-Les décisions ci-dessous sont **validées**. Les jalons futurs (Crédits, perks / Joker, skills 1-2-3, ateliers, casier, compagnon, défis, raretés, onglet Tâches) sont **documentés ici** et découpés dans `ROADMAP.md`. Ils ne sont pas encore implémentés.
+Les décisions ci-dessous sont **validées**. Les jalons futurs (Crédits, perks / Joker, skills 1-2-3, ateliers, casier, compagnon, raretés, onglet Tâches) sont **documentés ici** et découpés dans `ROADMAP.md`. Ils ne sont pas encore implémentés.
 
 ## Vision
 
@@ -303,12 +303,13 @@ Cadence : premier événement à **02:00**, puis toutes les **187 s** (départ �
 
 - Map post-apo avec **obstacles** utilisables pour kiter / se sauver. Ils **gênent aussi** le joueur.
 - **Tours radio** : structure fixe. Première apparition vers **03:00**, puis environ toutes les **4 min**, tant qu’il y a moins de **3** tours inachevées. Pas de spawn dans les **20 s** autour de **10:00** et **20:00** (report). Position hors obstacles, dans l’arène, à environ **500–900 px** de l’exo-squelette. Une tour inutilisée ou inachevée reste jusqu’à la fin de la run. Rester vivant dans un rayon d’environ **180 px** pendant **7 s** charge la tour et donne un objet aléatoire de sa pool (aujourd’hui le **Condensateur**). Sortir du rayon **remet la charge à 0**. Une tour terminée disparaît en fondu court, sans flash ; sa flèche hors champ et sa barre HUD disparaissent aussi. Elle ne compte plus dans le plafond de **3**. La charge n’ajoute aucun spawn extra : seuls les ennemis du directeur normal restent. Aucun ennemi ne spawn dans le rayon de charge plus **120 px**, ni dans la distance de sécurité de l’exo-squelette. La progression est lisible : anneau de charge épais, remplissage du cercle au sol, anneau de zone plus lumineux dans le rayon, barre HUD **Tour radio** avec le temps chargé. La tour reste active pendant les événements dynamiques ; l’Anomalie gravitationnelle ne la déplace pas.
-- **Terminaux de défi** (récompense = objet) — distincts des coffres à Scraps :
-  - horde marquée à éliminer ;
-  - 0 dégât reçu pendant 30–60 s ;
-  - ne pas dasher pendant 30–60 s ;
-  - atteindre un coffre éphémère avant disparition ;
-  - tuer un mob doré fuyard.
+- **Terminaux de défi** — distincts des coffres à Scraps et des Tours radio. Première apparition vers **05:00**, puis environ toutes les **4 min**, tant qu’il y a moins de **3** terminaux inutilisés. Pas de spawn dans les **20 s** autour de **10:00** et **20:00** (report). Position hors obstacles, à environ **500–900 px** de l’exo-squelette. Comme les Tours radio, pas de flèche hors champ ni de notice HUD à l’apparition. Aucun ennemi ne spawn dans le rayon du terminal plus **120 px**. Un terminal inutilisé reste jusqu’à activation ou fin de run. Activation volontaire avec **E** à proximité. Le terminal disparaît en fondu, que le défi réussisse ou échoue. Un seul défi actif, sans répétition immédiate du même type. Barre HUD : nom, objectif, chrono / progression.
+  - **Horde marquée** : ~12–15 Chasseurs marqués, à éliminer en **25 s**.
+  - **Zéro dégât** : ne subir aucun dégât pendant **15 s**.
+  - **Pas de dash** : survivre **20 s** sans dasher.
+  - **Coffre éphémère** : coffre gratuit à **400–600 px**, à ouvrir avec **E** avant **12 s**.
+  - **Mob doré** : fuyard à **90 %** de la marche de l’exo-squelette, PV modérés, sans attaque, à détruire en **20 s**. Il évite les murs et obstacles, glisse le long des parois, et change de cap s’il reste coincé plus de **0,5 s**.
+  - Seuls la horde marquée et le mob doré ajoutent des ennemis. Réussite : gerbe de Scraps scalée au temps de run + objet aléatoire de la pool (aujourd’hui le **Condensateur**), bannière **Défi réussi**. Échec : **Défi échoué**, sans pénalité. Dash et `F1` restent inchangés : `F1` n’achève pas un défi et ne le fait pas échouer tout seul.
 
 ## Skills actifs et méta-progression
 

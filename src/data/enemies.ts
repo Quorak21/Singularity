@@ -134,6 +134,19 @@ export const ENEMIES: Record<string, EnemyDef> = {
       color: 0xb6_ff_3d,
     },
   },
+  goldenMob: {
+    id: "goldenMob",
+    name: "Mob doré",
+    maxHp: 92,
+    moveSpeed: 189,
+    contactDamage: 0,
+    radius: 13,
+    xp: 3,
+    color: 0xff_d2_4a,
+    behavior: "flee",
+    shape: "diamond",
+    canBeElite: false,
+  },
   [MINI_BOSS_ENEMY_ID]: MINI_BOSS_DEF,
   [BIG_BOSS_ENEMY_ID]: BIG_BOSS_DEF,
 };
@@ -143,6 +156,7 @@ export const SHOOTER_ENEMY_ID = "shooter";
 export const SNIPER_ENEMY_ID = "sniper";
 export const RELAY_ENEMY_ID = "relay";
 export const JAMMER_ENEMY_ID = "jammer";
+export const GOLDEN_MOB_ENEMY_ID = "goldenMob";
 export const MAX_JAMMER_ZONES = 48;
 
 export const MAX_ENEMY_RADIUS = Math.max(

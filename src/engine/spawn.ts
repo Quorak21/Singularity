@@ -16,6 +16,8 @@ import {
   MINI_BOSS_ENEMY_ID,
   MINI_BOSS_RADIUS,
   MINI_BOSS_TIME_MS,
+  CHALLENGE_TERMINAL_SPAWN_MARGIN,
+  CHALLENGE_TERMINAL_ZONE_RADIUS,
   RADIO_TOWER_CHARGE_RADIUS,
   RADIO_TOWER_SPAWN_MARGIN,
   RELAY_ENEMY_ID,
@@ -115,6 +117,8 @@ export function spawnEnemy(
     aimLocked: false,
     supportBuffed: false,
     isElite: asElite,
+    challengeMarked: false,
+    fleeStuckMs: 0,
   };
   state.enemies.push(enemy);
   clampEntityToArena(enemy);
@@ -349,12 +353,29 @@ function clearOfRadioTowerZones(state: GameState, x: number, y: number): boolean
   return true;
 }
 
+function clearOfChallengeTerminalZones(state: GameState, x: number, y: number): boolean {
+  const minDist = CHALLENGE_TERMINAL_ZONE_RADIUS + CHALLENGE_TERMINAL_SPAWN_MARGIN;
+  const minSq = minDist * minDist;
+  for (const terminal of state.challengeTerminals) {
+    if (terminal.activated || terminal.fadeOutMs > 0) {
+      continue;
+    }
+    const dx = x - terminal.x;
+    const dy = y - terminal.y;
+    if (dx * dx + dy * dy < minSq) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function isSafeSpawn(state: GameState, x: number, y: number, radius: number): boolean {
   return (
     insideArena(x, y, radius) &&
     farEnoughFromPlayer(state, x, y, radius) &&
     isClearOfObstacles(state, x, y, radius) &&
-    clearOfRadioTowerZones(state, x, y)
+    clearOfRadioTowerZones(state, x, y) &&
+    clearOfChallengeTerminalZones(state, x, y)
   );
 }
 

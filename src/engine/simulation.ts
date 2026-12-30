@@ -50,6 +50,7 @@ import {
   SPAWN_DIRECTOR,
   WEAPONS,
   DYNAMIC_EVENT_FIRST_MS,
+  CHALLENGE_TERMINAL_FIRST_MS,
   RADIO_TOWER_FIRST_MS,
   getExoskeletonSlotCap,
   xpRequiredForLevel,
@@ -104,7 +105,13 @@ import {
   applyGravityToPlayer,
   applyGravityToProjectile,
 } from "./gravity";
+import { fleeDirection, noteFleeProgress } from "./flee";
 import { tickRadioTowers } from "./radioTower";
+import {
+  tickActiveChallengeAfterCombat,
+  tickChallengeTerminals,
+  tryInteractChallenge,
+} from "./challengeTerminal";
 import { enemyHash, hashedMaxEnemyRadius, maxAliveEnemyRadius } from "./spatial";
 import {
   enemyDamageTaken,
@@ -338,6 +345,14 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     radioTowers: [],
     nextRadioTowerMs: RADIO_TOWER_FIRST_MS,
     radioTowerHudMs: 0,
+    challengeTerminals: [],
+    nextChallengeTerminalMs: CHALLENGE_TERMINAL_FIRST_MS,
+    activeChallenge: null,
+    lastChallengeId: null,
+    forcedChallengeId: null,
+    ephemeralChest: null,
+    challengeBanner: null,
+    challengeBannerMs: 0,
     spawnBudget: SPAWN_DIRECTOR.startingBudget,
     specialistBudget: SPAWN_DIRECTOR.startingSpecialistBudget,
     pendingSpawnId: null,
@@ -886,12 +901,19 @@ function updateJamEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt: 
 function moveEnemies(state: GameState, dt: number): void {
   for (const enemy of state.enemies) {
     const def = enemyDefOf(enemy);
+    const prevX = enemy.x;
+    const prevY = enemy.y;
     if (def.behavior === "kite") {
       updateKiteEnemy(state, enemy, def, dt);
     } else if (def.behavior === "snipe") {
       updateSnipeEnemy(state, enemy, def, dt);
     } else if (def.behavior === "jam") {
       updateJamEnemy(state, enemy, def, dt);
+    } else if (def.behavior === "flee") {
+      const dir = fleeDirection(state, enemy);
+      const speed = enemyMoveSpeed(state, enemy);
+      enemy.x += dir.x * speed * dt;
+      enemy.y += dir.y * speed * dt;
     } else if (def.behavior !== "support" && def.behavior !== "miniboss" && def.behavior !== "boss") {
       const dir = normalize(state.player.x - enemy.x, state.player.y - enemy.y);
       const speed = enemyMoveSpeed(state, enemy);
@@ -901,6 +923,9 @@ function moveEnemies(state: GameState, dt: number): void {
     resolveEntityAgainstObstacles(state, enemy);
     clampEntityToArena(enemy);
     resolveEntityAgainstObstacles(state, enemy);
+    if (def.behavior === "flee") {
+      noteFleeProgress(enemy, prevX, prevY, dt);
+    }
     enemy.hitFlashMs = Math.max(0, enemy.hitFlashMs - dt * 1000);
   }
 
@@ -1683,7 +1708,7 @@ function applyContactDamage(state: GameState, dt: number): void {
       )
     ) {
       enemy.contactCooldownMs = CONTACT_COOLDOWN_MS;
-      if (ignoring) {
+      if (ignoring || enemy.contactDamage <= 0) {
         continue;
       }
       applyIncomingPlayerHit(state, enemy.contactDamage);
@@ -1806,6 +1831,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   }
   tickDynamicEventClock(state, dt);
   tickRadioTowers(state, dt);
+  tickChallengeTerminals(state, dt);
   applyGravityToPlayer(state, dt);
   moveEnemies(state, dt);
   applyGravityToEnemies(state, dt);
@@ -1825,7 +1851,9 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   if (haltIfRunStopped(state)) {
     return;
   }
-  tryInteractScrapChest(state, Boolean(input.interact));
+  if (!tryInteractChallenge(state, Boolean(input.interact))) {
+    tryInteractScrapChest(state, Boolean(input.interact));
+  }
   applyJammerZoneDamage(state, dt);
   if (haltIfRunStopped(state)) {
     return;
@@ -1848,6 +1876,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
     refreshSupportAuras(state);
   }
 
+  tickActiveChallengeAfterCombat(state, dt);
   openLevelUpIfNeeded(state);
   resolveRunClock(state);
 }

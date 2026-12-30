@@ -103,6 +103,14 @@ export function synthesizeSfx(
       tone(ctx, dest, "triangle", 280 * p, start, duration, g);
       tone(ctx, dest, "sine", 420 * p, start + 0.08, duration * 0.7, g * 0.7);
       break;
+    case "challengeSuccess":
+      tone(ctx, dest, "triangle", 300 * p, start, duration, g);
+      tone(ctx, dest, "sine", 450 * p, start + 0.07, duration * 0.7, g * 0.65);
+      break;
+    case "challengeFail":
+      tone(ctx, dest, "sine", 180 * p, start, duration, g);
+      tone(ctx, dest, "triangle", 140 * p, start + 0.08, duration * 0.7, g * 0.55);
+      break;
     case "eventLightning":
       noiseBurst(ctx, dest, start, duration, g, 1000);
       tone(ctx, dest, "sawtooth", 180 * p, start, duration, g * 0.4);

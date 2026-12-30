@@ -36,6 +36,23 @@ export {
   spawnRadioTowerNearPlayer,
   tickRadioTowers,
 } from "./radioTower";
+export {
+  activateNearestChallengeTerminal,
+  challengeHudProgress,
+  challengeTerminalPlacementValid,
+  countUnusedChallengeTerminals,
+  cycleForcedChallenge,
+  isChallengeTerminalInsideArena,
+  isPlayerInChallengeTerminalRange,
+  isPlayerInEphemeralChestRange,
+  pickChallengeId,
+  spawnChallengeTerminal,
+  spawnChallengeTerminalNearPlayer,
+  tickActiveChallengeAfterCombat,
+  tickChallengeTerminals,
+  tryInteractChallenge,
+} from "./challengeTerminal";
+export { fleeDirection, goldenFleeSpeed, noteFleeProgress } from "./flee";
 export { createKeyboardController } from "./input";
 export type { KeyboardController, MoveInput } from "./input";
 export { createGameLoop, FIXED_DT, MAX_FRAME_DT } from "./loop";
@@ -180,6 +197,10 @@ export type {
   ProjectileOwner,
   ProjectileState,
   RadioTower,
+  ChallengeTerminal,
+  EphemeralChest,
+  ActiveChallenge,
+  ChallengeBannerKind,
   RunStatus,
   RunToast,
   WeaponRuntime,

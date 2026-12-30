@@ -22,7 +22,11 @@ import {
   RADIO_TOWER_CHARGE_MS,
   formatRadioTowerChargeHud,
   radioTowerChargeRatio,
+  challengeProgressRatio,
+  formatChallengeTimerHud,
+  formatForcedChallengeLabel,
 } from "../data";
+import { challengeHudProgress } from "../engine/challengeTerminal";
 import { livingBigBoss } from "../engine/boss";
 import { playerHitFade } from "../engine/fx";
 import { livingMiniBoss } from "../engine/miniboss";
@@ -94,18 +98,11 @@ export interface UiHandlers {
   onDevSpawnMiniBoss?: () => void;
   onDevSpawnBigBoss?: () => void;
   onDevJumpMiniBossNear?: () => void;
-  onDevWeaponsToCap?: () => void;
-  onDevAddOverclock?: (levels: number) => void;
-  onDevChassisToCap?: () => void;
   onDevSkipRunTime?: () => void;
   onDevJumpNearEnd?: () => void;
   onDevAddScraps?: () => void;
-  onDevUnlockTier2?: () => void;
-  onDevStartLightningStorm?: () => void;
-  onDevStartEnergyOutage?: () => void;
-  onDevStartGravityShift?: () => void;
-  onDevSpawnRadioTower?: () => void;
-  onDevChargeRadioTower?: () => void;
+  onDevSpawnChallengeTerminal?: () => void;
+  onDevCycleChallenge?: () => void;
   getAudioSettings?: () => { masterVolume: number; muted: boolean };
   onAudioVolume?: (volume: number) => void;
   onAudioMuteToggle?: () => void;
@@ -244,9 +241,25 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   radioChargeBar.append(radioChargeFill);
   const radioChargeValue = el("div", "hud-radio-charge-value", "0.0 s");
   radioChargeHud.append(radioChargeTitle, radioChargeBar, radioChargeValue);
+  const challengeHud = el("div", "hud-challenge-run hidden");
+  const challengeTitle = el("div", "hud-challenge-title", "Horde marquée");
+  const challengeGoal = el("div", "hud-challenge-goal", "Éliminer la horde marquée");
+  const challengeBar = el("div", "bar challenge-run");
+  const challengeFill = el("span");
+  challengeBar.append(challengeFill);
+  const challengeValue = el("div", "hud-challenge-value", "0.0 s");
+  challengeHud.append(challengeTitle, challengeGoal, challengeBar, challengeValue);
+  const challengeBanner = el("div", "hud-challenge-banner hidden", "Défi réussi");
   timerBlock.append(timer, timerBar, miniBossHud, bigBossHud);
   const hudTop = el("div", "hud-top");
-  hudTop.append(timerBlock, eventHud, radioHud, radioChargeHud);
+  hudTop.append(
+    timerBlock,
+    eventHud,
+    radioHud,
+    radioChargeHud,
+    challengeHud,
+    challengeBanner,
+  );
   const metaHud = el("div", "hud-meta");
   const palierHud = el("div", "hud-palier", "Palier 1");
   const kills = el("div", "hud-kills", "Kills 0");
@@ -257,11 +270,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   hud.append(hudLeft, hudTop, metaHud, invincibleBadge, hudPauseHint);
 
   const devPanel = el("div", "dev-panel hidden");
+  let cycleChallengeBtn: HTMLButtonElement | null = null;
   if (import.meta.env.DEV) {
     const devTitle = el("div", "dev-panel-title", "DEV · SPAWN");
     const devList = el("div", "dev-panel-list");
-    const masteryTitle = el("div", "dev-panel-title", "DEV · MAÎTRISE / OVERCLOCK");
-    const masteryList = el("div", "dev-panel-list");
     const miniBossBtn = el("button", "dev-spawn interactive", "Spawn Mini-boss");
     miniBossBtn.type = "button";
     miniBossBtn.addEventListener("click", () => handlers.onDevSpawnMiniBoss?.());
@@ -269,19 +281,6 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     bigBossBtn.type = "button";
     bigBossBtn.addEventListener("click", () => handlers.onDevSpawnBigBoss?.());
     devList.append(miniBossBtn, bigBossBtn);
-    const capBtn = el("button", "dev-spawn interactive", "Armes → Nv 100");
-    capBtn.type = "button";
-    capBtn.addEventListener("click", () => handlers.onDevWeaponsToCap?.());
-    const oc1Btn = el("button", "dev-spawn interactive", "+1 Overclock");
-    oc1Btn.type = "button";
-    oc1Btn.addEventListener("click", () => handlers.onDevAddOverclock?.(1));
-    const oc10Btn = el("button", "dev-spawn interactive", "+10 Overclock");
-    oc10Btn.type = "button";
-    oc10Btn.addEventListener("click", () => handlers.onDevAddOverclock?.(10));
-    const exoCapBtn = el("button", "dev-spawn interactive", "Exo → Nv 100");
-    exoCapBtn.type = "button";
-    exoCapBtn.addEventListener("click", () => handlers.onDevChassisToCap?.());
-    masteryList.append(capBtn, oc1Btn, oc10Btn, exoCapBtn);
     const timeTitle = el("div", "dev-panel-title", "DEV · TEMPS");
     const timeList = el("div", "dev-panel-list");
     const skipTimeBtn = el("button", "dev-spawn interactive", "+2 min");
@@ -300,48 +299,24 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     scrapBtn.type = "button";
     scrapBtn.addEventListener("click", () => handlers.onDevAddScraps?.());
     scrapList.append(scrapBtn);
-    const tierTitle = el("div", "dev-panel-title", "DEV · PALIERS");
-    const tierList = el("div", "dev-panel-list");
-    const unlockTierBtn = el("button", "dev-spawn interactive", "Débloquer Palier 2");
-    unlockTierBtn.type = "button";
-    unlockTierBtn.addEventListener("click", () => handlers.onDevUnlockTier2?.());
-    tierList.append(unlockTierBtn);
-    const eventTitleDev = el("div", "dev-panel-title", "DEV · ÉVÉNEMENTS");
-    const eventList = el("div", "dev-panel-list");
-    const lightningBtn = el("button", "dev-spawn interactive", "Tempête d'éclairs");
-    lightningBtn.type = "button";
-    lightningBtn.addEventListener("click", () => handlers.onDevStartLightningStorm?.());
-    const energyOutageBtn = el("button", "dev-spawn interactive", "Panne énergétique");
-    energyOutageBtn.type = "button";
-    energyOutageBtn.addEventListener("click", () => handlers.onDevStartEnergyOutage?.());
-    const gravityShiftBtn = el("button", "dev-spawn interactive", "Anomalie gravitationnelle");
-    gravityShiftBtn.type = "button";
-    gravityShiftBtn.addEventListener("click", () => handlers.onDevStartGravityShift?.());
-    eventList.append(lightningBtn, energyOutageBtn, gravityShiftBtn);
-    const radioTitle = el("div", "dev-panel-title", "DEV · TOUR RADIO");
-    const radioList = el("div", "dev-panel-list");
-    const spawnRadioBtn = el("button", "dev-spawn interactive", "Spawn Tour radio");
-    spawnRadioBtn.type = "button";
-    spawnRadioBtn.addEventListener("click", () => handlers.onDevSpawnRadioTower?.());
-    const chargeRadioBtn = el("button", "dev-spawn interactive", "Charger Tour radio");
-    chargeRadioBtn.type = "button";
-    chargeRadioBtn.addEventListener("click", () => handlers.onDevChargeRadioTower?.());
-    radioList.append(spawnRadioBtn, chargeRadioBtn);
+    const challengeTitleDev = el("div", "dev-panel-title", "DEV · TERMINAL DE DÉFI");
+    const challengeList = el("div", "dev-panel-list");
+    const spawnChallengeBtn = el("button", "dev-spawn interactive", "Spawn Terminal");
+    spawnChallengeBtn.type = "button";
+    spawnChallengeBtn.addEventListener("click", () => handlers.onDevSpawnChallengeTerminal?.());
+    cycleChallengeBtn = el("button", "dev-spawn interactive", "Défi : aléatoire");
+    cycleChallengeBtn.type = "button";
+    cycleChallengeBtn.addEventListener("click", () => handlers.onDevCycleChallenge?.());
+    challengeList.append(spawnChallengeBtn, cycleChallengeBtn);
     devPanel.append(
       devTitle,
       devList,
-      masteryTitle,
-      masteryList,
       timeTitle,
       timeList,
       scrapTitle,
       scrapList,
-      tierTitle,
-      tierList,
-      eventTitleDev,
-      eventList,
-      radioTitle,
-      radioList,
+      challengeTitleDev,
+      challengeList,
     );
   }
 
@@ -897,6 +872,12 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         activeEvent?.id ?? "",
         state.radioTowerHudMs > 0 ? "1" : "0",
         radioChargeDisplayMs(state).toFixed(0),
+        state.activeChallenge?.id ?? "",
+        state.activeChallenge?.remainingMs.toFixed(0) ?? "",
+        challengeHudProgress(state)?.detail ?? "",
+        state.challengeBanner ?? "",
+        state.challengeBannerMs > 0 ? "1" : "0",
+        state.forcedChallengeId ?? "",
       ].join("|");
       if (hudKey === lastHudKey) {
         return;
@@ -955,6 +936,28 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         setHidden(radioChargeHud, false);
       } else {
         setHidden(radioChargeHud, true);
+      }
+      const challengeView = challengeHudProgress(state);
+      if (challengeView) {
+        challengeTitle.textContent = challengeView.name;
+        challengeGoal.textContent = challengeView.goal;
+        challengeFill.style.width = `${challengeProgressRatio(challengeView.remainingMs, challengeView.durationMs) * 100}%`;
+        challengeValue.textContent = formatChallengeTimerHud(challengeView.remainingMs);
+        setHidden(challengeHud, false);
+      } else {
+        setHidden(challengeHud, true);
+      }
+      if (state.challengeBanner && state.challengeBannerMs > 0) {
+        challengeBanner.textContent =
+          state.challengeBanner === "success" ? "Défi réussi" : "Défi échoué";
+        challengeBanner.classList.toggle("fail", state.challengeBanner === "fail");
+        setHidden(challengeBanner, false);
+      } else {
+        challengeBanner.classList.remove("fail");
+        setHidden(challengeBanner, true);
+      }
+      if (cycleChallengeBtn) {
+        cycleChallengeBtn.textContent = formatForcedChallengeLabel(state.forcedChallengeId);
       }
     },
     showLevelUp(state: GameState): void {
