@@ -13,11 +13,10 @@ import {
   refreshLiveMasteryBonuses,
   skipRunTime,
   snapshotMasteryBaseline,
-  spawnEliteNearPlayer,
-  spawnEnemyNearPlayer,
   spawnMiniBossNearPlayer,
   spawnBigBossNearPlayer,
-  spawnFormationById,
+  spawnRadioTowerNearPlayer,
+  completeRadioTowerCharge,
   startDynamicEvent,
   stepGame,
   togglePause,
@@ -222,18 +221,6 @@ async function boot(): Promise<void> {
       save = resetSave();
       requireUi().refreshMenu(save);
     },
-    onDevSpawnEnemy: (enemyId: string) => {
-      if (!game || game.status !== "playing") {
-        return;
-      }
-      spawnEnemyNearPlayer(game, enemyId);
-    },
-    onDevSpawnElite: (enemyId: string) => {
-      if (!game || game.status !== "playing") {
-        return;
-      }
-      spawnEliteNearPlayer(game, enemyId);
-    },
     onDevSpawnMiniBoss: () => {
       if (!game || game.status !== "playing") {
         return;
@@ -277,12 +264,6 @@ async function boot(): Promise<void> {
       }
       requireUi().updateHud(game);
     },
-    onDevSpawnFormation: (formationId: string) => {
-      if (!game || game.status !== "playing") {
-        return;
-      }
-      spawnFormationById(game, formationId);
-    },
     onDevUnlockTier2: () => {
       save = unlockDifficultyTier(save, MAX_DIFFICULTY_TIER);
       try {
@@ -319,6 +300,20 @@ async function boot(): Promise<void> {
         return;
       }
       startDynamicEvent(game, "gravityShift");
+      requireUi().updateHud(game);
+    },
+    onDevSpawnRadioTower: () => {
+      if (!game || game.status !== "playing") {
+        return;
+      }
+      spawnRadioTowerNearPlayer(game);
+      requireUi().updateHud(game);
+    },
+    onDevChargeRadioTower: () => {
+      if (!game || game.status !== "playing") {
+        return;
+      }
+      completeRadioTowerCharge(game);
       requireUi().updateHud(game);
     },
     getAudioSettings: () => audio.getSettings(),

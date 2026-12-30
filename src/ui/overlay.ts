@@ -1,5 +1,4 @@
 import {
-  BIG_BOSS_ENEMY_ID,
   BIG_BOSS_NAME,
   BIG_BOSS_PHASE2_HP_RATIO,
   CHANGELOG,
@@ -7,17 +6,12 @@ import {
   DEFAULT_CHASSIS_ID,
   DEFAULT_DIFFICULTY_TIER,
   DIFFICULTY_TIERS,
-  ENEMIES,
   GAME_VERSION,
   MAX_DIFFICULTY_TIER,
   TIER_2_UNLOCK_HINT,
-  MINI_BOSS_ENEMY_ID,
   MINI_BOSS_NAME,
   OBJECTS,
   ROADMAP_MILESTONES,
-  SCRAP_DRONE_ENEMY_ID,
-  SHOOTER_ENEMY_ID,
-  SPAWN_DIRECTOR,
   formatRunObjectLine,
   weaponOverclockLevel,
   clampSelectedTier,
@@ -25,6 +19,9 @@ import {
   formatDifficultyTierName,
   formatMasteryXpPercent,
   DYNAMIC_EVENTS,
+  RADIO_TOWER_CHARGE_MS,
+  formatRadioTowerChargeHud,
+  radioTowerChargeRatio,
 } from "../data";
 import { livingBigBoss } from "../engine/boss";
 import { playerHitFade } from "../engine/fx";
@@ -73,6 +70,19 @@ import {
   disarmResetConfirm,
 } from "./resetConfirm";
 
+function radioChargeDisplayMs(state: GameState): number {
+  let best = 0;
+  for (const tower of state.radioTowers) {
+    if (tower.fadeOutMs > 0) {
+      continue;
+    }
+    if (tower.displayChargeMs > best) {
+      best = tower.displayChargeMs;
+    }
+  }
+  return best;
+}
+
 export interface UiHandlers {
   onStart: () => void;
   onReplay: () => void;
@@ -81,8 +91,6 @@ export interface UiHandlers {
   onChooseUpgrade: (upgradeId: string) => void;
   onResume: () => void;
   onResetSave: () => void;
-  onDevSpawnEnemy?: (enemyId: string) => void;
-  onDevSpawnElite?: (enemyId: string) => void;
   onDevSpawnMiniBoss?: () => void;
   onDevSpawnBigBoss?: () => void;
   onDevJumpMiniBossNear?: () => void;
@@ -91,12 +99,13 @@ export interface UiHandlers {
   onDevChassisToCap?: () => void;
   onDevSkipRunTime?: () => void;
   onDevJumpNearEnd?: () => void;
-  onDevSpawnFormation?: (formationId: string) => void;
   onDevAddScraps?: () => void;
   onDevUnlockTier2?: () => void;
   onDevStartLightningStorm?: () => void;
   onDevStartEnergyOutage?: () => void;
   onDevStartGravityShift?: () => void;
+  onDevSpawnRadioTower?: () => void;
+  onDevChargeRadioTower?: () => void;
   getAudioSettings?: () => { masterVolume: number; muted: boolean };
   onAudioVolume?: (volume: number) => void;
   onAudioMuteToggle?: () => void;
@@ -227,9 +236,17 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const eventFill = el("span");
   eventBar.append(eventFill);
   eventHud.append(eventTitle, eventBar);
+  const radioHud = el("div", "hud-radio hidden", "Tour radio détectée");
+  const radioChargeHud = el("div", "hud-radio-charge hidden");
+  const radioChargeTitle = el("div", "hud-radio-charge-title", "Tour radio");
+  const radioChargeBar = el("div", "bar radio-charge");
+  const radioChargeFill = el("span");
+  radioChargeBar.append(radioChargeFill);
+  const radioChargeValue = el("div", "hud-radio-charge-value", "0.0 s");
+  radioChargeHud.append(radioChargeTitle, radioChargeBar, radioChargeValue);
   timerBlock.append(timer, timerBar, miniBossHud, bigBossHud);
   const hudTop = el("div", "hud-top");
-  hudTop.append(timerBlock, eventHud);
+  hudTop.append(timerBlock, eventHud, radioHud, radioChargeHud);
   const metaHud = el("div", "hud-meta");
   const palierHud = el("div", "hud-palier", "Palier 1");
   const kills = el("div", "hud-kills", "Kills 0");
@@ -245,28 +262,13 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     const devList = el("div", "dev-panel-list");
     const masteryTitle = el("div", "dev-panel-title", "DEV · MAÎTRISE / OVERCLOCK");
     const masteryList = el("div", "dev-panel-list");
-    for (const def of Object.values(ENEMIES)) {
-      if (def.id === MINI_BOSS_ENEMY_ID || def.id === BIG_BOSS_ENEMY_ID) {
-        continue;
-      }
-      const button = el("button", "dev-spawn interactive", def.name);
-      button.type = "button";
-      button.addEventListener("click", () => handlers.onDevSpawnEnemy?.(def.id));
-      devList.append(button);
-    }
-    const eliteHunterBtn = el("button", "dev-spawn interactive", "Élite Chasseur");
-    eliteHunterBtn.type = "button";
-    eliteHunterBtn.addEventListener("click", () => handlers.onDevSpawnElite?.(SCRAP_DRONE_ENEMY_ID));
-    const eliteShooterBtn = el("button", "dev-spawn interactive", "Élite Tireur");
-    eliteShooterBtn.type = "button";
-    eliteShooterBtn.addEventListener("click", () => handlers.onDevSpawnElite?.(SHOOTER_ENEMY_ID));
     const miniBossBtn = el("button", "dev-spawn interactive", "Spawn Mini-boss");
     miniBossBtn.type = "button";
     miniBossBtn.addEventListener("click", () => handlers.onDevSpawnMiniBoss?.());
     const bigBossBtn = el("button", "dev-spawn interactive", "Spawn Gros Boss");
     bigBossBtn.type = "button";
     bigBossBtn.addEventListener("click", () => handlers.onDevSpawnBigBoss?.());
-    devList.append(eliteHunterBtn, eliteShooterBtn, miniBossBtn, bigBossBtn);
+    devList.append(miniBossBtn, bigBossBtn);
     const capBtn = el("button", "dev-spawn interactive", "Armes → Nv 100");
     capBtn.type = "button";
     capBtn.addEventListener("click", () => handlers.onDevWeaponsToCap?.());
@@ -316,14 +318,15 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     gravityShiftBtn.type = "button";
     gravityShiftBtn.addEventListener("click", () => handlers.onDevStartGravityShift?.());
     eventList.append(lightningBtn, energyOutageBtn, gravityShiftBtn);
-    const formationTitle = el("div", "dev-panel-title", "DEV · FORMATIONS");
-    const formationList = el("div", "dev-panel-list");
-    for (const formation of SPAWN_DIRECTOR.formations) {
-      const button = el("button", "dev-spawn interactive", formation.name);
-      button.type = "button";
-      button.addEventListener("click", () => handlers.onDevSpawnFormation?.(formation.id));
-      formationList.append(button);
-    }
+    const radioTitle = el("div", "dev-panel-title", "DEV · TOUR RADIO");
+    const radioList = el("div", "dev-panel-list");
+    const spawnRadioBtn = el("button", "dev-spawn interactive", "Spawn Tour radio");
+    spawnRadioBtn.type = "button";
+    spawnRadioBtn.addEventListener("click", () => handlers.onDevSpawnRadioTower?.());
+    const chargeRadioBtn = el("button", "dev-spawn interactive", "Charger Tour radio");
+    chargeRadioBtn.type = "button";
+    chargeRadioBtn.addEventListener("click", () => handlers.onDevChargeRadioTower?.());
+    radioList.append(spawnRadioBtn, chargeRadioBtn);
     devPanel.append(
       devTitle,
       devList,
@@ -337,8 +340,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       tierList,
       eventTitleDev,
       eventList,
-      formationTitle,
-      formationList,
+      radioTitle,
+      radioList,
     );
   }
 
@@ -892,6 +895,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         eventTitleText,
         eventRatio.toFixed(3),
         activeEvent?.id ?? "",
+        state.radioTowerHudMs > 0 ? "1" : "0",
+        radioChargeDisplayMs(state).toFixed(0),
       ].join("|");
       if (hudKey === lastHudKey) {
         return;
@@ -941,6 +946,15 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       } else {
         eventHud.classList.remove("energy-outage", "gravity-shift");
         setHidden(eventHud, true);
+      }
+      setHidden(radioHud, state.radioTowerHudMs <= 0);
+      const chargeDisplayMs = radioChargeDisplayMs(state);
+      if (chargeDisplayMs > 0) {
+        radioChargeFill.style.width = `${radioTowerChargeRatio(chargeDisplayMs, RADIO_TOWER_CHARGE_MS) * 100}%`;
+        radioChargeValue.textContent = formatRadioTowerChargeHud(chargeDisplayMs);
+        setHidden(radioChargeHud, false);
+      } else {
+        setHidden(radioChargeHud, true);
       }
     },
     showLevelUp(state: GameState): void {

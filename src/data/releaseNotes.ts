@@ -1,4 +1,4 @@
-export const GAME_VERSION = "0.0.33";
+export const GAME_VERSION = "0.0.34";
 
 export interface ReleaseNoteEntry {
   title: string;
@@ -7,6 +7,10 @@ export interface ReleaseNoteEntry {
 
 /** Changelog rapide des évolutions jouables récentes. */
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "Tour radio",
+    detail: "Jusqu'à 3 tours radio restent sur la map. Rester 7 s dans le rayon charge la tour et donne un objet de sa pool. Sortir remet la charge à 0. Une tour terminée disparaît en fondu et libère une place. Aucun ennemi n'apparaît dans la zone de la tour.",
+  },
   {
     title: "Feedback de hit joueur",
     detail: "Chaque dégât teinte l'exo en rouge, le recule, affiche le montant, pulse la barre de PV et fait trembler tout l'écran, HUD compris. SFX greybox synthétisés, volume et mute (M) hors sauvegarde. Dash et F1 restent silencieux.",
@@ -76,10 +80,6 @@ export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
 /** Roadmap grossière pour les testeurs. */
 export const ROADMAP_MILESTONES: ReadonlyArray<ReleaseNoteEntry> = [
   {
-    title: "Événements dynamiques",
-    detail: "Tour radio.",
-  },
-  {
     title: "Terminaux de défi et perks",
     detail: "Défis volontaires, perks au sol et Joker.",
   },
@@ -90,5 +90,9 @@ export const ROADMAP_MILESTONES: ReadonlyArray<ReleaseNoteEntry> = [
   {
     title: "Skills actifs et objets Uniques",
     detail: "Skills 1 / 2 / 3, signature d’exo-squelette, Uniques et Compagnon.",
+  },
+  {
+    title: "Packaging desktop",
+    detail: "Shell Electron ou Tauri, save JSON inchangée, prête pour Steam Cloud.",
   },
 ];

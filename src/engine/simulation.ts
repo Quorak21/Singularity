@@ -50,6 +50,7 @@ import {
   SPAWN_DIRECTOR,
   WEAPONS,
   DYNAMIC_EVENT_FIRST_MS,
+  RADIO_TOWER_FIRST_MS,
   getExoskeletonSlotCap,
   xpRequiredForLevel,
   clampDifficultyTier,
@@ -103,6 +104,7 @@ import {
   applyGravityToPlayer,
   applyGravityToProjectile,
 } from "./gravity";
+import { tickRadioTowers } from "./radioTower";
 import { enemyHash, hashedMaxEnemyRadius, maxAliveEnemyRadius } from "./spatial";
 import {
   enemyDamageTaken,
@@ -333,6 +335,9 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     lightningStrikes: [],
     nextLightningStrikeMs: 0,
     gravityWells: [],
+    radioTowers: [],
+    nextRadioTowerMs: RADIO_TOWER_FIRST_MS,
+    radioTowerHudMs: 0,
     spawnBudget: SPAWN_DIRECTOR.startingBudget,
     specialistBudget: SPAWN_DIRECTOR.startingSpecialistBudget,
     pendingSpawnId: null,
@@ -1800,6 +1805,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
     return;
   }
   tickDynamicEventClock(state, dt);
+  tickRadioTowers(state, dt);
   applyGravityToPlayer(state, dt);
   moveEnemies(state, dt);
   applyGravityToEnemies(state, dt);
