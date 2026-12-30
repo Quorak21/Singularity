@@ -2,6 +2,17 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #35 — Terminaux de défi
+
+- **Terminaux de défi** : première apparition vers **05:00**, puis environ toutes les **4 min**, décalés du planning Tour radio (**03:00**). Plafond de **2** terminaux inutilisés. Pas de spawn dans les **20 s** autour de **10:00** et **20:00** (report). Position hors obstacles, dans l’arène, à environ **500–900 px** de l’exo-squelette
+- HUD **Terminal de défi détecté** et flèche hors champ. Aucun ennemi ne spawn dans le rayon du terminal plus **120 px**. Un terminal inutilisé reste jusqu’à activation ou fin de run
+- Activation volontaire avec **E** à proximité, comme un coffre. Le terminal disparaît en fondu court. Un seul défi actif. Pas de répétition immédiate du même type
+- Cinq défis data-driven : **Horde marquée** (~12–15 Chasseurs marqués, **25 s**), **Zéro dégât** (**15 s**), **Pas de dash** (**20 s**), **Coffre éphémère** (coffre gratuit à **400–600 px**, **12 s**), **Mob doré** (fuyard rapide, sans attaque, **20 s**). Seuls la horde et le mob doré ajoutent des ennemis
+- Réussite : gerbe de Scraps scalée au temps de run + objet aléatoire de la pool (aujourd’hui le **Condensateur**), bannière calme **Défi réussi**. Échec : **Défi échoué**, sans pénalité
+- Dash et `F1` inchangés : les i-frames et l’invincibilité ignorent toujours les dégâts. `F1` ne saute pas le chrono, ne termine pas un défi et ne compte pas comme un dash. Un dash pendant **Pas de dash** fait échouer ce défi
+- `F2` : **Spawn Terminal** et bouton **Défi : aléatoire** qui cycle les cinq types
+- Version `0.0.35`
+
 ## PR #34 — Tour radio
 
 - **Tour radio** : structure fixe post-apo. Première apparition vers **03:00**, puis environ toutes les **4 min**, plafond de **3** tours inachevées ; un spawn est sauté si le plafond est atteint

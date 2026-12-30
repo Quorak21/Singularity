@@ -16,156 +16,135 @@ Slice 0 jouable : exo-squelettes, armes, roster, maîtrise, Hangar, lisibilité 
 
 ## Slice 1 — Map, coffres, boss, events
 
-### PR #35 — Terminal de défi : horde marquée
-
-- Défi : éliminer une horde marquée, récompense = objet
-- Les élites peuvent apparaître dans le défi
-
-### PR #36 — Terminal de défi : 0 dégât reçu 30–60 s
-
-- Défi de survie sans prendre de dégât
-
-### PR #37 — Terminal de défi : pas de dash 30–60 s
-
-- Défi : ne pas dasher
-
-### PR #38 — Terminal de défi : coffre éphémère
-
-- Atteindre un coffre avant disparition
-
-### PR #39 — Terminal de défi : mob doré fuyard
-
-- Tuer un mob doré qui fuit
-
-### PR #40 — Review et stabilisation
+### PR #36 — Review et stabilisation
 
 - Review du code jouable après Tour radio et Terminaux de défi
 - Correctifs : erreurs, failles de gameplay, code redondant ou mort, perf
 - Run toujours lançable en 1 clic dans le navigateur
 
-### PR #41 — Perks au sol : vitesse, cadence, bouclier
+### PR #37 — Perks au sol : vitesse, cadence, bouclier
 
 - Drops temporaires distincts des gemmes et de la Nanoréparation
 
-### PR #42 — Perk Scraps (jackpot)
+### PR #38 — Perk Scraps (jackpot)
 
 - Boost Scraps à effet casino
 
-### PR #43 — Joker
+### PR #39 — Joker
 
 - Drop rare, **non aspiré** par l’aimant à XP
 - Premier effet : doubler les perks précédents
 
-### PR #44 — Joker : Apocalypse / Démon / Médoc
+### PR #40 — Joker : Apocalypse / Démon / Médoc
 
 - Les 3 autres issues du Joker, une par sous-jalon si besoin de rester petit
 - Apocalypse, Le Démon, Médoc mystère (1 min)
 
 ## Slice 2 — Méta, tâches, ateliers, casier
 
-### PR #45 — Crédits persistants
+### PR #41 — Crédits persistants
 
 - Élites : ~30 % de lâcher 1 Crédit
 - Mini-boss et Gros Boss : 1 Crédit garanti au premier kill d’un palier, puis taux standard
 - Save : solde de Crédits
 - Mort : Crédits, XP persistante et mods de la run restent acquis
 
-### PR #46 — Raretés Blanc → Vert
+### PR #42 — Raretés Blanc → Vert
 
 - Objets Blanc / Vert, coût de déblocage croissant
 
-### PR #47 — Raretés Bleu → Violet → Jaune
+### PR #43 — Raretés Bleu → Violet → Jaune
 
 - Suite des raretés, prérequis croissants
 
-### PR #48 — 1er module
+### PR #44 — 1er module
 
 - 1 module, slot unique d’abord
 - Effet passif de run
 
-### PR #49 — 2ᵉ slot de module
+### PR #45 — 2ᵉ slot de module
 
 - Plafond de **2 modules** en run au départ
 
-### PR #50 — Review et stabilisation
+### PR #46 — Review et stabilisation
 
 - Review du code jouable après perks, Joker, Crédits, raretés et premiers modules
 - Correctifs : erreurs, failles de gameplay, code redondant ou mort, perf
 - Run toujours lançable en 1 clic dans le navigateur
 
-### PR #51 — Onglet Tâches (guide visuel)
+### PR #47 — Onglet Tâches (guide visuel)
 
 - Affiche 3 objectifs atteignables (Arme / Module / Objet `???`) avec barre de progression
 - **Jamais un verrou** : toutes les conditions sont suivies en arrière-plan et débloquent même si l’entrée n’est pas dans les 3 tâches
 - Achat en Crédits une fois les conditions remplies
 
-### PR #52 — Atelier d’armes (achat méta)
+### PR #48 — Atelier d’armes (achat méta)
 
 - Gros achat méta, premier slot de mod
 - Drop de mod sur boss selon armes débloquées
 
-### PR #53 — Atelier d’armes : upgrades internes
+### PR #49 — Atelier d’armes : upgrades internes
 
 - Slots / capacité supplémentaires
 
-### PR #54 — Atelier de modules
+### PR #50 — Atelier de modules
 
 - Même boucle que l’atelier d’armes, pour les modules
 
-### PR #55 — Casier (ban de pool)
+### PR #51 — Casier (ban de pool)
 
 - Achat méta : bannir armes / modules / objets de sa pool
 - Upgrades internes de capacité de ban
 
-### PR #56 — 3ᵉ palier + scaling
+### PR #52 — 3ᵉ palier + scaling
 
 - 3ᵉ palier si la dégressive et les maîtrises tiennent
 - Roster de palier : Masse (Chasseur, Tireur) + spécialistes rares, scaling jusqu’au Gros Boss
 
 ## Slice 3 — Skills, uniques, compagnon
 
-### PR #57 — Skill actif slot 1
+### PR #53 — Skill actif slot 1
 
 - 1 skill équipable sur **1**, cooldown lisible
 - Achat méta minimal pour le préparer
 
-### PR #58 — Skills slots 2 et 3
+### PR #54 — Skills slots 2 et 3
 
 - Skills sur **2** et **3**
 - Upgrade méta des skills
 
-### PR #59 — Skill signature d'exo-squelette
+### PR #55 — Skill signature d'exo-squelette
 
 - Skill signature de l'exo-squelette joué
 - Au niveau 100 de l'exo-squelette : signature utilisable par les autres exo-squelettes
 
-### PR #60 — Review et stabilisation
+### PR #56 — Review et stabilisation
 
 - Review du code jouable après Tâches, ateliers, casier, 3ᵉ palier et skills
 - Correctifs : erreurs, failles de gameplay, code redondant ou mort, perf
 - Run toujours lançable en 1 clic dans le navigateur
 
-### PR #61 — Premier Objet Unique
+### PR #57 — Premier Objet Unique
 
 - 1 Unique late-game, condition d’obtention exigeante
 - **1 Unique max par run**
 
-### PR #62 — Pool d’Uniques (~10)
+### PR #58 — Pool d’Uniques (~10)
 
 - Compléter la dizaine d’Uniques, effets déjantés, conditions absurdes
 
-### PR #63 — Compagnon (socle)
+### PR #59 — Compagnon (socle)
 
 - Achat méta Compagnon, présence en run, comportement simple
 - Feature dédiée : le détail du kit compagnon se découpe ensuite
 
-### PR #64 — Packaging desktop (préparation Steam)
+### PR #60 — Packaging desktop (préparation Steam)
 
 - Shell Electron ou Tauri
 - Save JSON inchangée, prête pour Steam Cloud
 - Branchement `steamworks.js` en stub local d’abord
 
-### PR #65 — Review et stabilisation v1
+### PR #61 — Review et stabilisation v1
 
 - Review du code jouable de la v1 après Uniques, Compagnon et packaging
 - Correctifs : erreurs, failles de gameplay, code redondant ou mort, perf

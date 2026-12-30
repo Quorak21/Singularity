@@ -17,6 +17,8 @@ import {
   spawnBigBossNearPlayer,
   spawnRadioTowerNearPlayer,
   completeRadioTowerCharge,
+  spawnChallengeTerminalNearPlayer,
+  cycleForcedChallenge,
   startDynamicEvent,
   stepGame,
   togglePause,
@@ -314,6 +316,20 @@ async function boot(): Promise<void> {
         return;
       }
       completeRadioTowerCharge(game);
+      requireUi().updateHud(game);
+    },
+    onDevSpawnChallengeTerminal: () => {
+      if (!game || game.status !== "playing") {
+        return;
+      }
+      spawnChallengeTerminalNearPlayer(game);
+      requireUi().updateHud(game);
+    },
+    onDevCycleChallenge: () => {
+      if (!game || (game.status !== "playing" && game.status !== "paused")) {
+        return;
+      }
+      cycleForcedChallenge(game);
       requireUi().updateHud(game);
     },
     getAudioSettings: () => audio.getSettings(),

@@ -34,6 +34,7 @@ export const SCRAP_DROPS: Record<string, ScrapDropDef> = {
   sniper: { chance: 0.75, amount: 8 },
   relay: { chance: 0.75, amount: 8 },
   jammer: { chance: 0.75, amount: 8 },
+  goldenMob: { chance: 1, amount: 10 },
 };
 
 export const SCRAP_RADIUS = 7;
