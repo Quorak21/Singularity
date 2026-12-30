@@ -1,5 +1,12 @@
-/** Teinte de hit ennemi / joueur : assez courte pour rester lisible, sans strobe. */
+/** Teinte de hit ennemi : assez courte pour rester lisible, sans strobe. */
 export const HIT_TINT_MS = 80;
+
+/** Teinte de hit joueur : tenue courte puis fondu, sans clignotement. */
+export const PLAYER_HIT_TINT_MS = 150;
+export const PLAYER_HIT_TINT_HOLD_RATIO = 0.42;
+export const PLAYER_HIT_KNOCK_MS = 140;
+export const PLAYER_HIT_KNOCK_MAX_PX = 3.2;
+export const PLAYER_HURT_POPUP_LIFE_MS = 520;
 
 export const DAMAGE_POPUP_LIFE_MS = 450;
 export const DAMAGE_POPUP_DRIFT_PX_PER_SEC = 28;
@@ -19,8 +26,5 @@ export const LEVELUP_RING_LIFE_MS = 360;
 export const EXO_MASTERY_RING_LIFE_MS = 520;
 export const EXO_MASTERY_POPUP_LIFE_MS = 1200;
 export const EXO_MASTERY_RING_COLOR = 0xff_c1_4a;
-
-export const CAMERA_SHAKE_MS = 120;
-export const CAMERA_SHAKE_MAX_PX = 3.5;
 
 export const LOW_HP_RATIO = 0.25;

@@ -183,7 +183,7 @@ export interface FxBurst {
   dirY: number;
 }
 
-export type CombatPopupKind = "damage" | "heal" | "exo";
+export type CombatPopupKind = "damage" | "heal" | "exo" | "hurt";
 
 export interface CombatPopup {
   id: number;

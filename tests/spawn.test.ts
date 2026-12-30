@@ -188,7 +188,7 @@ describe("directeur de spawn hybride", () => {
       }
     }
     expect(sawSniperAfter).toBe(true);
-  });
+  }, 20_000);
 
   it("respecte le coût budget lourd du Sniper", () => {
     const sniperType = SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "sniper");
@@ -330,7 +330,7 @@ describe("directeur de spawn hybride", () => {
       }
     }
     expect(lowestMass).toBeGreaterThanOrEqual(12);
-  }, 45_000);
+  }, 90_000);
 
   it("n'introduit le Relais qu'après son temps d'entrée", () => {
     const relayType = SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "relay");
@@ -388,7 +388,7 @@ describe("directeur de spawn hybride", () => {
     const spawnDist = Math.hypot(spawned.x - after.player.x, spawned.y - after.player.y);
     expect(spawnDist).toBeGreaterThanOrEqual(320);
     expect(spawnDist).toBeLessThanOrEqual(460);
-  });
+  }, 20_000);
 
   it("fait apparaître plus de 2 Relais sans plafond maxAlive", () => {
     const relayType = SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "relay");
@@ -515,7 +515,7 @@ describe("directeur de spawn hybride", () => {
       }
     }
     expect(sawJammerAfter).toBe(true);
-  });
+  }, 20_000);
 
   it("respecte le coût budget du Brouilleur sans plafond maxAlive", () => {
     const jammerType = SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "jammer");

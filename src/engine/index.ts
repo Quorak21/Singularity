@@ -58,11 +58,12 @@ export {
   weaponsAtMasteryCap,
 } from "./mastery";
 export {
-  cameraShakeOffset,
   formatExoMasteryPopup,
   formatFxNumber,
   noteEnemyHit,
   notePlayerHit,
+  playerHitFade,
+  playerHitKnockOffset,
   spawnDashRipple,
   spawnDeathShards,
   spawnExoMasteryLevelFx,

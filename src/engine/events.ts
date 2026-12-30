@@ -108,8 +108,9 @@ function applyLightningPlayerHit(state: GameState, damage: number): void {
   if (playerIgnoresDamage(state)) {
     return;
   }
-  state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, damage));
-  notePlayerHit(state);
+  const before = state.player.hp;
+  state.player.hp = Math.max(0, before - incomingPlayerDamage(state, damage));
+  notePlayerHit(state, before - state.player.hp);
   if (state.player.hp <= 0) {
     state.status = "gameover";
   }

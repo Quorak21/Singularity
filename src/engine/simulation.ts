@@ -686,13 +686,18 @@ function updateKiteEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt:
   }
 }
 
+function applyIncomingPlayerHit(state: GameState, damage: number): void {
+  const before = state.player.hp;
+  state.player.hp = Math.max(0, before - incomingPlayerDamage(state, damage));
+  notePlayerHit(state, before - state.player.hp);
+}
+
 function applyLaserHit(state: GameState, damage: number): void {
   if (playerIgnoresDamage(state)) {
     return;
   }
 
-  state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, damage));
-  notePlayerHit(state);
+  applyIncomingPlayerHit(state, damage);
   if (state.player.hp <= 0) {
     state.status = "gameover";
   }
@@ -1441,8 +1446,7 @@ function applyEnemyProjectileHit(state: GameState, projectile: GameState["projec
     return false;
   }
 
-  state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, projectile.damage));
-  notePlayerHit(state);
+  applyIncomingPlayerHit(state, projectile.damage);
   if (state.player.hp <= 0) {
     state.status = "gameover";
   }
@@ -1641,7 +1645,6 @@ function tickContactCooldowns(state: GameState, dt: number): void {
 
 function applyContactDamage(state: GameState, dt: number): void {
   tickContactCooldowns(state, dt);
-  state.player.hitFlashMs = Math.max(0, state.player.hitFlashMs - dt * 1000);
   const ignoring = playerIgnoresDamage(state);
 
   enemyHash.rebuild(state.enemies);
@@ -1668,8 +1671,7 @@ function applyContactDamage(state: GameState, dt: number): void {
       if (ignoring) {
         continue;
       }
-      state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, enemy.contactDamage));
-      notePlayerHit(state);
+      applyIncomingPlayerHit(state, enemy.contactDamage);
       if (state.player.hp <= 0) {
         state.status = "gameover";
         return;

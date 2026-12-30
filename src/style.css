@@ -128,6 +128,10 @@ body,
   overflow: hidden;
 }
 
+.bar.hp.hit > span {
+  background: #ff6b82;
+}
+
 .bar.hp.low {
   box-shadow: 0 0 8px rgba(255, 77, 109, 0.28);
   animation: hp-low-glow 2.6s ease-in-out infinite;

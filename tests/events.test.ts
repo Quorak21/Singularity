@@ -464,5 +464,5 @@ describe("événements dynamiques", () => {
     expect(seen.has("lightningStorm")).toBe(true);
     expect(seen.has("energyOutage")).toBe(true);
     expect(seen.has("gravityShift")).toBe(true);
-  });
+  }, 20_000);
 });

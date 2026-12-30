@@ -1,6 +1,4 @@
 import {
-  CAMERA_SHAKE_MAX_PX,
-  CAMERA_SHAKE_MS,
   DAMAGE_POPUP_DRIFT_PX_PER_SEC,
   DAMAGE_POPUP_LIFE_MS,
   DASH_RIPPLE_LIFE_MS,
@@ -21,6 +19,11 @@ import {
   MAX_RUN_TOASTS,
   NANOREPAIR_COLOR,
   NANOREPAIR_RING_LIFE_MS,
+  PLAYER_HIT_KNOCK_MAX_PX,
+  PLAYER_HIT_KNOCK_MS,
+  PLAYER_HIT_TINT_HOLD_RATIO,
+  PLAYER_HIT_TINT_MS,
+  PLAYER_HURT_POPUP_LIFE_MS,
   SCRAP_CHEST_RING_LIFE_MS,
   SCRAP_COLOR,
 } from "../data";
@@ -36,9 +39,25 @@ import type {
 export function createCameraShake(): CameraShakeState {
   return {
     remainingMs: 0,
-    durationMs: CAMERA_SHAKE_MS,
+    durationMs: PLAYER_HIT_KNOCK_MS,
     amplitude: 0,
   };
+}
+
+function smoothstep(t: number): number {
+  const clamped = Math.max(0, Math.min(1, t));
+  return clamped * clamped * (3 - 2 * clamped);
+}
+
+export function playerHitFade(flashMs: number): number {
+  if (flashMs <= 0) {
+    return 0;
+  }
+  const remaining = Math.min(1, flashMs / PLAYER_HIT_TINT_MS);
+  if (remaining >= PLAYER_HIT_TINT_HOLD_RATIO) {
+    return 1;
+  }
+  return smoothstep(remaining / PLAYER_HIT_TINT_HOLD_RATIO);
 }
 
 export function formatFxNumber(value: number): string {
@@ -135,17 +154,43 @@ export function noteEnemyHit(state: GameState, enemy: EnemyState, damage: number
   spawnPopup(state, enemy.x, enemy.y - enemy.radius, damage, "damage");
 }
 
-export function notePlayerHit(state: GameState): void {
-  state.player.hitFlashMs = HIT_TINT_MS;
+function spawnOrMergePlayerHurtPopup(state: GameState, damage: number): void {
+  const amount = Math.max(0, damage);
+  if (amount <= 0) {
+    return;
+  }
+  const existing = state.popups.find((popup) => popup.kind === "hurt" && popup.lifeMs > 90);
+  if (existing) {
+    existing.value += amount;
+    existing.x = state.player.x;
+    existing.y = state.player.y - state.player.radius - 10;
+    existing.lifeMs = Math.max(existing.lifeMs, PLAYER_HURT_POPUP_LIFE_MS * 0.62);
+    return;
+  }
+  spawnPopup(
+    state,
+    state.player.x,
+    state.player.y - state.player.radius,
+    amount,
+    "hurt",
+    PLAYER_HURT_POPUP_LIFE_MS,
+  );
+}
+
+export function notePlayerHit(state: GameState, damage: number): void {
+  state.player.hitFlashMs = Math.max(state.player.hitFlashMs, PLAYER_HIT_TINT_MS);
+  spawnOrMergePlayerHurtPopup(state, damage);
   const shake = state.cameraShake;
   if (state.player.hp <= 0) {
     shake.remainingMs = 0;
     shake.amplitude = 0;
     return;
   }
-  shake.durationMs = CAMERA_SHAKE_MS;
-  shake.remainingMs = CAMERA_SHAKE_MS;
-  shake.amplitude = CAMERA_SHAKE_MAX_PX;
+  shake.durationMs = PLAYER_HIT_KNOCK_MS;
+  shake.amplitude = PLAYER_HIT_KNOCK_MAX_PX;
+  if (shake.remainingMs <= 0) {
+    shake.remainingMs = PLAYER_HIT_KNOCK_MS;
+  }
 }
 
 export function spawnDeathShards(state: GameState, enemy: EnemyState): void {
@@ -282,20 +327,20 @@ export function spawnExoMasteryLevelFx(state: GameState, level: number): void {
   );
 }
 
-export function cameraShakeOffset(state: GameState): { x: number; y: number } {
+export function playerHitKnockOffset(state: GameState): { x: number; y: number } {
   const shake = state.cameraShake;
   if (shake.remainingMs <= 0 || shake.amplitude <= 0) {
     return { x: 0, y: 0 };
   }
   const decay = shake.remainingMs / Math.max(1, shake.durationMs);
-  const amp = Math.min(CAMERA_SHAKE_MAX_PX, shake.amplitude) * decay;
+  const amp = Math.min(PLAYER_HIT_KNOCK_MAX_PX, shake.amplitude) * decay;
   const x = Math.sin(shake.remainingMs * 0.19) * amp;
   const y = Math.cos(shake.remainingMs * 0.23) * amp * 0.85;
   const mag = Math.hypot(x, y);
-  if (mag <= CAMERA_SHAKE_MAX_PX || mag <= 1e-6) {
+  if (mag <= PLAYER_HIT_KNOCK_MAX_PX || mag <= 1e-6) {
     return { x, y };
   }
-  const scale = CAMERA_SHAKE_MAX_PX / mag;
+  const scale = PLAYER_HIT_KNOCK_MAX_PX / mag;
   return { x: x * scale, y: y * scale };
 }
 
@@ -335,6 +380,12 @@ export function updateCombatFx(state: GameState, dt: number): void {
       popup.y = state.player.y - state.player.radius - 16 - age * 18;
       return;
     }
+    if (popup.kind === "hurt") {
+      const age = 1 - popup.lifeMs / Math.max(1, popup.maxLifeMs);
+      popup.x = state.player.x;
+      popup.y = state.player.y - state.player.radius - 12 - age * 16;
+      return;
+    }
     popup.y -= DAMAGE_POPUP_DRIFT_PX_PER_SEC * step;
   });
   compactAlive(state.toasts, dt, (toast, step) => {
@@ -344,6 +395,8 @@ export function updateCombatFx(state: GameState, dt: number): void {
     shard.x += shard.vx * step;
     shard.y += shard.vy * step;
   });
+
+  state.player.hitFlashMs = Math.max(0, state.player.hitFlashMs - dt * 1000);
 
   const shake = state.cameraShake;
   if (shake.remainingMs > 0) {

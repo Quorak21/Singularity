@@ -27,6 +27,7 @@ import {
   DYNAMIC_EVENTS,
 } from "../data";
 import { livingBigBoss } from "../engine/boss";
+import { playerHitFade } from "../engine/fx";
 import { livingMiniBoss } from "../engine/miniboss";
 import type { GameState } from "../engine/types";
 import type { SaveData } from "../save/schema";
@@ -818,6 +819,16 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         activeEvent && activeEvent.durationMs > 0
           ? clamp01(activeEvent.remainingMs / activeEvent.durationMs)
           : 0;
+      const hitPulse = playerHitFade(state.player.hitFlashMs);
+      hpBar.classList.toggle("hit", hitPulse > 0.02);
+      if (hitPulse > 0.02) {
+        hpBar.style.boxShadow = `0 0 ${5 + 7 * hitPulse}px rgba(255, 77, 109, ${0.16 + 0.26 * hitPulse})`;
+        hpFill.style.filter = `brightness(${1 + 0.18 * hitPulse})`;
+      } else {
+        hpBar.style.boxShadow = "";
+        hpFill.style.filter = "";
+      }
+
       const hudKey = [
         hpText,
         xpText,
