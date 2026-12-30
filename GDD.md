@@ -2,7 +2,7 @@
 
 Document de référence. Court, actionnable, à faire évoluer avec les slices jouables.
 
-Les décisions ci-dessous sont **validées**. Les jalons futurs (Crédits, mini-boss, events, perks / Joker, tours, obstacles, skills 1-2-3, ateliers, casier, compagnon, défis, raretés, onglet Tâches) sont **documentés ici** et découpés dans `ROADMAP.md`. Ils ne sont pas encore implémentés.
+Les décisions ci-dessous sont **validées**. Les jalons futurs (Crédits, perks / Joker, skills 1-2-3, ateliers, casier, compagnon, défis, raretés, onglet Tâches) sont **documentés ici** et découpés dans `ROADMAP.md`. Ils ne sont pas encore implémentés.
 
 ## Vision
 
@@ -302,7 +302,7 @@ Cadence : premier événement à **02:00**, puis toutes les **187 s** (départ �
 ## Map vivante, tours radio et Terminaux de défi
 
 - Map post-apo avec **obstacles** utilisables pour kiter / se sauver. Ils **gênent aussi** le joueur.
-- **Tours radio** : rester vivant **proche de la tour** pendant sa charge pour gagner un objet aléatoire de la pool.
+- **Tours radio** : structure fixe. Première apparition vers **03:00**, puis environ toutes les **4 min**, tant qu’il y a moins de **3** tours inachevées. Pas de spawn dans les **20 s** autour de **10:00** et **20:00** (report). Position hors obstacles, dans l’arène, à environ **500–900 px** de l’exo-squelette. Une tour inutilisée ou inachevée reste jusqu’à la fin de la run. Rester vivant dans un rayon d’environ **180 px** pendant **20 s** charge la tour et donne un objet aléatoire de sa pool (aujourd’hui le **Condensateur**). Sortir du rayon **remet la charge à 0**. Une tour terminée devient inactive et ne se recharge plus. Pendant la charge, des ennemis de masse supplémentaires convergent autour de la tour. La tour reste active pendant les événements dynamiques ; l’Anomalie gravitationnelle ne la déplace pas.
 - **Terminaux de défi** (récompense = objet) — distincts des coffres à Scraps :
   - horde marquée à éliminer ;
   - 0 dégât reçu pendant 30–60 s ;

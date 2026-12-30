@@ -99,6 +99,10 @@ export function synthesizeSfx(
       tone(ctx, dest, "square", 120 * p, start, duration, g * 0.35);
       tone(ctx, dest, "sine", 240 * p, start + 0.06, duration * 0.7, g);
       break;
+    case "radioTowerSuccess":
+      tone(ctx, dest, "triangle", 280 * p, start, duration, g);
+      tone(ctx, dest, "sine", 420 * p, start + 0.08, duration * 0.7, g * 0.7);
+      break;
     case "eventLightning":
       noiseBurst(ctx, dest, start, duration, g, 1000);
       tone(ctx, dest, "sawtooth", 180 * p, start, duration, g * 0.4);

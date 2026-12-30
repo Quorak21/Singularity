@@ -333,6 +333,19 @@ export interface GravityWell {
   coreRadius: number;
 }
 
+export interface RadioTower {
+  id: number;
+  x: number;
+  y: number;
+  bodyRadius: number;
+  chargeRadius: number;
+  chargeMs: number;
+  displayChargeMs: number;
+  ageMs: number;
+  completed: boolean;
+  charging: boolean;
+}
+
 export interface GameState {
   status: RunStatus;
   timeMs: number;
@@ -374,6 +387,10 @@ export interface GameState {
   lightningStrikes: Array<LightningStrike>;
   nextLightningStrikeMs: number;
   gravityWells: Array<GravityWell>;
+  radioTowers: Array<RadioTower>;
+  nextRadioTowerMs: number;
+  radioTowerHudMs: number;
+  radioTowerPressureBudget: number;
   spawnBudget: number;
   specialistBudget: number;
   pendingSpawnId: string | null;

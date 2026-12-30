@@ -18,6 +18,8 @@ import {
   spawnMiniBossNearPlayer,
   spawnBigBossNearPlayer,
   spawnFormationById,
+  spawnRadioTowerNearPlayer,
+  completeRadioTowerCharge,
   startDynamicEvent,
   stepGame,
   togglePause,
@@ -319,6 +321,20 @@ async function boot(): Promise<void> {
         return;
       }
       startDynamicEvent(game, "gravityShift");
+      requireUi().updateHud(game);
+    },
+    onDevSpawnRadioTower: () => {
+      if (!game || game.status !== "playing") {
+        return;
+      }
+      spawnRadioTowerNearPlayer(game);
+      requireUi().updateHud(game);
+    },
+    onDevChargeRadioTower: () => {
+      if (!game || game.status !== "playing") {
+        return;
+      }
+      completeRadioTowerCharge(game);
       requireUi().updateHud(game);
     },
     getAudioSettings: () => audio.getSettings(),

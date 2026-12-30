@@ -2,6 +2,17 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #34 — Tour radio
+
+- **Tour radio** : structure fixe post-apo. Première apparition vers **03:00**, puis environ toutes les **4 min**, plafond de **3** tours inachevées ; un spawn est sauté si le plafond est atteint
+- Pas de spawn dans les **20 s** autour de **10:00** et **20:00** (report après la fenêtre). Position hors obstacles, dans l’arène, à environ **500–900 px** de l’exo-squelette
+- Une tour inutilisée ou inachevée reste jusqu’à la fin de la run. Charge **20 s** dans un rayon d’environ **180 px** ; sortir **remet la charge à 0** (l’anneau de progression redescend sans flash)
+- Récompense : objet aléatoire de la pool de la tour (aujourd’hui le **Condensateur**), même toast qu’un coffre, SFX de succès. Une tour terminée reste inactive et ne se recharge plus
+- Pendant la charge, pression extra de masse autour de la tour. La tour reste active pendant les événements ; l’Anomalie gravitationnelle ne la déplace pas
+- Visuels greybox : mât radio, anneau au sol, anneau / barre de charge, flèches discrètes hors champ vers chaque tour disponible ; HUD court **Tour radio détectée**
+- `F2` : **Spawn Tour radio** près du joueur, **Charger Tour radio** pour terminer tout de suite
+- Version `0.0.34`
+
 ## PR #33 — Feedback de hit joueur
 
 - Cause : la PR #15 avait remplacé le flash blanc par une teinte de `80 ms` trop faible ; les hits avant le contact perdaient une frame, et le micro-shake caméra restait trop discret

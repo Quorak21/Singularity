@@ -179,10 +179,14 @@ export function currentScrapChestCost(state: GameState): number {
   return getScrapChestCost(state.chestsOpened);
 }
 
-function grantChestReward(state: GameState): void {
-  const def = OBJECTS[CHEST_REWARD_OBJECT_ID];
+export function grantRunObject(
+  state: GameState,
+  objectId: string,
+  toastLifeMs = SCRAP_CHEST_TOAST_LIFE_MS,
+): boolean {
+  const def = OBJECTS[objectId];
   if (!def) {
-    return;
+    return false;
   }
   const previous = state.runObjects[def.id] ?? 0;
   state.runObjects[def.id] = previous + 1;
@@ -194,8 +198,13 @@ function grantChestReward(state: GameState): void {
     state.player.x,
     state.player.y - state.player.radius - 18,
     formatObjectPickupToast(def),
-    SCRAP_CHEST_TOAST_LIFE_MS,
+    toastLifeMs,
   );
+  return true;
+}
+
+function grantChestReward(state: GameState): void {
+  grantRunObject(state, CHEST_REWARD_OBJECT_ID, SCRAP_CHEST_TOAST_LIFE_MS);
 }
 
 export function applyRunObjectDamageToWeapon(state: GameState, weapon: { damage: number }): void {

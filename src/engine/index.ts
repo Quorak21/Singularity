@@ -21,10 +21,21 @@ export {
   addDevScraps,
   currentScrapChestCost,
   findNearestChestInRange,
+  grantRunObject,
   isPlayerInChestRange,
   spawnInitialChests,
   tryInteractScrapChest,
 } from "./chests";
+export {
+  completeRadioTowerCharge,
+  countUncompletedRadioTowers,
+  isPlayerInRadioTowerRange,
+  isRadioTowerInsideArena,
+  radioTowerPlacementValid,
+  spawnRadioTower,
+  spawnRadioTowerNearPlayer,
+  tickRadioTowers,
+} from "./radioTower";
 export { createKeyboardController } from "./input";
 export type { KeyboardController, MoveInput } from "./input";
 export { createGameLoop, FIXED_DT, MAX_FRAME_DT } from "./loop";
@@ -168,6 +179,7 @@ export type {
   PlayerState,
   ProjectileOwner,
   ProjectileState,
+  RadioTower,
   RunStatus,
   RunToast,
   WeaponRuntime,

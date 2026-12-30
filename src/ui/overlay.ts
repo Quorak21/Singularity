@@ -97,6 +97,8 @@ export interface UiHandlers {
   onDevStartLightningStorm?: () => void;
   onDevStartEnergyOutage?: () => void;
   onDevStartGravityShift?: () => void;
+  onDevSpawnRadioTower?: () => void;
+  onDevChargeRadioTower?: () => void;
   getAudioSettings?: () => { masterVolume: number; muted: boolean };
   onAudioVolume?: (volume: number) => void;
   onAudioMuteToggle?: () => void;
@@ -227,9 +229,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const eventFill = el("span");
   eventBar.append(eventFill);
   eventHud.append(eventTitle, eventBar);
+  const radioHud = el("div", "hud-radio hidden", "Tour radio détectée");
   timerBlock.append(timer, timerBar, miniBossHud, bigBossHud);
   const hudTop = el("div", "hud-top");
-  hudTop.append(timerBlock, eventHud);
+  hudTop.append(timerBlock, eventHud, radioHud);
   const metaHud = el("div", "hud-meta");
   const palierHud = el("div", "hud-palier", "Palier 1");
   const kills = el("div", "hud-kills", "Kills 0");
@@ -316,6 +319,15 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     gravityShiftBtn.type = "button";
     gravityShiftBtn.addEventListener("click", () => handlers.onDevStartGravityShift?.());
     eventList.append(lightningBtn, energyOutageBtn, gravityShiftBtn);
+    const radioTitle = el("div", "dev-panel-title", "DEV · TOUR RADIO");
+    const radioList = el("div", "dev-panel-list");
+    const spawnRadioBtn = el("button", "dev-spawn interactive", "Spawn Tour radio");
+    spawnRadioBtn.type = "button";
+    spawnRadioBtn.addEventListener("click", () => handlers.onDevSpawnRadioTower?.());
+    const chargeRadioBtn = el("button", "dev-spawn interactive", "Charger Tour radio");
+    chargeRadioBtn.type = "button";
+    chargeRadioBtn.addEventListener("click", () => handlers.onDevChargeRadioTower?.());
+    radioList.append(spawnRadioBtn, chargeRadioBtn);
     const formationTitle = el("div", "dev-panel-title", "DEV · FORMATIONS");
     const formationList = el("div", "dev-panel-list");
     for (const formation of SPAWN_DIRECTOR.formations) {
@@ -337,6 +349,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       tierList,
       eventTitleDev,
       eventList,
+      radioTitle,
+      radioList,
       formationTitle,
       formationList,
     );
@@ -892,6 +906,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         eventTitleText,
         eventRatio.toFixed(3),
         activeEvent?.id ?? "",
+        state.radioTowerHudMs > 0 ? "1" : "0",
       ].join("|");
       if (hudKey === lastHudKey) {
         return;
@@ -942,6 +957,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         eventHud.classList.remove("energy-outage", "gravity-shift");
         setHidden(eventHud, true);
       }
+      setHidden(radioHud, state.radioTowerHudMs <= 0);
     },
     showLevelUp(state: GameState): void {
       setHidden(pause, true);
