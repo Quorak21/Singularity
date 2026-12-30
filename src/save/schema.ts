@@ -8,6 +8,7 @@ import { DEFAULT_DIFFICULTY_TIER } from "../data/tiers";
 
 export const SAVE_SCHEMA_VERSION = 1 as const;
 export const SAVE_STORAGE_KEY = "singularity.save";
+export const SAVE_BACKUP_KEY = "singularity.save.backup";
 
 export interface WeaponProgress {
   xp: number;

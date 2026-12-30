@@ -66,6 +66,11 @@ import {
   titleChassisRows,
 } from "./masteryView";
 import type { MilestoneBreakdownRow } from "./masteryView";
+import {
+  advanceResetConfirm,
+  createResetConfirmState,
+  disarmResetConfirm,
+} from "./resetConfirm";
 
 export interface UiHandlers {
   onStart: () => void;
@@ -348,23 +353,20 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const titleStats = el("div", "stats-line title-stats");
   const resetBtn = el("button", "reset-save interactive", "Réinitialiser la sauvegarde");
   resetBtn.type = "button";
-  let resetArmed = false;
-  let resetArmedAt = 0;
+  const resetConfirm = createResetConfirmState();
   const disarmReset = (): void => {
-    resetArmed = false;
-    resetArmedAt = 0;
+    disarmResetConfirm(resetConfirm);
     resetBtn.textContent = "Réinitialiser la sauvegarde";
     resetBtn.classList.remove("armed");
   };
   resetBtn.addEventListener("click", (event) => {
-    if (!resetArmed) {
-      resetArmed = true;
-      resetArmedAt = performance.now();
+    const result = advanceResetConfirm(resetConfirm, performance.now(), event.detail);
+    if (result === "armed") {
       resetBtn.textContent = "Confirmer la remise à zéro ?";
       resetBtn.classList.add("armed");
       return;
     }
-    if (event.detail > 1 || performance.now() - resetArmedAt < 600) {
+    if (result !== "confirmed") {
       return;
     }
     disarmReset();

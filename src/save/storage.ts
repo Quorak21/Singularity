@@ -15,6 +15,7 @@ import {
 } from "../data/tiers";
 import { WEAPON_SELECT_ORDER } from "../data/weapons";
 import {
+  SAVE_BACKUP_KEY,
   SAVE_SCHEMA_VERSION,
   SAVE_STORAGE_KEY,
   createDefaultSave,
@@ -130,6 +131,28 @@ export function normalizeSaveV1(raw: JsonObject): SaveData {
   };
 }
 
+function numericSchemaVersion(version: unknown): number | undefined {
+  if (typeof version === "number" && Number.isFinite(version)) {
+    return version;
+  }
+  if (typeof version === "string" && version.trim() !== "") {
+    const parsed = Number(version);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+  return undefined;
+}
+
+function isSupportedSchemaVersion(version: unknown): boolean {
+  if (version === undefined) {
+    return true;
+  }
+  const numericVersion = numericSchemaVersion(version);
+  if (numericVersion === SAVE_SCHEMA_VERSION) {
+    return true;
+  }
+  return numericVersion !== undefined && numericVersion < SAVE_SCHEMA_VERSION;
+}
+
 /**
  * Point d'entrée de migration. La v1 est la première version ;
  * toute version inconnue ou future retombe sur une save saine.
@@ -140,37 +163,68 @@ export function migrateSave(raw: unknown): SaveData {
   }
 
   const version = raw.schemaVersion;
-  const numericVersion =
-    typeof version === "string" && version.trim() !== "" ? Number(version) : version;
-  if (numericVersion === SAVE_SCHEMA_VERSION || version === undefined) {
-    return normalizeSaveV1(raw);
-  }
-
-  if (typeof numericVersion === "number" && numericVersion < SAVE_SCHEMA_VERSION) {
+  if (isSupportedSchemaVersion(version)) {
+    if (version === undefined || numericSchemaVersion(version) === SAVE_SCHEMA_VERSION) {
+      return normalizeSaveV1(raw);
+    }
     return normalizeSaveV1({ ...raw, schemaVersion: SAVE_SCHEMA_VERSION });
   }
 
   return createDefaultSave();
 }
 
-export function parseSaveJson(text: string | null): SaveData {
+export type SaveReadStatus = "missing" | "ok" | "unreadable";
+
+export interface SaveReadResult {
+  status: SaveReadStatus;
+  save: SaveData;
+  raw: string | null;
+}
+
+export const SAVE_UNREADABLE_WARNING =
+  "Sauvegarde illisible : singularity.save est conservée telle quelle.";
+export const SAVE_WRITE_REFUSED_WARNING =
+  "Écriture refusée : singularity.save illisible n'est pas écrasée.";
+
+/** Lit le JSON stocké sans jamais le remplacer. */
+export function inspectSaveText(text: string | null): SaveReadResult {
   if (text === null || text.trim() === "") {
-    return createDefaultSave();
+    return { status: "missing", save: createDefaultSave(), raw: text };
   }
   try {
-    return migrateSave(JSON.parse(text) as unknown);
+    const parsed = JSON.parse(text) as unknown;
+    if (!isRecord(parsed) || !isSupportedSchemaVersion(parsed.schemaVersion)) {
+      return { status: "unreadable", save: createDefaultSave(), raw: text };
+    }
+    return { status: "ok", save: migrateSave(parsed), raw: text };
   } catch {
-    return createDefaultSave();
+    return { status: "unreadable", save: createDefaultSave(), raw: text };
   }
+}
+
+export function parseSaveJson(text: string | null): SaveData {
+  return inspectSaveText(text).save;
 }
 
 export function serializeSave(save: SaveData): string {
   return JSON.stringify(save);
 }
 
+function readRawSave(storage: StorageLike): string | null {
+  return storage.getItem(SAVE_STORAGE_KEY);
+}
+
+function backupRawSave(storage: StorageLike, raw: string): void {
+  storage.setItem(SAVE_BACKUP_KEY, raw);
+}
+
 export function loadSave(storage: StorageLike = localStorage): SaveData {
   try {
-    return parseSaveJson(storage.getItem(SAVE_STORAGE_KEY));
+    const inspected = inspectSaveText(readRawSave(storage));
+    if (inspected.status === "unreadable") {
+      console.warn(SAVE_UNREADABLE_WARNING);
+    }
+    return inspected.save;
   } catch {
     return createDefaultSave();
   }
@@ -178,7 +232,19 @@ export function loadSave(storage: StorageLike = localStorage): SaveData {
 
 export function writeSave(save: SaveData, storage: StorageLike = localStorage): void {
   try {
-    storage.setItem(SAVE_STORAGE_KEY, serializeSave(save));
+    const raw = readRawSave(storage);
+    const next = serializeSave(save);
+    if (raw !== null && raw.trim() !== "") {
+      const inspected = inspectSaveText(raw);
+      if (inspected.status === "unreadable") {
+        console.warn(SAVE_WRITE_REFUSED_WARNING);
+        return;
+      }
+      if (raw !== next) {
+        backupRawSave(storage, raw);
+      }
+    }
+    storage.setItem(SAVE_STORAGE_KEY, next);
   } catch {
     // Quota, mode privé, ou stockage indisponible : la run reste jouable.
   }
@@ -187,6 +253,10 @@ export function writeSave(save: SaveData, storage: StorageLike = localStorage): 
 export function resetSave(storage: StorageLike = localStorage): SaveData {
   const save = createDefaultSave();
   try {
+    const raw = readRawSave(storage);
+    if (raw !== null && raw.trim() !== "") {
+      backupRawSave(storage, raw);
+    }
     storage.setItem(SAVE_STORAGE_KEY, serializeSave(save));
   } catch {
     // Quota, mode privé, ou stockage indisponible : le reset reste local.

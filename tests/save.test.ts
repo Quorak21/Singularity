@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { SAVE_SCHEMA_VERSION, SAVE_STORAGE_KEY, createDefaultSave } from "../src/save/schema";
+import {
+  SAVE_BACKUP_KEY,
+  SAVE_SCHEMA_VERSION,
+  SAVE_STORAGE_KEY,
+  createDefaultSave,
+} from "../src/save/schema";
 import {
   applyRunMastery,
   applyRunResult,
@@ -52,6 +57,15 @@ describe("sauvegarde JSON versionnée", () => {
     expect(parseSaveJson("{nope")).toEqual(createDefaultSave());
     expect(parseSaveJson(null)).toEqual(createDefaultSave());
     expect(loadSave(memoryStorage({ [SAVE_STORAGE_KEY]: "[]" }))).toEqual(createDefaultSave());
+  });
+
+  it("ne remplace jamais une sauvegarde illisible", () => {
+    const storage = memoryStorage({ [SAVE_STORAGE_KEY]: "{nope" });
+    expect(loadSave(storage)).toEqual(createDefaultSave());
+    expect(storage.getItem(SAVE_STORAGE_KEY)).toBe("{nope");
+    writeSave(createDefaultSave(), storage);
+    expect(storage.getItem(SAVE_STORAGE_KEY)).toBe("{nope");
+    expect(storage.getItem(SAVE_BACKUP_KEY)).toBeNull();
   });
 
   it("normalise une v1 partielle et ignore une version future", () => {
@@ -189,6 +203,17 @@ describe("sauvegarde JSON versionnée", () => {
     expect(loaded.chassis.prototype).toEqual({ xp: 0, level: 100 });
     expect(loaded.chassis.volt).toEqual({ xp: 0, level: 100 });
     expect(loaded.chassis.bastion).toEqual({ xp: 0, level: 100 });
+  });
+
+  it("sauvegarde l'ancienne chaîne avant un reset explicite", () => {
+    const raw = JSON.stringify({
+      schemaVersion: 1,
+      stats: { runs: 5, kills: 50, bestTimeMs: 8000 },
+    });
+    const storage = memoryStorage({ [SAVE_STORAGE_KEY]: raw });
+    resetSave(storage);
+    expect(storage.getItem(SAVE_BACKUP_KEY)).toBe(raw);
+    expect(loadSave(storage).stats.runs).toBe(0);
   });
 
   it("n'interrompt pas le reset si l'écriture locale échoue", () => {

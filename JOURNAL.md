@@ -2,6 +2,14 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #32 — Sauvegarde protégée
+
+- Les saves écrites de la v0.0.1 à la v0.0.29 se chargent avec runs, kills, maîtrises, Overclock et paliers intacts
+- Une save illisible reste en place : avertissement console, pas de remplacement par les valeurs par défaut
+- Avant toute écriture qui change une save lisible, copie de l'ancienne chaîne dans `singularity.save.backup`
+- Reset toujours en deux clics distincts après 600 ms
+- Version `0.0.32` (la `0.0.31` est déjà prise par la PR Gravité changeante)
+
 ## PR #30 — Review et stabilisation
 
 - Review du code jouable après Élites, Broyeur, Noyau Oméga, paliers, obstacles, Tempête d'éclairs et Panne énergétique

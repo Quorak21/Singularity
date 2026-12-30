@@ -1,4 +1,4 @@
-export const GAME_VERSION = "0.0.30";
+export const GAME_VERSION = "0.0.32";
 
 export interface ReleaseNoteEntry {
   title: string;
@@ -7,6 +7,10 @@ export interface ReleaseNoteEntry {
 
 /** Changelog rapide des évolutions jouables récentes. */
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "Sauvegarde protégée",
+    detail: "Les saves v0.0.1 à v0.0.29 se chargent avec la progression intacte. Une save illisible n'est plus écrasée, et une copie singularity.save.backup est écrite avant toute migration.",
+  },
   {
     title: "Review et stabilisation",
     detail: "Victoire du Noyau Oméga, i-frames de dash sur les frappes orbitales, obstacles qui bloquent lasers / éclairs / coffres, sauvegarde durcie, titre mobile lisible.",
