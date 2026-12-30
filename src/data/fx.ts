@@ -8,10 +8,10 @@ export const PLAYER_HIT_KNOCK_MS = 140;
 export const PLAYER_HIT_KNOCK_MAX_PX = 3.2;
 export const PLAYER_HURT_POPUP_LIFE_MS = 520;
 
-/** Shake d'écran léger au hit joueur : vue + HUD, offsets rapides, amplitude plafonnée. */
-export const CAMERA_SHAKE_MS = 200;
-export const CAMERA_SHAKE_MIN_PX = 4;
-export const CAMERA_SHAKE_MAX_PX = 7;
+/** Shake d'écran au hit joueur : vue + HUD, offsets rapides, amplitude plafonnée. */
+export const CAMERA_SHAKE_MS = 250;
+export const CAMERA_SHAKE_MIN_PX = 10;
+export const CAMERA_SHAKE_MAX_PX = 14;
 export const CAMERA_SHAKE_DAMAGE_RATIO_CAP = 0.22;
 export const CAMERA_SHAKE_STEP_MS = 36;
 

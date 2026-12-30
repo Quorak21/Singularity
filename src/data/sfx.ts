@@ -3,9 +3,6 @@ export type SfxId =
   | "enemyDeath"
   | "playerHurt"
   | "dash"
-  | "gemPickup"
-  | "scrapPickup"
-  | "nanorepair"
   | "levelUp"
   | "cardPick"
   | "chestOpen"
@@ -35,9 +32,6 @@ export const SFX: Record<SfxId, SfxDef> = {
   enemyDeath: { id: "enemyDeath", cooldownMs: 70, maxVoices: 2, gain: 0.11, durationMs: 120 },
   playerHurt: { id: "playerHurt", cooldownMs: 90, maxVoices: 1, gain: 0.28, durationMs: 160 },
   dash: { id: "dash", cooldownMs: 120, maxVoices: 1, gain: 0.18, durationMs: 140 },
-  gemPickup: { id: "gemPickup", cooldownMs: 45, maxVoices: 2, gain: 0.1, durationMs: 80 },
-  scrapPickup: { id: "scrapPickup", cooldownMs: 70, maxVoices: 1, gain: 0.12, durationMs: 90 },
-  nanorepair: { id: "nanorepair", cooldownMs: 120, maxVoices: 1, gain: 0.16, durationMs: 180 },
   levelUp: { id: "levelUp", cooldownMs: 200, maxVoices: 1, gain: 0.22, durationMs: 280 },
   cardPick: { id: "cardPick", cooldownMs: 80, maxVoices: 1, gain: 0.16, durationMs: 120 },
   chestOpen: { id: "chestOpen", cooldownMs: 160, maxVoices: 1, gain: 0.2, durationMs: 220 },
@@ -55,9 +49,6 @@ export const SFX_IDS: ReadonlyArray<SfxId> = [
   "enemyDeath",
   "playerHurt",
   "dash",
-  "gemPickup",
-  "scrapPickup",
-  "nanorepair",
   "levelUp",
   "cardPick",
   "chestOpen",

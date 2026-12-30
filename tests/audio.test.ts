@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SFX, SFX_SETTINGS_KEY, SFX_VOICE_LIMIT } from "../src/data";
+import { SFX, SFX_IDS, SFX_SETTINGS_KEY, SFX_VOICE_LIMIT } from "../src/data";
 import { createAudioPlayer } from "../src/audio/player";
 import { createSfxGate } from "../src/audio/mixer";
 import {
@@ -10,6 +10,7 @@ import {
 import { FIXED_DT } from "../src/engine/loop";
 import { createGame, spawnEnemy, stepGame } from "../src/engine/simulation";
 import { drainSfxCues } from "../src/engine/sfx";
+import { spawnGemAbsorb, spawnNanorepairFx, spawnScrapAbsorb } from "../src/engine/fx";
 
 describe("audio greybox", () => {
   it("reste no-op sans AudioContext", () => {
@@ -52,7 +53,7 @@ describe("audio greybox", () => {
     expect(gate.activeVoices()).toBeLessThanOrEqual(SFX_VOICE_LIMIT);
   });
 
-  it("émet des cues de hit joueur, dash et ramassage", () => {
+  it("émet des cues de hit joueur et de dash, sans son de ramassage", () => {
     const game = createGame({ seed: 901, autoSpawn: false });
     game.weapons = [];
     spawnEnemy(game, "scrapDrone", 0, 0);
@@ -64,5 +65,14 @@ describe("audio greybox", () => {
     dashGame.weapons = [];
     stepGame(dashGame, { x: 1, y: 0, dash: true }, FIXED_DT);
     expect(drainSfxCues(dashGame).some((cue) => cue.id === "dash")).toBe(true);
+
+    expect(SFX_IDS).not.toContain("gemPickup");
+    expect(SFX_IDS).not.toContain("scrapPickup");
+    expect(SFX_IDS).not.toContain("nanorepair");
+    const pickupGame = createGame({ seed: 903, autoSpawn: false });
+    spawnGemAbsorb(pickupGame, 4, 2);
+    spawnScrapAbsorb(pickupGame, 6, 1);
+    spawnNanorepairFx(pickupGame, 15);
+    expect(drainSfxCues(pickupGame)).toEqual([]);
   });
 });

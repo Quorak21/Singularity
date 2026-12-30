@@ -6,10 +6,10 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 
 - Cause : la PR #15 avait remplacé le flash blanc par une teinte de `80 ms` trop faible ; les hits avant le contact perdaient une frame, et le micro-shake caméra restait trop discret
 - Chaque dégât joueur : teinte rouge de l'exo-squelette ~`150 ms` avec fondu, recul court du sprite, popup rouge du montant, pulsation douce de la barre de PV
-- Shake d'écran léger `4–7 px`, ~`200 ms`, offsets rapides avec fondu, scalé aux dégâts / PV max et plafonné ; la vue et le HUD tremblent ensemble via `translate3d` ; reset à 0 en pause, level-up et fin de run ; aucun shake en Dash ou `F1`
+- Shake d'écran `10–14 px`, ~`250 ms`, offsets rapides avec fondu, scalé aux dégâts / PV max et plafonné à `14 px` ; la vue et le HUD tremblent ensemble via `translate3d` ; reset à 0 en pause, level-up et fin de run ; aucun shake en Dash ou `F1`
 - Hits empilés : la teinte reste tenue puis fond, le popup se fusionne, sans clignotement ni flash plein écran
 - Sources couvertes : contact, projectiles, lasers Sniper / Noyau Oméga, zones Brouilleur, Tempête d'éclairs, frappes orbitales ; Dash et `F1` n'affichent aucun feedback
-- SFX greybox synthétisés (Web Audio, sans fichiers) : hits, dash, loot, level-up, coffre, événements, charge Sniper, Victoire / Game Over ; voix limitées, cooldowns, mute `M`, volume persisté dans `singularity.settings`
+- SFX greybox synthétisés (Web Audio, sans fichiers) : hits, dash, level-up, coffre, événements, charge Sniper, Victoire / Game Over ; pas de sons de ramassage XP / Scraps / Nanoréparation ; voix limitées, cooldowns, mute `M`, volume persisté dans `singularity.settings`
 - Version `0.0.33`
 
 ## PR #32 — Sauvegarde protégée

@@ -88,18 +88,6 @@ export function synthesizeSfx(
       noiseBurst(ctx, dest, start, duration, g, 800);
       tone(ctx, dest, "sine", 240 * p, start, duration, g * 0.4);
       break;
-    case "gemPickup":
-      tone(ctx, dest, "sine", 520 * p, start, duration, g);
-      tone(ctx, dest, "triangle", 780 * p, start + 0.03, duration * 0.7, g * 0.4);
-      break;
-    case "scrapPickup":
-      tone(ctx, dest, "triangle", 180 * p, start, duration, g);
-      noiseBurst(ctx, dest, start, duration * 0.6, g * 0.4, 600);
-      break;
-    case "nanorepair":
-      tone(ctx, dest, "sine", 360 * p, start, duration, g);
-      tone(ctx, dest, "sine", 480 * p, start + 0.05, duration * 0.8, g * 0.6);
-      break;
     case "levelUp":
       tone(ctx, dest, "triangle", 330 * p, start, duration, g);
       tone(ctx, dest, "sine", 495 * p, start + 0.08, duration * 0.7, g * 0.7);

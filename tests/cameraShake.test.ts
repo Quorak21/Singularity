@@ -9,7 +9,7 @@ function idle(dash = false) {
 }
 
 describe("shake d'écran au hit joueur", () => {
-  it("déclenche un shake léger, plafonné, avec offsets qui changent", () => {
+  it("déclenche un shake plafonné, avec offsets qui changent", () => {
     const game = createGame({ seed: 910, autoSpawn: false });
     game.weapons = [];
     spawnEnemy(game, "scrapDrone", 0, 0);
@@ -21,7 +21,7 @@ describe("shake d'écran au hit joueur", () => {
     expect(game.cameraShake.remainingMs).toBe(CAMERA_SHAKE_MS);
     const first = cameraShakeOffset(game);
     expect(Math.hypot(first.x, first.y)).toBeLessThanOrEqual(CAMERA_SHAKE_MAX_PX + 1e-6);
-    expect(Math.hypot(first.x, first.y)).toBeGreaterThan(0);
+    expect(Math.hypot(first.x, first.y)).toBeGreaterThanOrEqual(CAMERA_SHAKE_MIN_PX - 1e-6);
 
     const samples: Array<{ x: number; y: number }> = [first];
     const steps = Math.ceil(CAMERA_SHAKE_MS / (FIXED_DT * 1000)) + 1;

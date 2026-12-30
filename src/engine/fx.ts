@@ -254,12 +254,10 @@ export function spawnDeathShards(state: GameState, enemy: EnemyState): void {
 
 export function spawnGemAbsorb(state: GameState, x: number, y: number): void {
   spawnRing(state, x, y, "pickup", 3.5, GEM_ABSORB_LIFE_MS, 0x5d_ff_b0);
-  queueSfx(state, "gemPickup", 0.94 + ((Math.round(x + y) % 7) + 7) % 7 * 0.02);
 }
 
 export function spawnScrapAbsorb(state: GameState, x: number, y: number): void {
   spawnRing(state, x, y, "pickup", 3.5, GEM_ABSORB_LIFE_MS, SCRAP_COLOR);
-  queueSfx(state, "scrapPickup");
 }
 
 export function spawnChestOpenFx(
@@ -306,7 +304,6 @@ export function spawnNanorepairFx(state: GameState, heal: number): void {
     NANOREPAIR_RING_LIFE_MS,
     NANOREPAIR_COLOR,
   );
-  queueSfx(state, "nanorepair");
   if (heal > 0) {
     spawnPopup(state, state.player.x, state.player.y - state.player.radius, heal, "heal");
   }
@@ -396,14 +393,14 @@ export function cameraShakeOffset(state: GameState): { x: number; y: number } {
   const amp = Math.min(CAMERA_SHAKE_MAX_PX, shake.amplitude) * decay;
   const elapsed = Math.max(0, duration - shake.remainingMs);
   const bucket = Math.floor(elapsed / CAMERA_SHAKE_STEP_MS);
-  const x = shakeNoise(bucket * 2 + 1.7) * amp;
-  const y = shakeNoise(bucket * 2 + 8.3) * amp;
-  const mag = Math.hypot(x, y);
-  if (mag <= CAMERA_SHAKE_MAX_PX || mag <= 1e-6) {
-    return { x, y };
+  const nx = shakeNoise(bucket * 2 + 1.7);
+  const ny = shakeNoise(bucket * 2 + 8.3);
+  const mag = Math.hypot(nx, ny);
+  if (mag <= 1e-6) {
+    return { x: amp, y: 0 };
   }
-  const scale = CAMERA_SHAKE_MAX_PX / mag;
-  return { x: x * scale, y: y * scale };
+  const scale = Math.min(CAMERA_SHAKE_MAX_PX, amp) / mag;
+  return { x: nx * scale, y: ny * scale };
 }
 
 function compactAlive<T extends { lifeMs: number }>(
