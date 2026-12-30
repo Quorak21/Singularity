@@ -1,4 +1,5 @@
 export {
+  SAVE_BACKUP_KEY,
   SAVE_SCHEMA_VERSION,
   SAVE_STORAGE_KEY,
   createDefaultSave,
@@ -8,6 +9,7 @@ export {
   applyRunMastery,
   applyRunResult,
   applyVictoryTierUnlock,
+  inspectSaveText,
   loadSave,
   migrateSave,
   parseSaveJson,
@@ -18,4 +20,4 @@ export {
   withComputedSharedBonuses,
   writeSave,
 } from "./storage";
-export type { RunResult, StorageLike, VictoryTierUnlock } from "./storage";
+export type { RunResult, SaveReadResult, SaveReadStatus, StorageLike, VictoryTierUnlock } from "./storage";
