@@ -67,10 +67,6 @@ export const DYNAMIC_EVENTS: Record<DynamicEventId, DynamicEventDef> = {
   },
 };
 
-export function isDynamicEventId(value: string): value is DynamicEventId {
-  return value === "lightningStorm" || value === "energyOutage";
-}
-
 export function dynamicEventDef(id: DynamicEventId): DynamicEventDef {
   const def = DYNAMIC_EVENTS[id];
   if (!def) {

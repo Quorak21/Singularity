@@ -1,4 +1,4 @@
-import { MINI_BOSS_TIME_MS, RUN_DURATION_MS } from "./run";
+import { MINI_BOSS_TIME_MS } from "./run";
 
 export const ELITE_RADIUS_MULTIPLIER = 1.45;
 export const ELITE_HP_MULTIPLIER = 4;
@@ -23,23 +23,6 @@ export const ELITE_HP_BAR_BACK = 0x1a_10_14;
 export const ELITE_HP_BAR_WIDTH = 28;
 export const ELITE_HP_BAR_HEIGHT = 3.4;
 
-export const ELITE_CONFIG = {
-  radiusMultiplier: ELITE_RADIUS_MULTIPLIER,
-  hpMultiplier: ELITE_HP_MULTIPLIER,
-  damageMultiplier: ELITE_DAMAGE_MULTIPLIER,
-  speedMultiplier: ELITE_SPEED_MULTIPLIER,
-  xpMultiplier: ELITE_XP_MULTIPLIER,
-  masteryXpMultiplier: ELITE_MASTERY_XP_MULTIPLIER,
-  guaranteedScraps: ELITE_GUARANTEED_SCRAPS,
-  firstSpawnMs: ELITE_FIRST_SPAWN_MS,
-  intervalEarlyMs: ELITE_INTERVAL_EARLY_MS,
-  intervalMidMs: ELITE_INTERVAL_MID_MS,
-  intervalLateMs: ELITE_INTERVAL_LATE_MS,
-  midTimeMs: ELITE_MID_TIME_MS,
-  lateTimeMs: ELITE_LATE_TIME_MS,
-  runDurationMs: RUN_DURATION_MS,
-} as const;
-
 export function eliteIntervalMs(timeMs: number): number {
   if (timeMs >= ELITE_LATE_TIME_MS) {
     return ELITE_INTERVAL_LATE_MS;
@@ -48,8 +31,4 @@ export function eliteIntervalMs(timeMs: number): number {
     return ELITE_INTERVAL_MID_MS;
   }
   return ELITE_INTERVAL_EARLY_MS;
-}
-
-export function eliteScaled(base: number, multiplier: number): number {
-  return base * multiplier;
 }

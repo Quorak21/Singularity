@@ -6,7 +6,7 @@ import {
   OBSTACLE_WALL_MARGIN,
 } from "../data";
 import type { ObstacleKind, ObstacleSlotDef } from "../data/types";
-import { circleHitsAabb, closestPointOnAabb } from "./collision";
+import { circleHitsAabb, closestPointOnAabb, segmentAabbEntryT } from "./collision";
 import { nextEntityId } from "./ids";
 import type { GameState, ObstacleState } from "./types";
 import type { Rng } from "./rng";
@@ -246,6 +246,58 @@ export function placeClearOfObstacles(
   const point = { x, y, radius };
   resolveCircleAgainstObstacles(point, state.obstacles);
   return { x: point.x, y: point.y };
+}
+
+function expandedObstacleAabb(obstacle: ObstacleState, pad: number): ObstacleAabb {
+  const box = obstacleAabb(obstacle);
+  const inset = Math.max(0, pad);
+  return {
+    minX: box.minX - inset,
+    minY: box.minY - inset,
+    maxX: box.maxX + inset,
+    maxY: box.maxY + inset,
+  };
+}
+
+/** Coupe un segment au premier obstacle rencontré. `halfWidth` épaissit le trait. */
+export function clipSegmentAgainstObstacles(
+  obstacles: ReadonlyArray<ObstacleState>,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  halfWidth = 0,
+): { x: number; y: number } {
+  let bestT = 1;
+  for (const obstacle of obstacles) {
+    const box = expandedObstacleAabb(obstacle, halfWidth);
+    const t = segmentAabbEntryT(x1, y1, x2, y2, box.minX, box.minY, box.maxX, box.maxY);
+    if (t !== null && t < bestT) {
+      bestT = t;
+    }
+  }
+  return {
+    x: x1 + (x2 - x1) * bestT,
+    y: y1 + (y2 - y1) * bestT,
+  };
+}
+
+export function hasClearObstaclePath(
+  obstacles: ReadonlyArray<ObstacleState>,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  halfWidth = 0,
+): boolean {
+  for (const obstacle of obstacles) {
+    const box = expandedObstacleAabb(obstacle, halfWidth);
+    const t = segmentAabbEntryT(x1, y1, x2, y2, box.minX, box.minY, box.maxX, box.maxY);
+    if (t !== null && t < 1) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export type { ObstacleKind };

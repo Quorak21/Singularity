@@ -1,4 +1,4 @@
-export const GAME_VERSION = "0.0.29";
+export const GAME_VERSION = "0.0.30";
 
 export interface ReleaseNoteEntry {
   title: string;
@@ -7,6 +7,10 @@ export interface ReleaseNoteEntry {
 
 /** Changelog rapide des évolutions jouables récentes. */
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "Review et stabilisation",
+    detail: "Victoire du Noyau Oméga, i-frames de dash sur les frappes orbitales, obstacles qui bloquent lasers / éclairs / coffres, sauvegarde durcie, titre mobile lisible.",
+  },
   {
     title: "Panne énergétique",
     detail: "Événement de 12 s : Impulsion, Arc Tesla, tirs et lasers ennemis s'arrêtent. Drones Orbitaux, Dash, contacts et charges restent actifs.",

@@ -64,6 +64,7 @@ import { isPlayerInChestRange } from "../engine/chests";
 import { cameraShakeOffset, formatExoMasteryPopup, formatFxNumber } from "../engine/fx";
 import { bigBossLaserBeams, livingBigBoss } from "../engine/boss";
 import { isEnergyOutageActive } from "../engine/events";
+import { clipSegmentAgainstObstacles } from "../engine/obstacles";
 import { livingMiniBoss, miniBossCorridorFromRuntime } from "../engine/miniboss";
 import { orbitDronePosition } from "../engine/orbit";
 import {
@@ -1119,7 +1120,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       const def = ENEMIES[enemy.defId];
       const laser = def?.laser;
       const telegraphing = enemy.telegraphMs > 0 && !energyOutage;
-      const telegraphBeam =
+      const rawTelegraphBeam =
         laser && telegraphing
           ? sniperTelegraphBeam(
               enemy.x,
@@ -1130,6 +1131,25 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
               state.player.y,
               laser.beamLength,
             )
+          : null;
+      const clippedTelegraph = rawTelegraphBeam
+        ? clipSegmentAgainstObstacles(
+            state.obstacles,
+            rawTelegraphBeam.x1,
+            rawTelegraphBeam.y1,
+            rawTelegraphBeam.x2,
+            rawTelegraphBeam.y2,
+            (laser?.beamWidth ?? 7) * 0.5,
+          )
+        : null;
+      const telegraphBeam =
+        rawTelegraphBeam && clippedTelegraph
+          ? {
+              x1: rawTelegraphBeam.x1,
+              y1: rawTelegraphBeam.y1,
+              x2: clippedTelegraph.x,
+              y2: clippedTelegraph.y,
+            }
           : null;
       const telegraphVisible = telegraphBeam
         ? segmentBoundsIntersectView(
@@ -1349,8 +1369,16 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       const active = bigBossRuntime.phase === "laserSpin";
       const beamColor = active ? BIG_BOSS_LASER_ACTIVE_COLOR : BIG_BOSS_LASER_TELEGRAPH_COLOR;
       for (const beam of beams) {
+        const clipped = clipSegmentAgainstObstacles(
+          state.obstacles,
+          beam.x1,
+          beam.y1,
+          beam.x2,
+          beam.y2,
+          beam.width * 0.5,
+        );
         enemiesGfx.moveTo(beam.x1, beam.y1);
-        enemiesGfx.lineTo(beam.x2, beam.y2);
+        enemiesGfx.lineTo(clipped.x, clipped.y);
         enemiesGfx.stroke({
           width: active ? beam.width : Math.max(2, beam.width * 0.45),
           color: beamColor,

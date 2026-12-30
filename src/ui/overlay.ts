@@ -1,6 +1,7 @@
 import {
   BIG_BOSS_ENEMY_ID,
   BIG_BOSS_NAME,
+  BIG_BOSS_PHASE2_HP_RATIO,
   CHANGELOG,
   CHASSIS,
   DEFAULT_CHASSIS_ID,
@@ -327,14 +328,16 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     );
   }
 
-  const title = el("div", "overlay interactive");
-  const titlePanel = el("div", "panel panel-wide");
-  titlePanel.append(
+  const title = el("div", "overlay overlay-title interactive");
+  const titlePanel = el("div", "panel panel-wide panel-title");
+  const titleBody = el("div", "title-body");
+  titleBody.append(
     el("h1", "", "Singularity"),
     el("p", "title-subtitle", "Greybox — survivre 20 min dans l'usine morte."),
   );
   const titleChassis = el("div", "chassis-select");
   const titleTiers = el("div", "tier-select");
+  const titleFooter = el("div", "title-footer");
   const titleActions = el("div", "title-actions");
   const startBtn = el("button", "primary interactive", "Jouer");
   startBtn.type = "button";
@@ -346,23 +349,31 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const resetBtn = el("button", "reset-save interactive", "Réinitialiser la sauvegarde");
   resetBtn.type = "button";
   let resetArmed = false;
+  let resetArmedAt = 0;
   const disarmReset = (): void => {
     resetArmed = false;
+    resetArmedAt = 0;
     resetBtn.textContent = "Réinitialiser la sauvegarde";
     resetBtn.classList.remove("armed");
   };
-  resetBtn.addEventListener("click", () => {
+  resetBtn.addEventListener("click", (event) => {
     if (!resetArmed) {
       resetArmed = true;
+      resetArmedAt = performance.now();
       resetBtn.textContent = "Confirmer la remise à zéro ?";
       resetBtn.classList.add("armed");
+      return;
+    }
+    if (event.detail > 1 || performance.now() - resetArmedAt < 600) {
       return;
     }
     disarmReset();
     handlers.onResetSave();
   });
   startBtn.addEventListener("click", disarmReset);
-  titlePanel.append(titleChassis, titleTiers, titleActions, titleStats, resetBtn);
+  titleBody.append(titleChassis, titleTiers);
+  titleFooter.append(titleActions, titleStats, resetBtn);
+  titlePanel.append(titleBody, titleFooter);
   const versionBadge = el("button", "version-badge interactive", `v${GAME_VERSION}`);
   versionBadge.type = "button";
   versionBadge.setAttribute("aria-label", `Notes de version ${GAME_VERSION}`);
@@ -786,7 +797,9 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       const miniBossRatio = miniBoss && miniBoss.maxHp > 0 ? clamp01(miniBoss.hp / miniBoss.maxHp) : 0;
       const miniBossBoosted = Boolean(miniBoss?.supportBuffed);
       const bigBoss = livingBigBoss(state);
-      const bigBossPhase2 = Boolean(bigBoss && bigBoss.maxHp > 0 && bigBoss.hp / bigBoss.maxHp < 0.5);
+      const bigBossPhase2 = Boolean(
+        bigBoss && bigBoss.maxHp > 0 && bigBoss.hp / bigBoss.maxHp < BIG_BOSS_PHASE2_HP_RATIO,
+      );
       const bigBossText = bigBoss
         ? formatBigBossHpHud(BIG_BOSS_NAME, bigBoss.hp, bigBoss.maxHp, bigBossPhase2)
         : "";

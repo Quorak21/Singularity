@@ -55,17 +55,25 @@ export function createDefaultWeaponMastery(): WeaponMasteryProgress {
   return { xp: 0, level: 1, overclockXp: 0 };
 }
 
+function clampSafeNonNegativeInt(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+  return Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.floor(value)));
+}
+
 export function clampWeaponMastery(progress: WeaponMasteryProgress): WeaponMasteryProgress {
   const level = Math.min(
     WEAPON_MASTERY_MAX_LEVEL,
     Math.max(1, Math.floor(progress.level)),
   );
-  const overclockXp = Math.max(0, Math.floor(progress.overclockXp));
+  const overclockXp = clampSafeNonNegativeInt(progress.overclockXp);
   if (level >= WEAPON_MASTERY_MAX_LEVEL) {
     return { xp: 0, level: WEAPON_MASTERY_MAX_LEVEL, overclockXp };
   }
+  const xpCap = Math.max(0, masteryXpRequiredForLevel(level) - 1);
   return {
-    xp: Math.max(0, Math.floor(progress.xp)),
+    xp: Math.min(xpCap, clampSafeNonNegativeInt(progress.xp)),
     level,
     overclockXp,
   };

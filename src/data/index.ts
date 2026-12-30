@@ -13,7 +13,6 @@ export {
   OBSTACLE_MIN_GAP,
   OBSTACLE_SPAWN_CLEAR_RADIUS,
   OBSTACLE_WALL_MARGIN,
-  isObstacleKind,
 } from "./obstacles";
 export {
   CAMERA_SHAKE_MAX_PX,
@@ -118,7 +117,6 @@ export {
   LIGHTNING_TELEGRAPH_MS,
   dynamicEventDef,
   dynamicEventOverlapsBossWindow,
-  isDynamicEventId,
   lightningEnemyDamage,
   lightningPlayerDamage,
   nextBossWindowResumeMs,
@@ -127,7 +125,6 @@ export {
 } from "./events";
 export type { DynamicEventDef, DynamicEventId } from "./events";
 export {
-  ELITE_CONFIG,
   ELITE_DAMAGE_MULTIPLIER,
   ELITE_FIRST_SPAWN_MS,
   ELITE_GUARANTEED_SCRAPS,
@@ -149,7 +146,6 @@ export {
   ELITE_SPEED_MULTIPLIER,
   ELITE_XP_MULTIPLIER,
   eliteIntervalMs,
-  eliteScaled,
 } from "./elites";
 export {
   ENEMIES,
@@ -175,8 +171,6 @@ export {
   BIG_BOSS_CORE_COLOR,
   BIG_BOSS_DEF,
   BIG_BOSS_ENEMY_ID,
-  BIG_BOSS_HP_BAR_BACK,
-  BIG_BOSS_HP_BAR_FILL,
   BIG_BOSS_KNOCKBACK_FACTOR,
   BIG_BOSS_LASER_ACTIVE_COLOR,
   BIG_BOSS_LASER_DAMAGE,
@@ -241,8 +235,6 @@ export {
   MINI_BOSS_CORRIDOR_LOCK,
   MINI_BOSS_DEF,
   MINI_BOSS_ENEMY_ID,
-  MINI_BOSS_HP_BAR_BACK,
-  MINI_BOSS_HP_BAR_FILL,
   MINI_BOSS_KNOCKBACK_FACTOR,
   MINI_BOSS_MASTERY_XP,
   MINI_BOSS_MAX_HP,

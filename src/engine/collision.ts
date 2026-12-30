@@ -82,3 +82,54 @@ export function circleHitsSegment(
 ): boolean {
   return distPointToSegment(cx, cy, x1, y1, x2, y2) <= radius + halfWidth;
 }
+
+/** Premier `t` d'entrée d'un segment dans un AABB, ou `null` s'il n'y a pas d'intersection. */
+export function segmentAabbEntryT(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  minX: number,
+  minY: number,
+  maxX: number,
+  maxY: number,
+): number | null {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  let t0 = 0;
+  let t1 = 1;
+
+  const clip = (p: number, q: number): boolean => {
+    if (Math.abs(p) <= 1e-12) {
+      return q >= 0;
+    }
+    const r = q / p;
+    if (p < 0) {
+      if (r > t1) {
+        return false;
+      }
+      if (r > t0) {
+        t0 = r;
+      }
+    } else {
+      if (r < t0) {
+        return false;
+      }
+      if (r < t1) {
+        t1 = r;
+      }
+    }
+    return true;
+  };
+
+  if (
+    clip(-dx, x1 - minX) &&
+    clip(dx, maxX - x1) &&
+    clip(-dy, y1 - minY) &&
+    clip(dy, maxY - y1) &&
+    t0 <= t1
+  ) {
+    return t0;
+  }
+  return null;
+}
