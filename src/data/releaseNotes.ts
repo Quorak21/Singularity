@@ -9,7 +9,7 @@ export interface ReleaseNoteEntry {
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
   {
     title: "Gravité changeante",
-    detail: "Événement de 18 s : 2 à 3 puits attirent l'exo-squelette, les ennemis, le loot et les projectiles, sans dégâts. Relais, obstacles et coffres restent fixes. L'attraction du joueur est plafonnée pour toujours pouvoir s'éloigner.",
+    detail: "Événement de 18 s : 5 à 6 puits, dont 2 proches, attirent dès le bord du rayon l'exo-squelette, les ennemis, le loot et les projectiles, sans dégâts. Relais, obstacles et coffres restent fixes. L'attraction du joueur est plafonnée pour toujours pouvoir s'éloigner.",
   },
   {
     title: "Review et stabilisation",

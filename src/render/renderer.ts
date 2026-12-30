@@ -247,15 +247,39 @@ function drawGravityWell(
     return;
   }
   gfx.circle(well.x, well.y, well.radius);
-  gfx.stroke({ width: 1.15, color: GRAVITY_WELL_RADIUS_COLOR, alpha: 0.16 * fade });
-  gfx.circle(well.x, well.y, well.coreRadius + 10);
-  gfx.fill({ color: GRAVITY_WELL_RING_COLOR, alpha: 0.08 * fade });
-  gfx.circle(well.x, well.y, well.coreRadius);
-  gfx.fill({ color: GRAVITY_WELL_CORE_COLOR, alpha: 0.82 * fade });
-  gfx.circle(well.x, well.y, well.coreRadius);
-  gfx.stroke({ width: 1.4, color: GRAVITY_WELL_RING_MAGENTA, alpha: 0.38 * fade });
+  gfx.fill({ color: GRAVITY_WELL_RADIUS_COLOR, alpha: 0.045 * fade });
+  gfx.circle(well.x, well.y, well.radius);
+  gfx.stroke({ width: 1.6, color: GRAVITY_WELL_RADIUS_COLOR, alpha: 0.28 * fade });
 
-  const ringRadius = well.coreRadius + 8;
+  const arms = 3;
+  const swirlSteps = 18;
+  for (let arm = 0; arm < arms; arm += 1) {
+    const armOffset = spin * 1.15 + (arm * Math.PI * 2) / arms;
+    for (let step = 0; step < swirlSteps; step += 1) {
+      const t0 = step / swirlSteps;
+      const t1 = (step + 1) / swirlSteps;
+      const r0 = well.coreRadius + 10 + t0 * (well.radius * 0.62);
+      const r1 = well.coreRadius + 10 + t1 * (well.radius * 0.62);
+      const a0 = armOffset + t0 * 2.4;
+      const a1 = armOffset + t1 * 2.4;
+      gfx.moveTo(well.x + Math.cos(a0) * r0, well.y + Math.sin(a0) * r0);
+      gfx.lineTo(well.x + Math.cos(a1) * r1, well.y + Math.sin(a1) * r1);
+      gfx.stroke({
+        width: 1.35,
+        color: arm % 2 === 0 ? GRAVITY_WELL_RING_COLOR : GRAVITY_WELL_RING_MAGENTA,
+        alpha: (0.2 - t0 * 0.1) * fade,
+      });
+    }
+  }
+
+  gfx.circle(well.x, well.y, well.coreRadius + 16);
+  gfx.fill({ color: GRAVITY_WELL_RING_COLOR, alpha: 0.12 * fade });
+  gfx.circle(well.x, well.y, well.coreRadius);
+  gfx.fill({ color: GRAVITY_WELL_CORE_COLOR, alpha: 0.88 * fade });
+  gfx.circle(well.x, well.y, well.coreRadius);
+  gfx.stroke({ width: 2.1, color: GRAVITY_WELL_RING_MAGENTA, alpha: 0.55 * fade });
+
+  const ringRadius = well.coreRadius + 12;
   const segments = 28;
   const sweep = (Math.PI * 2) / segments;
   for (let i = 0; i < segments; i += 1) {
@@ -267,11 +291,59 @@ function drawGravityWell(
     gfx.moveTo(well.x + Math.cos(start) * ringRadius, well.y + Math.sin(start) * ringRadius);
     gfx.lineTo(well.x + Math.cos(end) * ringRadius, well.y + Math.sin(end) * ringRadius);
     gfx.stroke({
-      width: 2.1,
+      width: 2.8,
       color: i % 4 === 0 ? GRAVITY_WELL_RING_COLOR : GRAVITY_WELL_RING_MAGENTA,
-      alpha: 0.62 * fade,
+      alpha: 0.74 * fade,
     });
   }
+}
+
+function drawGravityWellOffscreenArrow(
+  gfx: {
+    poly: (points: Array<number>) => void;
+    fill: (style: { color: number; alpha: number }) => void;
+    stroke: (style: { width: number; color: number; alpha: number }) => void;
+  },
+  wellX: number,
+  wellY: number,
+  camX: number,
+  camY: number,
+  viewW: number,
+  viewH: number,
+  fade: number,
+): void {
+  const marginX = 30;
+  const marginTop = 104;
+  const marginBottom = 32;
+  const left = camX - viewW / 2 + marginX;
+  const right = camX + viewW / 2 - marginX;
+  const top = camY - viewH / 2 + marginTop;
+  const bottom = camY + viewH / 2 - marginBottom;
+  if (wellX >= left && wellX <= right && wellY >= top && wellY <= bottom) {
+    return;
+  }
+  const x = Math.max(left, Math.min(right, wellX));
+  const y = Math.max(top, Math.min(bottom, wellY));
+  const angle = Math.atan2(wellY - y, wellX - x);
+  const size = 9;
+  gfx.poly([
+    x + Math.cos(angle) * size,
+    y + Math.sin(angle) * size,
+    x + Math.cos(angle + 2.45) * size * 0.7,
+    y + Math.sin(angle + 2.45) * size * 0.7,
+    x + Math.cos(angle - 2.45) * size * 0.7,
+    y + Math.sin(angle - 2.45) * size * 0.7,
+  ]);
+  gfx.fill({ color: GRAVITY_WELL_RING_COLOR, alpha: 0.62 * fade });
+  gfx.poly([
+    x + Math.cos(angle) * size,
+    y + Math.sin(angle) * size,
+    x + Math.cos(angle + 2.45) * size * 0.7,
+    y + Math.sin(angle + 2.45) * size * 0.7,
+    x + Math.cos(angle - 2.45) * size * 0.7,
+    y + Math.sin(angle - 2.45) * size * 0.7,
+  ]);
+  gfx.stroke({ width: 1.1, color: GRAVITY_WELL_RING_MAGENTA, alpha: 0.48 * fade });
 }
 
 function drawJammerZone(
@@ -999,10 +1071,19 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     if (gravityFade > 0) {
       const spin = (state.timeMs / 1000) * GRAVITY_WELL_SPIN_RAD_PER_SEC;
       for (const well of state.gravityWells) {
-        if (!inView(well.x, well.y, well.radius + 8)) {
-          continue;
+        if (inView(well.x, well.y, well.radius + 8)) {
+          drawGravityWell(zonesGfx, well, gravityFade, spin);
         }
-        drawGravityWell(zonesGfx, well, gravityFade, spin);
+        drawGravityWellOffscreenArrow(
+          zonesGfx,
+          well.x,
+          well.y,
+          camX,
+          camY,
+          viewW,
+          viewH,
+          gravityFade,
+        );
       }
     }
 

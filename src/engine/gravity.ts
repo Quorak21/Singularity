@@ -10,6 +10,9 @@ import {
   GRAVITY_WELL_COUNT_MIN,
   GRAVITY_WELL_MIN_DISTANCE,
   GRAVITY_WELL_MIN_SEPARATION,
+  GRAVITY_WELL_NEAR_COUNT,
+  GRAVITY_WELL_NEAR_MAX,
+  GRAVITY_WELL_NEAR_MIN,
   GRAVITY_WELL_PLACE_ATTEMPTS,
   GRAVITY_WELL_PLAYER_CLEARANCE,
   GRAVITY_WELL_RADIUS_MAX,
@@ -88,23 +91,58 @@ function placeGravityWell(
   return null;
 }
 
+function placeNearPlayerWell(
+  state: GameState,
+  placed: ReadonlyArray<GravityWell>,
+): { x: number; y: number } | null {
+  const radius = GRAVITY_WELL_CORE_RADIUS;
+  for (let attempt = 0; attempt < GRAVITY_WELL_PLACE_ATTEMPTS; attempt += 1) {
+    const angle = state.rng.range(0, Math.PI * 2);
+    const dist = state.rng.range(GRAVITY_WELL_NEAR_MIN, GRAVITY_WELL_NEAR_MAX);
+    const rawX = state.player.x + Math.cos(angle) * dist;
+    const rawY = state.player.y + Math.sin(angle) * dist;
+    const clamped = clampPointToArena(rawX, rawY, radius);
+    if (gravityWellPlacementValid(state, clamped.x, clamped.y, placed, radius)) {
+      const dx = clamped.x - state.player.x;
+      const dy = clamped.y - state.player.y;
+      const placedDist = Math.hypot(dx, dy);
+      if (placedDist >= GRAVITY_WELL_NEAR_MIN && placedDist <= GRAVITY_WELL_NEAR_MAX) {
+        return { x: clamped.x, y: clamped.y };
+      }
+    }
+  }
+  return placeGravityWell(state, placed);
+}
+
+function pushGravityWell(state: GameState, x: number, y: number): void {
+  const well: GravityWell = {
+    id: nextEntityId(state),
+    x,
+    y,
+    radius: state.rng.range(GRAVITY_WELL_RADIUS_MIN, GRAVITY_WELL_RADIUS_MAX),
+    coreRadius: GRAVITY_WELL_CORE_RADIUS,
+  };
+  state.gravityWells.push(well);
+}
+
 export function spawnGravityWells(state: GameState): void {
   state.gravityWells.length = 0;
   const span = Math.max(0, GRAVITY_WELL_COUNT_MAX - GRAVITY_WELL_COUNT_MIN);
   const count = GRAVITY_WELL_COUNT_MIN + (span > 0 && state.rng.next() >= 0.5 ? span : 0);
-  for (let i = 0; i < count; i += 1) {
+  const nearCount = Math.min(GRAVITY_WELL_NEAR_COUNT, count);
+  for (let i = 0; i < nearCount; i += 1) {
+    const placed = placeNearPlayerWell(state, state.gravityWells);
+    if (!placed) {
+      break;
+    }
+    pushGravityWell(state, placed.x, placed.y);
+  }
+  for (let i = state.gravityWells.length; i < count; i += 1) {
     const placed = placeGravityWell(state, state.gravityWells);
     if (!placed) {
       break;
     }
-    const well: GravityWell = {
-      id: nextEntityId(state),
-      x: placed.x,
-      y: placed.y,
-      radius: state.rng.range(GRAVITY_WELL_RADIUS_MIN, GRAVITY_WELL_RADIUS_MAX),
-      coreRadius: GRAVITY_WELL_CORE_RADIUS,
-    };
-    state.gravityWells.push(well);
+    pushGravityWell(state, placed.x, placed.y);
   }
 }
 

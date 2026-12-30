@@ -50,21 +50,26 @@ export const ENERGY_OUTAGE_BORDER_COLOR = 0xc4_5a_32;
 export const ENERGY_OUTAGE_BACKGROUND = 0x12_0c_0a;
 export const ENERGY_OUTAGE_AMBIANCE_FADE = 0.08;
 
-export const GRAVITY_WELL_COUNT_MIN = 2;
-export const GRAVITY_WELL_COUNT_MAX = 3;
-export const GRAVITY_WELL_RADIUS_MIN = 260;
-export const GRAVITY_WELL_RADIUS_MAX = 320;
-export const GRAVITY_WELL_CORE_RADIUS = 28;
+export const GRAVITY_WELL_COUNT_MIN = 5;
+export const GRAVITY_WELL_COUNT_MAX = 6;
+export const GRAVITY_WELL_NEAR_COUNT = 2;
+export const GRAVITY_WELL_NEAR_MIN = 300;
+export const GRAVITY_WELL_NEAR_MAX = 550;
+export const GRAVITY_WELL_RADIUS_MIN = 420;
+export const GRAVITY_WELL_RADIUS_MAX = 480;
+export const GRAVITY_WELL_CORE_RADIUS = 46;
 export const GRAVITY_WELL_PLAYER_CLEARANCE = 220;
-export const GRAVITY_WELL_MIN_SEPARATION = 340;
-export const GRAVITY_WELL_PLACE_ATTEMPTS = 36;
+export const GRAVITY_WELL_MIN_SEPARATION = 320;
+export const GRAVITY_WELL_PLACE_ATTEMPTS = 56;
 export const GRAVITY_WELL_FADE_MS = 520;
 export const GRAVITY_WELL_MIN_DISTANCE = 1e-4;
+/** Force au bord intérieur du rayon, avant la montée vers le centre. */
+export const GRAVITY_WELL_EDGE_FORCE = 0.5;
 /** Plafond d'attraction de l'exo-squelette, sous sa vitesse de marche. */
-export const GRAVITY_PLAYER_PULL_RATIO = 0.55;
-export const GRAVITY_ENEMY_PULL_SPEED = 98;
-export const GRAVITY_LOOT_PULL_SPEED = 82;
-export const GRAVITY_PROJECTILE_PULL_ACCEL = 160;
+export const GRAVITY_PLAYER_PULL_RATIO = 0.7;
+export const GRAVITY_ENEMY_PULL_SPEED = 248;
+export const GRAVITY_LOOT_PULL_SPEED = 210;
+export const GRAVITY_PROJECTILE_PULL_ACCEL = 680;
 /** Broyeur et Noyau Oméga : attraction très faible. */
 export const GRAVITY_BOSS_PULL_FACTOR = 0.08;
 export const GRAVITY_WELL_SPIN_RAD_PER_SEC = 0.55;
@@ -104,7 +109,7 @@ export const DYNAMIC_EVENTS: Record<DynamicEventId, DynamicEventDef> = {
   },
 };
 
-/** Intensité 0 au bord, 1 au centre, sans NaN si la distance est nulle. */
+/** Intensité ~50 % au bord intérieur, 100 % au centre, sans NaN si la distance est nulle. */
 export function gravityWellFalloff(distance: number, radius: number): number {
   if (!(radius > 0) || !Number.isFinite(distance) || distance >= radius) {
     return 0;
@@ -113,7 +118,7 @@ export function gravityWellFalloff(distance: number, radius: number): number {
     return 1;
   }
   const t = 1 - distance / radius;
-  return t * t;
+  return GRAVITY_WELL_EDGE_FORCE + (1 - GRAVITY_WELL_EDGE_FORCE) * t;
 }
 
 export function gravityShiftFade(remainingMs: number, durationMs: number): number {

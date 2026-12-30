@@ -11,7 +11,11 @@ import {
   GRAVITY_WELL_COUNT_MAX,
   GRAVITY_WELL_COUNT_MIN,
   GRAVITY_WELL_CORE_RADIUS,
+  GRAVITY_WELL_EDGE_FORCE,
   GRAVITY_WELL_MIN_SEPARATION,
+  GRAVITY_WELL_NEAR_COUNT,
+  GRAVITY_WELL_NEAR_MAX,
+  GRAVITY_WELL_NEAR_MIN,
   GRAVITY_WELL_PLAYER_CLEARANCE,
   GRAVITY_WELL_RADIUS_MAX,
   GRAVITY_WELL_RADIUS_MIN,
@@ -64,7 +68,7 @@ function stepMs(
   }
 }
 
-function armWell(game: GameState, x: number, y: number, radius = 300): GravityWell {
+function armWell(game: GameState, x: number, y: number, radius = 450): GravityWell {
   expect(startDynamicEvent(game, "gravityShift")).toBe(true);
   const well: GravityWell = {
     id: 8801,
@@ -86,11 +90,13 @@ function dist(ax: number, ay: number, bx: number, by: number): number {
 }
 
 describe("Gravité changeante", () => {
-  it("déclare une durée de 18 s et un falloff sans NaN au centre", () => {
+  it("déclare une durée de 18 s et un falloff plat, sans NaN au centre", () => {
     expect(GRAVITY_SHIFT_DURATION_MS).toBe(18_000);
-    expect(gravityWellFalloff(0, 300)).toBe(1);
-    expect(gravityWellFalloff(300, 300)).toBe(0);
-    expect(gravityWellFalloff(150, 300)).toBeGreaterThan(gravityWellFalloff(240, 300));
+    expect(GRAVITY_WELL_EDGE_FORCE).toBeGreaterThanOrEqual(0.45);
+    expect(gravityWellFalloff(0, 450)).toBe(1);
+    expect(gravityWellFalloff(450, 450)).toBe(0);
+    expect(gravityWellFalloff(449, 450)).toBeGreaterThanOrEqual(GRAVITY_WELL_EDGE_FORCE);
+    expect(gravityWellFalloff(225, 450)).toBeGreaterThan(gravityWellFalloff(360, 450));
     const out = { x: 1, y: 1 };
     writeGravityPull(
       [{ id: 1, x: 0, y: 0, radius: 300, coreRadius: 28 }],
@@ -106,7 +112,7 @@ describe("Gravité changeante", () => {
     expect(out.y).toBe(0);
   });
 
-  it("fait apparaître 2 à 3 puits valides, loin du joueur et hors obstacles", () => {
+  it("fait apparaître 5 à 6 puits valides, dont 2 proches, hors obstacles", () => {
     const game = createGame({ seed: 3101, autoSpawn: false });
     isolate(game);
     game.obstacles.push({
@@ -124,6 +130,11 @@ describe("Gravité changeante", () => {
     expect(game.activeEvent?.durationMs).toBe(GRAVITY_SHIFT_DURATION_MS);
     expect(game.gravityWells.length).toBeGreaterThanOrEqual(GRAVITY_WELL_COUNT_MIN);
     expect(game.gravityWells.length).toBeLessThanOrEqual(GRAVITY_WELL_COUNT_MAX);
+    const nearWells = game.gravityWells.filter((well) => {
+      const wellDist = dist(well.x, well.y, game.player.x, game.player.y);
+      return wellDist >= GRAVITY_WELL_NEAR_MIN && wellDist <= GRAVITY_WELL_NEAR_MAX;
+    });
+    expect(nearWells.length).toBeGreaterThanOrEqual(GRAVITY_WELL_NEAR_COUNT);
 
     for (const well of game.gravityWells) {
       expect(well.radius).toBeGreaterThanOrEqual(GRAVITY_WELL_RADIUS_MIN);
@@ -147,11 +158,36 @@ describe("Gravité changeante", () => {
     }
   });
 
+  it("attire clairement dès le bord du rayon, en 1 s, ennemis et gemmes compris", () => {
+    const game = createGame({ seed: 3112, autoSpawn: false });
+    isolate(game);
+    pin(game.player, 520, 520);
+    const well = armWell(game, 0, 0, 450);
+    const hunter = spawnEnemy(game, "scrapDrone", 438, 0);
+    hunter.moveSpeed = 0;
+    game.gems.push({ id: 701, x: 0, y: 438, value: 1, radius: GEM_RADIUS });
+    const hunterBefore = dist(hunter.x, hunter.y, well.x, well.y);
+    const gemBefore = dist(0, 438, well.x, well.y);
+    expect(hunterBefore).toBeLessThan(well.radius);
+    expect(hunterBefore).toBeGreaterThan(well.radius - 20);
+    stepMs(game, 1000);
+    const liveHunter = game.enemies.find((enemy) => enemy.id === hunter.id);
+    const gem = game.gems.find((item) => item.id === 701);
+    expect(liveHunter).toBeDefined();
+    expect(gem).toBeDefined();
+    if (liveHunter) {
+      expect(hunterBefore - dist(liveHunter.x, liveHunter.y, well.x, well.y)).toBeGreaterThan(40);
+    }
+    if (gem) {
+      expect(gemBefore - dist(gem.x, gem.y, well.x, well.y)).toBeGreaterThan(40);
+    }
+  });
+
   it("attire le joueur, les ennemis, les gemmes, les Scraps et les projectiles", () => {
     const game = createGame({ seed: 3102, autoSpawn: false });
     isolate(game);
-    pin(game.player, 90, 0);
-    const well = armWell(game, 0, 0, 300);
+    pin(game.player, 200, 200);
+    const well = armWell(game, 0, 0, 450);
     const hunter = spawnEnemy(game, "scrapDrone", 110, 40);
     hunter.moveSpeed = 0;
     const shooter = spawnEnemy(game, "shooter", 120, -30);
@@ -251,7 +287,7 @@ describe("Gravité changeante", () => {
     const game = createGame({ seed: 3103, autoSpawn: false });
     isolate(game);
     pin(game.player, 400, 400);
-    armWell(game, 0, 0, 300);
+    armWell(game, 0, 0, 450);
     const relay = spawnEnemy(game, RELAY_ENEMY_ID, 60, 20);
     game.obstacles.push({
       id: 9201,
@@ -281,7 +317,7 @@ describe("Gravité changeante", () => {
     const hunterGame = createGame({ seed: 3104, autoSpawn: false });
     isolate(hunterGame);
     pin(hunterGame.player, 420, 420);
-    armWell(hunterGame, 0, 0, 300);
+    armWell(hunterGame, 0, 0, 450);
     const hunter = spawnEnemy(hunterGame, "scrapDrone", 90, 0);
     hunter.moveSpeed = 0;
     const hunterBefore = hunter.x;
@@ -291,7 +327,7 @@ describe("Gravité changeante", () => {
     const miniGame = createGame({ seed: 3105, autoSpawn: false });
     isolate(miniGame);
     pin(miniGame.player, 420, 420);
-    armWell(miniGame, 0, 0, 300);
+    armWell(miniGame, 0, 0, 450);
     const miniBoss = spawnMiniBoss(miniGame, 90, 0);
     expect(miniBoss).toBeDefined();
     if (!miniBoss) {
@@ -305,7 +341,7 @@ describe("Gravité changeante", () => {
     const bigGame = createGame({ seed: 3106, autoSpawn: false });
     isolate(bigGame);
     pin(bigGame.player, 420, 420);
-    armWell(bigGame, 0, 0, 300);
+    armWell(bigGame, 0, 0, 450);
     const bigBoss = spawnBigBoss(bigGame, 90, 0);
     expect(bigBoss).toBeDefined();
     if (!bigBoss) {
@@ -316,7 +352,7 @@ describe("Gravité changeante", () => {
     stepMs(bigGame, 600);
     const bigMoved = Math.abs(bigBoss.x - bigBefore);
 
-    expect(hunterMoved).toBeGreaterThan(8);
+    expect(hunterMoved).toBeGreaterThan(40);
     expect(miniMoved).toBeLessThan(hunterMoved * (GRAVITY_BOSS_PULL_FACTOR + 0.12));
     expect(bigMoved).toBeLessThan(hunterMoved * (GRAVITY_BOSS_PULL_FACTOR + 0.12));
   });
@@ -325,7 +361,7 @@ describe("Gravité changeante", () => {
     const game = createGame({ seed: 3107, autoSpawn: false });
     isolate(game);
     pin(game.player, 18, 0);
-    armWell(game, 0, 0, 300);
+    armWell(game, 0, 0, 450);
     const startX = game.player.x;
     stepMs(game, 400);
     const pulled = Math.abs(game.player.x - startX);
@@ -349,7 +385,7 @@ describe("Gravité changeante", () => {
     const zeroGame = createGame({ seed: 3108, autoSpawn: false });
     isolate(zeroGame);
     pin(zeroGame.player, 0, 0);
-    armWell(zeroGame, 0, 0, 300);
+    armWell(zeroGame, 0, 0, 450);
     const hunter = spawnEnemy(zeroGame, "scrapDrone", 0, 0);
     hunter.moveSpeed = 0;
     zeroGame.gems.push({ id: 601, x: 0, y: 0, value: 1, radius: GEM_RADIUS });
@@ -396,7 +432,7 @@ describe("Gravité changeante", () => {
       halfHeight: 70,
     });
     pin(wallGame.player, -70, 0);
-    armWell(wallGame, 70, 0, 300);
+    armWell(wallGame, 70, 0, 450);
     stepMs(wallGame, 900);
     expect(
       circleHitsAnyObstacle(
