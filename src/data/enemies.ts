@@ -138,7 +138,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     id: "goldenMob",
     name: "Mob doré",
     maxHp: 92,
-    moveSpeed: 268,
+    moveSpeed: 189,
     contactDamage: 0,
     radius: 13,
     xp: 3,

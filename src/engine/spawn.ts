@@ -118,6 +118,7 @@ export function spawnEnemy(
     supportBuffed: false,
     isElite: asElite,
     challengeMarked: false,
+    fleeStuckMs: 0,
   };
   state.enemies.push(enemy);
   clampEntityToArena(enemy);

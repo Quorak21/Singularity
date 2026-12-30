@@ -100,6 +100,7 @@ export interface EnemyState {
   supportBuffed: boolean;
   isElite: boolean;
   challengeMarked: boolean;
+  fleeStuckMs: number;
 }
 
 export type ProjectileOwner = "player" | "enemy";

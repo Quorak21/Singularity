@@ -308,7 +308,7 @@ Cadence : premier événement à **02:00**, puis toutes les **187 s** (départ �
   - **Zéro dégât** : ne subir aucun dégât pendant **15 s**.
   - **Pas de dash** : survivre **20 s** sans dasher.
   - **Coffre éphémère** : coffre gratuit à **400–600 px**, à ouvrir avec **E** avant **12 s**.
-  - **Mob doré** : fuyard rapide, PV modérés, sans attaque, à détruire en **20 s**.
+  - **Mob doré** : fuyard à **90 %** de la marche de l’exo-squelette, PV modérés, sans attaque, à détruire en **20 s**. Il évite les murs et obstacles, glisse le long des parois, et change de cap s’il reste coincé plus de **0,5 s**.
   - Seuls la horde marquée et le mob doré ajoutent des ennemis. Réussite : gerbe de Scraps scalée au temps de run + objet aléatoire de la pool (aujourd’hui le **Condensateur**), bannière **Défi réussi**. Échec : **Défi échoué**, sans pénalité. Dash et `F1` restent inchangés : `F1` n’achève pas un défi et ne le fait pas échouer tout seul.
 
 ## Skills actifs et méta-progression

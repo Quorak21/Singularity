@@ -18,11 +18,15 @@ import {
   CHALLENGE_TERMINAL_SPAWN_MAX_DIST,
   CHALLENGE_TERMINAL_SPAWN_MIN_DIST,
   CHALLENGE_TERMINAL_ZONE_RADIUS,
+  CHALLENGE_GOLDEN_SPEED_RATIO,
+  CHALLENGE_GOLDEN_STUCK_MS,
   GOLDEN_MOB_ENEMY_ID,
   MINI_BOSS_TIME_MS,
   RADIO_TOWER_FIRST_MS,
   challengeTerminalOverlapsBossWindow,
 } from "../src/data";
+import { goldenFleeSpeed } from "../src/engine/flee";
+import { enemyMoveSpeed } from "../src/engine/support";
 import {
   countUnusedChallengeTerminals,
   cycleForcedChallenge,
@@ -283,6 +287,10 @@ describe("Terminaux de défi", () => {
       return;
     }
     expect(golden.contactDamage).toBe(0);
+    expect(enemyMoveSpeed(success, golden)).toBeCloseTo(
+      success.player.moveSpeed * CHALLENGE_GOLDEN_SPEED_RATIO,
+    );
+    expect(goldenFleeSpeed(success)).toBeLessThan(success.player.moveSpeed);
     const before = Math.hypot(golden.x - success.player.x, golden.y - success.player.y);
     stepMs(success, 400);
     const afterEnemy = success.enemies.find((enemy) => enemy.defId === GOLDEN_MOB_ENEMY_ID);
@@ -301,6 +309,55 @@ describe("Terminaux de défi", () => {
     stepMs(fail, CHALLENGE_GOLDEN_DURATION_MS + 50);
     expect(fail.challengeBanner).toBe("fail");
     expect(fail.enemies.some((enemy) => enemy.defId === GOLDEN_MOB_ENEMY_ID)).toBe(false);
+  });
+
+  it("empêche le Mob doré de rester coincé dans un coin ou contre un obstacle", () => {
+    const corner = createGame({ seed: 3519, autoSpawn: false });
+    isolate(corner);
+    corner.invincible = true;
+    const maxX = 1400 - 13;
+    const maxY = 1400 - 13;
+    const golden = spawnEnemy(corner, GOLDEN_MOB_ENEMY_ID, maxX, maxY);
+    corner.player.x = maxX - 80;
+    corner.player.y = maxY - 80;
+    const startCornerDist = Math.hypot(golden.x - maxX, golden.y - maxY);
+    expect(startCornerDist).toBeLessThan(1);
+    stepMs(corner, 1800);
+    const escaped = corner.enemies.find((enemy) => enemy.defId === GOLDEN_MOB_ENEMY_ID);
+    expect(escaped).toBeDefined();
+    if (!escaped) {
+      return;
+    }
+    const leftCorner = Math.hypot(escaped.x - maxX, escaped.y - maxY);
+    expect(leftCorner).toBeGreaterThan(40);
+    expect(escaped.fleeStuckMs).toBeLessThan(CHALLENGE_GOLDEN_STUCK_MS + 200);
+
+    const blocked = createGame({ seed: 3520, autoSpawn: false });
+    isolate(blocked);
+    blocked.invincible = true;
+    blocked.obstacles = [
+      {
+        id: 1,
+        kind: "block",
+        x: 220,
+        y: 0,
+        halfWidth: 40,
+        halfHeight: 70,
+      },
+    ];
+    const pinned = spawnEnemy(blocked, GOLDEN_MOB_ENEMY_ID, 168, 0);
+    blocked.player.x = 80;
+    blocked.player.y = 0;
+    const startX = pinned.x;
+    const startY = pinned.y;
+    stepMs(blocked, 1600);
+    const free = blocked.enemies.find((enemy) => enemy.defId === GOLDEN_MOB_ENEMY_ID);
+    expect(free).toBeDefined();
+    if (!free) {
+      return;
+    }
+    expect(Math.hypot(free.x - startX, free.y - startY)).toBeGreaterThan(36);
+    expect(Math.abs(free.y - startY) + Math.abs(free.x - startX)).toBeGreaterThan(36);
   });
 
   it("laisse Dash et F1 inchangés : F1 n'achève ni ne fait échouer un défi tout seul", () => {

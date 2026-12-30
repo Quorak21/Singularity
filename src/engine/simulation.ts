@@ -105,6 +105,7 @@ import {
   applyGravityToPlayer,
   applyGravityToProjectile,
 } from "./gravity";
+import { fleeDirection, noteFleeProgress } from "./flee";
 import { tickRadioTowers } from "./radioTower";
 import {
   tickActiveChallengeAfterCombat,
@@ -901,6 +902,8 @@ function updateJamEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt: 
 function moveEnemies(state: GameState, dt: number): void {
   for (const enemy of state.enemies) {
     const def = enemyDefOf(enemy);
+    const prevX = enemy.x;
+    const prevY = enemy.y;
     if (def.behavior === "kite") {
       updateKiteEnemy(state, enemy, def, dt);
     } else if (def.behavior === "snipe") {
@@ -908,10 +911,7 @@ function moveEnemies(state: GameState, dt: number): void {
     } else if (def.behavior === "jam") {
       updateJamEnemy(state, enemy, def, dt);
     } else if (def.behavior === "flee") {
-      let dir = normalize(enemy.x - state.player.x, enemy.y - state.player.y);
-      if (dir.x === 0 && dir.y === 0) {
-        dir = { x: 1, y: 0 };
-      }
+      const dir = fleeDirection(state, enemy);
       const speed = enemyMoveSpeed(state, enemy);
       enemy.x += dir.x * speed * dt;
       enemy.y += dir.y * speed * dt;
@@ -924,6 +924,9 @@ function moveEnemies(state: GameState, dt: number): void {
     resolveEntityAgainstObstacles(state, enemy);
     clampEntityToArena(enemy);
     resolveEntityAgainstObstacles(state, enemy);
+    if (def.behavior === "flee") {
+      noteFleeProgress(enemy, prevX, prevY, dt);
+    }
     enemy.hitFlashMs = Math.max(0, enemy.hitFlashMs - dt * 1000);
   }
 

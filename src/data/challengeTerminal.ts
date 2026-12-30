@@ -59,13 +59,19 @@ export const CHALLENGE_CHEST_INTERACT_RADIUS = 72;
 export const CHALLENGE_GOLDEN_DURATION_MS = 20_000;
 export const CHALLENGE_GOLDEN_SPAWN_MIN_DIST = 220;
 export const CHALLENGE_GOLDEN_SPAWN_MAX_DIST = 320;
+/** Vitesse du Mob doré : 90 % de la marche de l'exo-squelette, rattrapable sans dash. */
+export const CHALLENGE_GOLDEN_SPEED_RATIO = 0.9;
+export const CHALLENGE_GOLDEN_WALL_SENSE = 110;
+export const CHALLENGE_GOLDEN_OBSTACLE_SENSE = 56;
+export const CHALLENGE_GOLDEN_STUCK_MS = 500;
+/** Déplacement minimal, en px/s, en dessous duquel le Mob doré est considéré coincé. */
+export const CHALLENGE_GOLDEN_STUCK_MOVE_PX = 18;
 export const CHALLENGE_SCRAP_BASE = 28;
 export const CHALLENGE_SCRAP_PACKETS = 4;
 
 export const CHALLENGE_TERMINAL_BODY_COLOR = 0x2a_22_38;
 export const CHALLENGE_TERMINAL_FRAME_COLOR = 0xe0_b0_ff;
 export const CHALLENGE_TERMINAL_CORE_COLOR = 0xc5_6b_ff;
-export const CHALLENGE_TERMINAL_ZONE_COLOR = 0xc5_6b_ff;
 export const CHALLENGE_TERMINAL_ARROW_COLOR = 0xd4_a4_ff;
 export const CHALLENGE_MARK_COLOR = 0xff_7a_d9;
 export const CHALLENGE_CHEST_BODY_COLOR = 0x1a_2a_22;

@@ -52,6 +52,7 @@ export {
   tickChallengeTerminals,
   tryInteractChallenge,
 } from "./challengeTerminal";
+export { fleeDirection, goldenFleeSpeed, noteFleeProgress } from "./flee";
 export { createKeyboardController } from "./input";
 export type { KeyboardController, MoveInput } from "./input";
 export { createGameLoop, FIXED_DT, MAX_FRAME_DT } from "./loop";

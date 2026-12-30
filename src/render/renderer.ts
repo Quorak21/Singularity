@@ -85,7 +85,6 @@ import {
   CHALLENGE_TERMINAL_BODY_COLOR,
   CHALLENGE_TERMINAL_CORE_COLOR,
   CHALLENGE_TERMINAL_FRAME_COLOR,
-  CHALLENGE_TERMINAL_ZONE_COLOR,
   GOLDEN_MOB_ENEMY_ID,
   challengeTerminalVisualFade,
   formatChallengeInteractPrompt,
@@ -484,7 +483,6 @@ function drawChallengeTerminal(
     x: number;
     y: number;
     bodyRadius: number;
-    zoneRadius: number;
     ageMs: number;
     fadeOutMs: number;
   },
@@ -494,10 +492,6 @@ function drawChallengeTerminal(
     return;
   }
   const body = terminal.bodyRadius;
-  gfx.circle(terminal.x, terminal.y, terminal.zoneRadius);
-  gfx.fill({ color: 0x12_0c_18, alpha: 0.28 * fade });
-  gfx.circle(terminal.x, terminal.y, terminal.zoneRadius);
-  gfx.stroke({ width: 2.2, color: CHALLENGE_TERMINAL_ZONE_COLOR, alpha: 0.42 * fade });
   gfx.roundRect(terminal.x - body * 0.72, terminal.y - body * 1.15, body * 1.44, body * 1.7, 3);
   gfx.fill({ color: CHALLENGE_TERMINAL_BODY_COLOR, alpha: 0.96 * fade });
   gfx.roundRect(terminal.x - body * 0.72, terminal.y - body * 1.15, body * 1.44, body * 1.7, 3);
@@ -1878,7 +1872,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
 
     for (const terminal of state.challengeTerminals) {
       const fade = challengeTerminalVisualFade(terminal.ageMs, terminal.fadeOutMs);
-      if (inView(terminal.x, terminal.y, terminal.zoneRadius + 20)) {
+      if (inView(terminal.x, terminal.y, terminal.bodyRadius + 28)) {
         drawChallengeTerminal(challengeGfx, terminal);
       }
       if (!terminal.activated) {
