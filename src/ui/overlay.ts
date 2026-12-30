@@ -24,8 +24,10 @@ import {
   radioTowerChargeRatio,
   challengeProgressRatio,
   formatChallengeTimerHud,
-  formatForcedChallengeLabel,
+  PERKS,
+  formatPerkHudTime,
 } from "../data";
+import { perkMoveSpeedFactor } from "../engine/perks";
 import { challengeHudProgress } from "../engine/challengeTerminal";
 import { livingBigBoss } from "../engine/boss";
 import { playerHitFade } from "../engine/fx";
@@ -101,8 +103,7 @@ export interface UiHandlers {
   onDevSkipRunTime?: () => void;
   onDevJumpNearEnd?: () => void;
   onDevAddScraps?: () => void;
-  onDevSpawnChallengeTerminal?: () => void;
-  onDevCycleChallenge?: () => void;
+  onDevSpawnPerk?: () => void;
   getAudioSettings?: () => { masterVolume: number; muted: boolean };
   onAudioVolume?: (volume: number) => void;
   onAudioMuteToggle?: () => void;
@@ -190,7 +191,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const dashFill = el("span");
   dashBar.append(dashFill);
   hpBar.append(hpFill);
-  hpBlock.append(hpHead, hpBar, dashHead, dashBar);
+  const perkHud = el("div", "hud-perks hidden");
+  hpBlock.append(hpHead, hpBar, dashHead, dashBar, perkHud);
 
   const xpBlock = el("div", "hud-block hud-progress");
   const xpHead = el("div", "hud-row");
@@ -270,7 +272,6 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   hud.append(hudLeft, hudTop, metaHud, invincibleBadge, hudPauseHint);
 
   const devPanel = el("div", "dev-panel hidden");
-  let cycleChallengeBtn: HTMLButtonElement | null = null;
   if (import.meta.env.DEV) {
     const devTitle = el("div", "dev-panel-title", "DEV · SPAWN");
     const devList = el("div", "dev-panel-list");
@@ -280,7 +281,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     const bigBossBtn = el("button", "dev-spawn interactive", "Spawn Gros Boss");
     bigBossBtn.type = "button";
     bigBossBtn.addEventListener("click", () => handlers.onDevSpawnBigBoss?.());
-    devList.append(miniBossBtn, bigBossBtn);
+    const perkBtn = el("button", "dev-spawn interactive", "Spawn Perk");
+    perkBtn.type = "button";
+    perkBtn.addEventListener("click", () => handlers.onDevSpawnPerk?.());
+    devList.append(miniBossBtn, bigBossBtn, perkBtn);
     const timeTitle = el("div", "dev-panel-title", "DEV · TEMPS");
     const timeList = el("div", "dev-panel-list");
     const skipTimeBtn = el("button", "dev-spawn interactive", "+2 min");
@@ -299,25 +303,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     scrapBtn.type = "button";
     scrapBtn.addEventListener("click", () => handlers.onDevAddScraps?.());
     scrapList.append(scrapBtn);
-    const challengeTitleDev = el("div", "dev-panel-title", "DEV · TERMINAL DE DÉFI");
-    const challengeList = el("div", "dev-panel-list");
-    const spawnChallengeBtn = el("button", "dev-spawn interactive", "Spawn Terminal");
-    spawnChallengeBtn.type = "button";
-    spawnChallengeBtn.addEventListener("click", () => handlers.onDevSpawnChallengeTerminal?.());
-    cycleChallengeBtn = el("button", "dev-spawn interactive", "Défi : aléatoire");
-    cycleChallengeBtn.type = "button";
-    cycleChallengeBtn.addEventListener("click", () => handlers.onDevCycleChallenge?.());
-    challengeList.append(spawnChallengeBtn, cycleChallengeBtn);
-    devPanel.append(
-      devTitle,
-      devList,
-      timeTitle,
-      timeList,
-      scrapTitle,
-      scrapList,
-      challengeTitleDev,
-      challengeList,
-    );
+    devPanel.append(devTitle, devList, timeTitle, timeList, scrapTitle, scrapList);
   }
 
   const title = el("div", "overlay overlay-title interactive");
@@ -877,7 +863,9 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         challengeHudProgress(state)?.detail ?? "",
         state.challengeBanner ?? "",
         state.challengeBannerMs > 0 ? "1" : "0",
-        state.forcedChallengeId ?? "",
+        state.activePerks
+          .map((perk) => `${perk.id}:${perk.remainingMs.toFixed(0)}:${perk.shieldHp.toFixed(1)}`)
+          .join(","),
       ].join("|");
       if (hudKey === lastHudKey) {
         return;
@@ -956,8 +944,19 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         challengeBanner.classList.remove("fail");
         setHidden(challengeBanner, true);
       }
-      if (cycleChallengeBtn) {
-        cycleChallengeBtn.textContent = formatForcedChallengeLabel(state.forcedChallengeId);
+      perkHud.replaceChildren();
+      if (state.activePerks.length === 0) {
+        setHidden(perkHud, true);
+      } else {
+        setHidden(perkHud, false);
+        for (const perk of state.activePerks) {
+          const def = PERKS[perk.id];
+          const chip = el("div", `hud-perk hud-perk-${perk.id}`);
+          const name = el("span", "hud-perk-name", def.name);
+          const time = el("span", "hud-perk-time", formatPerkHudTime(perk.remainingMs));
+          chip.append(name, time);
+          perkHud.append(chip);
+        }
       }
     },
     showLevelUp(state: GameState): void {
@@ -1003,7 +1002,11 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         el("div", "pause-stat", formatDifficultyTierName(state.tier)),
         el("div", "pause-stat", `PV ${Math.ceil(state.player.hp)} / ${Math.ceil(state.player.maxHp)}`),
         el("div", "pause-stat", formatScrapsHud(state.scraps)),
-        el("div", "pause-stat", `Vitesse ${formatUiNumber(state.player.moveSpeed)}`),
+        el(
+          "div",
+          "pause-stat",
+          `Vitesse ${formatUiNumber(state.player.moveSpeed * perkMoveSpeedFactor(state))}`,
+        ),
         el("div", "pause-stat", `Réduction ${formatUiNumber(state.player.damageReduction * 100)} %`),
         el("div", "pause-stat", `Dash ${formatUiNumber(state.player.dashCooldownMaxMs / 1000, 2)} s`),
         el("div", "pause-stat", `Rayon de ramassage ${formatUiNumber(state.player.pickupRadius)} px`),

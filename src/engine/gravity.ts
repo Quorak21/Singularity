@@ -24,6 +24,7 @@ import {
 import { clampEntityToArena, clampPointToArena } from "./arenaClamp";
 import { nextEntityId } from "./ids";
 import { playerJammerSlowFactor } from "./jammer";
+import { playerWalkSpeed } from "./perks";
 import { circleHitsAnyObstacle, resolveEntityAgainstObstacles } from "./obstacles";
 import { isStationaryEnemy } from "./support";
 import type { GameState, GravityWell } from "./types";
@@ -236,7 +237,7 @@ export function applyGravityToPlayer(state: GameState, dt: number): void {
     return;
   }
   const fade = gravityShiftForceFade(state);
-  const walkSpeed = state.player.moveSpeed * playerJammerSlowFactor(state);
+  const walkSpeed = playerWalkSpeed(state, playerJammerSlowFactor(state));
   const maxPull = Math.max(0, walkSpeed * GRAVITY_PLAYER_PULL_RATIO);
   applyPullToMover(state, state.player, maxPull, fade, dt);
 }

@@ -36,7 +36,7 @@ import {
 import { notePlayerHit } from "./fx";
 import { nextEntityId } from "./ids";
 import { playerIgnoresDamage } from "./jammer";
-import { incomingPlayerDamage } from "./mastery";
+import { applyPlayerDamage } from "./perks";
 import { normalize } from "./math";
 import { isEnergyOutageActive } from "./events";
 import { enemyMoveSpeed } from "./support";
@@ -231,9 +231,10 @@ function applyBossHit(state: GameState, damage: number): void {
   if (playerIgnoresDamage(state)) {
     return;
   }
-  const before = state.player.hp;
-  state.player.hp = Math.max(0, before - incomingPlayerDamage(state, damage));
-  notePlayerHit(state, before - state.player.hp);
+  const lost = applyPlayerDamage(state, damage);
+  if (lost > 0) {
+    notePlayerHit(state, lost);
+  }
   if (state.player.hp <= 0) {
     state.status = "gameover";
   }

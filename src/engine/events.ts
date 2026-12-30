@@ -24,7 +24,7 @@ import { queueSfx } from "./sfx";
 import { clearGravityWells, spawnGravityWells } from "./gravity";
 import { nextEntityId } from "./ids";
 import { playerIgnoresDamage } from "./jammer";
-import { incomingPlayerDamage } from "./mastery";
+import { applyPlayerDamage } from "./perks";
 import { circleHitsAnyObstacle, hasClearObstaclePath } from "./obstacles";
 import { enemyDamageTaken } from "./support";
 import type { DynamicEventRuntime, GameState, LightningStrike } from "./types";
@@ -109,9 +109,10 @@ function applyLightningPlayerHit(state: GameState, damage: number): void {
   if (playerIgnoresDamage(state)) {
     return;
   }
-  const before = state.player.hp;
-  state.player.hp = Math.max(0, before - incomingPlayerDamage(state, damage));
-  notePlayerHit(state, before - state.player.hp);
+  const lost = applyPlayerDamage(state, damage);
+  if (lost > 0) {
+    notePlayerHit(state, lost);
+  }
   if (state.player.hp <= 0) {
     state.status = "gameover";
   }

@@ -114,6 +114,41 @@ body,
   margin-top: 6px;
 }
 
+.hud-perks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.hud-perk {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  font-size: 11px;
+}
+
+.hud-perk-surchargeMoteur {
+  color: #2ef0c8;
+  border-color: rgba(46, 240, 200, 0.45);
+}
+
+.hud-perk-cadenceMax {
+  color: #ffb03a;
+  border-color: rgba(255, 176, 58, 0.45);
+}
+
+.hud-perk-bouclier {
+  color: #6ab4ff;
+  border-color: rgba(106, 180, 255, 0.45);
+}
+
+.hud-perk-time {
+  color: var(--muted);
+}
+
 .hud-label {
   color: var(--muted);
   font-size: 11px;

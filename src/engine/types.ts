@@ -5,6 +5,7 @@ import type { DynamicEventId } from "../data/events";
 import type { LevelUpChoice, ObstacleKind, WeaponKind } from "../data/types";
 import type { SfxId } from "../data/sfx";
 import type { ChallengeId } from "../data/challengeTerminal";
+import type { PerkId } from "../data/perks";
 import type { Rng } from "./rng";
 
 export type RunStatus = "playing" | "paused" | "levelup" | "gameover" | "victory";
@@ -145,6 +146,23 @@ export interface ScrapState {
   value: number;
   radius: number;
   lifeMs?: number;
+}
+
+export interface PerkDrop {
+  id: number;
+  perkId: PerkId;
+  x: number;
+  y: number;
+  radius: number;
+  lifeMs: number;
+}
+
+export interface ActivePerk {
+  id: PerkId;
+  remainingMs: number;
+  durationMs: number;
+  shieldHp: number;
+  shieldMaxHp: number;
 }
 
 export interface ChestState {
@@ -402,6 +420,8 @@ export interface GameState {
   gems: Array<GemState>;
   nanorepairs: Array<NanorepairState>;
   scrapDrops: Array<ScrapState>;
+  perks: Array<PerkDrop>;
+  activePerks: Array<ActivePerk>;
   chests: Array<ChestState>;
   obstacles: Array<ObstacleState>;
   fx: Array<FxBurst>;
@@ -446,6 +466,8 @@ export interface GameState {
   bigBoss: BigBossRuntime | null;
   orbitalStrikes: Array<OrbitalStrike>;
   nanorepairDropCooldownMs: number;
+  perkDropCooldownMs: number;
+  devPerkCycleId: PerkId | null;
   nextId: number;
   autoSpawn: boolean;
   invincible: boolean;

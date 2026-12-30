@@ -1,4 +1,4 @@
-export const GAME_VERSION = "0.0.35";
+export const GAME_VERSION = "0.0.36";
 
 export interface ReleaseNoteEntry {
   title: string;
@@ -7,6 +7,10 @@ export interface ReleaseNoteEntry {
 
 /** Changelog rapide des évolutions jouables récentes. */
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "Perks au sol",
+    detail: "Les ennemis lâchent rarement Surcharge moteur, Cadence max ou Bouclier. Cadeaux lisibles au sol, ramassage au contact, 30 s max. Un même perk rafraîchit la durée. HUD avec le temps restant. Gemmes et Scraps restent au sol.",
+  },
   {
     title: "Terminaux de défi",
     detail: "Jusqu'à 3 terminaux restent sur la map, décalés des Tours radio. E lance un défi : Horde marquée, Zéro dégât, Pas de dash, Coffre éphémère ou Mob doré. Le terminal disparaît après activation. Réussite : Scraps et un objet. Échec : aucune pénalité.",
@@ -84,8 +88,8 @@ export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
 /** Roadmap grossière pour les testeurs. */
 export const ROADMAP_MILESTONES: ReadonlyArray<ReleaseNoteEntry> = [
   {
-    title: "Perks et Joker",
-    detail: "Perks au sol et Joker.",
+    title: "Perk Scraps et Joker",
+    detail: "Boost Scraps, puis Joker.",
   },
   {
     title: "Méta, Ateliers et Crédits",

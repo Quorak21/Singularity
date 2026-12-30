@@ -2,7 +2,7 @@ import { ENEMIES, JAMMER_ENEMY_ID, MAX_JAMMER_ZONES } from "../data";
 import type { EnemyZoneDef } from "../data/types";
 import { notePlayerHit } from "./fx";
 import { nextEntityId } from "./ids";
-import { incomingPlayerDamage } from "./mastery";
+import { applyPlayerDamage } from "./perks";
 import { distSq } from "./math";
 import type { GameState, JammerZone } from "./types";
 
@@ -106,9 +106,10 @@ export function applyJammerZoneDamage(state: GameState, dt: number): boolean {
       break;
     }
     state.jammerTickMs -= interval;
-    const before = state.player.hp;
-    state.player.hp = Math.max(0, before - incomingPlayerDamage(state, damage));
-    notePlayerHit(state, before - state.player.hp);
+    const lost = applyPlayerDamage(state, damage);
+    if (lost > 0) {
+      notePlayerHit(state, lost);
+    }
     hit = true;
     if (state.player.hp <= 0) {
       state.status = "gameover";

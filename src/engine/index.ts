@@ -128,6 +128,21 @@ export {
   togglePause,
 } from "./simulation";
 export {
+  activePerk,
+  applyPlayerDamage,
+  hasActivePerk,
+  maybeDropPerk,
+  perkFireRateFactor,
+  perkGroundVisual,
+  perkMoveSpeedFactor,
+  playerWalkSpeed,
+  spawnPerkDrop,
+  spawnPerkNearPlayer,
+  tickActivePerks,
+  tickGroundPerks,
+  tickPerkDropCooldown,
+} from "./perks";
+export {
   createDynamicEventRuntime,
   isEnergyOutageActive,
   lightningStrikePlacementValid,
@@ -201,6 +216,8 @@ export type {
   EphemeralChest,
   ActiveChallenge,
   ChallengeBannerKind,
+  PerkDrop,
+  ActivePerk,
   RunStatus,
   RunToast,
   WeaponRuntime,

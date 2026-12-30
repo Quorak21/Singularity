@@ -11,8 +11,7 @@ import {
   skipRunTime,
   spawnMiniBossNearPlayer,
   spawnBigBossNearPlayer,
-  spawnChallengeTerminalNearPlayer,
-  cycleForcedChallenge,
+  spawnPerkNearPlayer,
   stepGame,
   togglePause,
   drainSfxCues,
@@ -197,18 +196,11 @@ async function boot(): Promise<void> {
       }
       requireUi().updateHud(game);
     },
-    onDevSpawnChallengeTerminal: () => {
+    onDevSpawnPerk: () => {
       if (!game || game.status !== "playing") {
         return;
       }
-      spawnChallengeTerminalNearPlayer(game);
-      requireUi().updateHud(game);
-    },
-    onDevCycleChallenge: () => {
-      if (!game || (game.status !== "playing" && game.status !== "paused")) {
-        return;
-      }
-      cycleForcedChallenge(game);
+      spawnPerkNearPlayer(game);
       requireUi().updateHud(game);
     },
     getAudioSettings: () => audio.getSettings(),

@@ -406,7 +406,7 @@ describe("Terminaux de défi", () => {
     expect(dashGame.challengeBanner).toBe("fail");
   });
 
-  it("expose Spawn Terminal et le cycle de type F2, sans dépasser 3 terminaux", () => {
+  it("spawn un terminal près du joueur et cycle le type forcé, sans dépasser 3 terminaux", () => {
     const game = createGame({ seed: 3518, autoSpawn: false });
     isolate(game);
     expect(spawnChallengeTerminalNearPlayer(game)).not.toBeNull();
