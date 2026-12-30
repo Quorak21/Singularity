@@ -20,6 +20,7 @@ import type { DynamicEventId } from "../data/events";
 import { clampPointToArena } from "./arenaClamp";
 import { circlesOverlap } from "./collision";
 import { noteEnemyHit, notePlayerHit } from "./fx";
+import { clearGravityWells, spawnGravityWells } from "./gravity";
 import { nextEntityId } from "./ids";
 import { playerIgnoresDamage } from "./jammer";
 import { incomingPlayerDamage } from "./mastery";
@@ -198,11 +199,15 @@ function beginDynamicEvent(state: GameState, id: DynamicEventId): void {
   if (id === "energyOutage") {
     cancelEnergyOutageTelegraphs(state);
   }
+  if (id === "gravityShift") {
+    spawnGravityWells(state);
+  }
 }
 
 function endDynamicEvent(state: GameState): void {
   state.activeEvent = null;
   state.nextLightningStrikeMs = 0;
+  clearGravityWells(state);
 }
 
 function deferNextEvent(state: GameState, durationMs: number): void {
@@ -225,6 +230,9 @@ export function startDynamicEvent(state: GameState, id: DynamicEventId): boolean
     state.activeEvent.durationMs = def.durationMs;
     if (id === "energyOutage") {
       cancelEnergyOutageTelegraphs(state);
+    }
+    if (id === "gravityShift") {
+      spawnGravityWells(state);
     }
     deferNextEvent(state, def.durationMs);
     return true;

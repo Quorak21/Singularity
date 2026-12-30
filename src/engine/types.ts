@@ -319,6 +319,14 @@ export interface LightningStrike {
   playerDamage: number;
 }
 
+export interface GravityWell {
+  id: number;
+  x: number;
+  y: number;
+  radius: number;
+  coreRadius: number;
+}
+
 export interface GameState {
   status: RunStatus;
   timeMs: number;
@@ -357,6 +365,7 @@ export interface GameState {
   lastEventId: DynamicEventId | null;
   lightningStrikes: Array<LightningStrike>;
   nextLightningStrikeMs: number;
+  gravityWells: Array<GravityWell>;
   spawnBudget: number;
   specialistBudget: number;
   pendingSpawnId: string | null;

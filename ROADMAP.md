@@ -16,16 +16,6 @@ Slice 0 jouable : exo-squelettes, armes, roster, maîtrise, Hangar, lisibilité 
 
 ## Slice 1 — Map, coffres, boss, events
 
-### PR #30 — Review et stabilisation
-
-- Review du code jouable après élites, boss, paliers, obstacles et events
-- Correctifs : erreurs, failles de gameplay, code redondant ou mort, perf
-- Run toujours lançable en 1 clic dans le navigateur
-
-### PR #31 — Event : gravité changeante
-
-- Event temporaire qui modifie le déplacement
-
 ### PR #32 — Tour radio
 
 - 1 tour radio : rester vivant proche pendant la charge → objet aléatoire de sa pool
