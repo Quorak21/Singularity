@@ -69,7 +69,9 @@ La run dure **20 minutes** avant l’arrivée du Gros Boss. Elle se termine à l
 5. La run se termine à la mort de l'exo-squelette (Game Over) ou à la destruction du **Noyau Oméga** (Victoire). Rejouer relance avec l'exo-squelette sélectionné.
 6. Les stats de run alimentent la sauvegarde persistante.
 
-Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement, avec invulnérabilité pendant toute la durée du dash. Chaque ennemi a un cooldown de contact de `650 ms` ; plusieurs ennemis au contact infligent chacun leurs dégâts. Les projectiles, lasers et zones ne sont pas bloqués par un hit de contact récent. **Tab** : pause et stats live (niveau persistant des armes équipées). **E** : ouvrir un coffre à Scraps à portée, uniquement si le coût actuel est payable. L'écran titre ouvre le **Hangar** (armes, exo-squelettes, bonus partagés) ; **Échap** ou **Retour** ramène au titre.
+Contrôles : WASD, flèches, et ZQSD (AZERTY). Au level-up : clic ou **1 / 2 / 3**. Shift-gauche : Dash dans la direction du mouvement, avec invulnérabilité pendant toute la durée du dash. Chaque ennemi a un cooldown de contact de `650 ms` ; plusieurs ennemis au contact infligent chacun leurs dégâts. Les projectiles, lasers et zones ne sont pas bloqués par un hit de contact récent. Un hit sur l’exo-squelette teinte le sprite, affiche le montant, pulse la barre de PV et applique un shake caméra léger (`3–5 px`, HUD fixe). **Tab** : pause et stats live (niveau persistant des armes équipées). **E** : ouvrir un coffre à Scraps à portée, uniquement si le coût actuel est payable. **M** : mute. Volume et mute sont dans le menu pause et sur l’écran titre, persistés hors sauvegarde. L'écran titre ouvre le **Hangar** (armes, exo-squelettes, bonus partagés) ; **Échap** ou **Retour** ramène au titre.
+
+SFX greybox : sons courts synthétisés (oscillateurs, bruit, enveloppes), mix limité, pas de fichiers audio. L’audio final reste hors slice actuelle.
 
 ## Structure de build en run
 
@@ -366,7 +368,7 @@ Boucle de run : XP de run → level-up → 3 choix d’armes (nouvelle arme ou u
 - Éditeur de niveaux, campagnes narratives longues, cinématiques.
 - Craft complexe, inventaire à grilles.
 - Plus de 3 armes / 3 exo-squelettes avant que la meta persistante soit solide. Côté mobs : 5 archétypes de base par palier.
-- Audio final, localisation multi-langue, succès Steam, boutique.
+- Audio final, localisation multi-langue, succès Steam, boutique. Les SFX greybox actuels sont synthétisés en code (Web Audio) ; l’habillage audio définitif viendra plus tard.
 - Pathfinding avancé, physique ragdoll, 3D.
 - Compte cloud hors structure de save déjà versionnée pour Steam Cloud.
 - Housing (hangar / atelier cyber comme gold sink)

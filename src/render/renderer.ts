@@ -67,7 +67,7 @@ import {
   gravityShiftFade,
 } from "../data";
 import { isPlayerInChestRange } from "../engine/chests";
-import { cameraShakeOffset, formatExoMasteryPopup, formatFxNumber } from "../engine/fx";
+import { formatExoMasteryPopup, formatFxNumber, playerHitFade, playerHitKnockOffset } from "../engine/fx";
 import { bigBossLaserBeams, livingBigBoss } from "../engine/boss";
 import { isEnergyOutageActive } from "../engine/events";
 import { clipSegmentAgainstObstacles } from "../engine/obstacles";
@@ -447,11 +447,11 @@ function enemyHitColor(base: number, flashMs: number): number {
 }
 
 function playerHitColor(base: number, flashMs: number): number {
-  const fade = hitFade(flashMs);
+  const fade = playerHitFade(flashMs);
   if (fade <= 0) {
     return base;
   }
-  return mixRgb(base, 0xc4_3a_52, 0.48 * fade);
+  return mixRgb(base, 0xff_3d_58, 0.74 * fade);
 }
 
 function drawFxRing(gfx: Graphics, burst: FxBurst): void {
@@ -689,6 +689,9 @@ function popupLabel(popup: CombatPopup): string {
   if (popup.kind === "exo") {
     return formatExoMasteryPopup();
   }
+  if (popup.kind === "hurt") {
+    return `-${amount}`;
+  }
   return amount;
 }
 
@@ -698,6 +701,9 @@ function popupFill(popup: CombatPopup): number {
   }
   if (popup.kind === "exo") {
     return 0xff_c1_4a;
+  }
+  if (popup.kind === "hurt") {
+    return 0xff_4d_6d;
   }
   return 0xff_e8_c8;
 }
@@ -964,8 +970,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     const viewH = app.screen.height;
     const camX = state?.player.x ?? 0;
     const camY = state?.player.y ?? 0;
-    const shake = state ? cameraShakeOffset(state) : { x: 0, y: 0 };
-    world.position.set(viewW / 2 - camX + shake.x, viewH / 2 - camY + shake.y);
+    world.position.set(viewW / 2 - camX, viewH / 2 - camY);
 
     const outageTarget = state && isEnergyOutageActive(state) ? 1 : 0;
     energyOutageBlend += (outageTarget - energyOutageBlend) * ENERGY_OUTAGE_AMBIANCE_FADE;
@@ -1540,6 +1545,9 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     }
 
     const player = state.player;
+    const knock = playerHitKnockOffset(state);
+    const drawX = player.x + knock.x;
+    const drawY = player.y + knock.y;
     for (const ghost of player.dashTrail) {
       const fade = ghost.lifeMs / ghost.maxLifeMs;
       drawChassisBody(playerGfx, chassis.shape, ghost.x, ghost.y, player.radius * (0.55 + 0.35 * fade));
@@ -1552,41 +1560,41 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       ? 0xb8_f7_ff
       : playerHitColor(chassis.color, player.hitFlashMs);
     const outlinePad = chassis.shape === "circle" ? 5 : 6;
-    drawChassisBody(playerGfx, chassis.shape, player.x, player.y, player.radius + outlinePad);
+    drawChassisBody(playerGfx, chassis.shape, drawX, drawY, player.radius + outlinePad);
     playerGfx.stroke({
       width: player.dashing ? 3 : 2,
       color: player.dashing ? 0xe8_fb_ff : chassis.color,
       alpha: player.dashing ? 0.72 : chassis.shape === "circle" ? 0.35 : 0.45,
     });
-    drawChassisBody(playerGfx, chassis.shape, player.x, player.y, player.radius);
+    drawChassisBody(playerGfx, chassis.shape, drawX, drawY, player.radius);
     playerGfx.fill({ color: playerColor, alpha: chassis.shape === "diamond" ? 0.96 : 0.95 });
     if (chassis.shape === "octagon") {
-      drawRegularPolygon(playerGfx, player.x, player.y, player.radius * 0.58, 6, -Math.PI / 6);
+      drawRegularPolygon(playerGfx, drawX, drawY, player.radius * 0.58, 6, -Math.PI / 6);
       playerGfx.fill({ color: chassis.accent, alpha: 0.92 });
-      drawOctagon(playerGfx, player.x, player.y, player.radius * 0.28);
+      drawOctagon(playerGfx, drawX, drawY, player.radius * 0.28);
       playerGfx.fill({ color: 0xff_e7_b0, alpha: 0.95 });
     } else {
       drawChassisBody(
         playerGfx,
         chassis.shape,
-        player.x,
-        player.y,
+        drawX,
+        drawY,
         player.radius * (chassis.shape === "diamond" ? 0.42 : 0.45),
       );
       playerGfx.fill({ color: chassis.accent, alpha: 0.95 });
     }
     if (chassis.shape === "diamond") {
       const spark = 5 + (player.dashing ? 2 : 0);
-      playerGfx.moveTo(player.x - spark, player.y - player.radius - 3);
-      playerGfx.lineTo(player.x - 1, player.y - player.radius + 4);
-      playerGfx.lineTo(player.x + 2, player.y - player.radius - 1);
-      playerGfx.lineTo(player.x + spark, player.y - player.radius - 6);
+      playerGfx.moveTo(drawX - spark, drawY - player.radius - 3);
+      playerGfx.lineTo(drawX - 1, drawY - player.radius + 4);
+      playerGfx.lineTo(drawX + 2, drawY - player.radius - 1);
+      playerGfx.lineTo(drawX + spark, drawY - player.radius - 6);
       playerGfx.stroke({ width: 2, color: chassis.accent, alpha: 0.95 });
     }
-    playerGfx.moveTo(player.x, player.y);
+    playerGfx.moveTo(drawX, drawY);
     playerGfx.lineTo(
-      player.x + player.facingX * (player.radius + 8),
-      player.y + player.facingY * (player.radius + 8),
+      drawX + player.facingX * (player.radius + 8),
+      drawY + player.facingY * (player.radius + 8),
     );
     playerGfx.stroke({ width: 2, color: chassis.accent, alpha: 0.9 });
 
@@ -1594,23 +1602,24 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       drawChassisBody(
         playerGfx,
         chassis.shape,
-        player.x,
-        player.y,
+        drawX,
+        drawY,
         player.radius + (chassis.shape === "circle" ? 10 : 11),
       );
       playerGfx.stroke({ width: 2, color: 0x7a_f0_ff, alpha: 0.62 });
     } else if (player.hitFlashMs > 0) {
+      const hitPulse = playerHitFade(player.hitFlashMs);
       drawChassisBody(
         playerGfx,
         chassis.shape,
-        player.x,
-        player.y,
+        drawX,
+        drawY,
         player.radius + (chassis.shape === "circle" ? 8 : 9),
       );
       playerGfx.stroke({
         width: 2,
-        color: 0xc4_3a_52,
-        alpha: 0.28 + 0.32 * hitFade(player.hitFlashMs),
+        color: 0xff_4d_6d,
+        alpha: 0.34 + 0.38 * hitPulse,
       });
     }
 
@@ -1700,14 +1709,15 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       popupLabelIndex += 1;
       const fade = Math.max(0, popup.lifeMs / Math.max(1, popup.maxLifeMs));
       const exoCue = popup.kind === "exo";
+      const hurtCue = popup.kind === "hurt";
       label.visible = true;
       label.text = popupLabel(popup);
       label.x = popup.x;
       label.y = popup.y;
-      label.alpha = exoCue ? 0.35 + 0.65 * fade : 0.25 + 0.75 * fade;
-      label.style.fontSize = exoCue ? 20 : 13;
+      label.alpha = exoCue ? 0.35 + 0.65 * fade : hurtCue ? 0.4 + 0.6 * fade : 0.25 + 0.75 * fade;
+      label.style.fontSize = exoCue ? 20 : hurtCue ? 16 : 13;
       label.style.fontWeight = "700";
-      label.style.stroke = { color: 0x07_09_0d, width: exoCue ? 4.5 : 3 };
+      label.style.stroke = { color: 0x07_09_0d, width: exoCue ? 4.5 : hurtCue ? 3.5 : 3 };
       label.style.fill = exoCue ? 0xff_e7_a0 : popupFill(popup);
     }
 

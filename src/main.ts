@@ -22,8 +22,11 @@ import {
   stepGame,
   togglePause,
   weaponsAtMasteryCap,
+  drainSfxCues,
 } from "./engine";
 import type { GameState } from "./engine/types";
+import { cameraShakeOffset } from "./engine/fx";
+import { createAudioPlayer } from "./audio";
 import { createRenderer } from "./render/renderer";
 import {
   applyRunMastery,
@@ -42,13 +45,28 @@ import type { GameUi } from "./ui";
 
 const gameMount = document.querySelector<HTMLElement>("#game-mount");
 const uiMount = document.querySelector<HTMLElement>("#ui-mount");
+const screenHost = document.querySelector<HTMLElement>("#app"); // pragma: allowlist secret
 
-if (!gameMount || !uiMount) {
-  throw new Error("Missing #game-mount or #ui-mount");
+if (!gameMount || !uiMount || !screenHost) {
+  throw new Error("Missing game mount, UI mount or screen container");
 }
 
 const mountGame = gameMount;
 const mountUi = uiMount;
+const mountApp = screenHost;
+
+function applyScreenShake(state: GameState | null): void {
+  const frozen =
+    !state ||
+    state.status === "paused" ||
+    state.status === "levelup" ||
+    state.status === "gameover" ||
+    state.status === "victory";
+  const offset = frozen || !state ? { x: 0, y: 0 } : cameraShakeOffset(state);
+  const x = offset.x === 0 ? 0 : offset.x;
+  const y = offset.y === 0 ? 0 : offset.y;
+  mountApp.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+}
 
 async function boot(): Promise<void> {
   let save: SaveData = loadSave();
@@ -62,6 +80,13 @@ async function boot(): Promise<void> {
 
   const renderer = await createRenderer(mountGame);
   const keyboard = createKeyboardController();
+  const audio = createAudioPlayer();
+
+  const unlockAudio = (): void => {
+    audio.unlock();
+  };
+  window.addEventListener("pointerdown", unlockAudio);
+  window.addEventListener("keydown", unlockAudio);
 
   const requireUi = (): GameUi => {
     const current = uiBox.current;
@@ -296,6 +321,13 @@ async function boot(): Promise<void> {
       startDynamicEvent(game, "gravityShift");
       requireUi().updateHud(game);
     },
+    getAudioSettings: () => audio.getSettings(),
+    onAudioVolume: (volume: number) => {
+      audio.setVolume(volume);
+    },
+    onAudioMuteToggle: () => {
+      audio.toggleMute();
+    },
     onDevAddScraps: () => {
       if (!game || !addDevScraps(game)) {
         return;
@@ -413,14 +445,24 @@ async function boot(): Promise<void> {
       }
 
       ui.updateHud(game);
+      audio.setPaused(game.status === "paused" || game.status === "levelup");
+      audio.playCues(drainSfxCues(game));
     },
     () => {
       renderer.draw(game);
+      applyScreenShake(game);
     },
   );
 
   window.addEventListener("resize", () => {
     renderer.resize();
+  });
+
+  window.addEventListener("keydown", (event) => {
+    if (event.code === "KeyM" && !event.repeat) {
+      audio.toggleMute();
+      requireUi().refreshAudioSettings();
+    }
   });
 
   if (import.meta.env.DEV) {

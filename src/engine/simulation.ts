@@ -113,6 +113,7 @@ import {
 } from "./support";
 import {
   createCameraShake,
+  createPlayerKnock,
   noteEnemyHit,
   notePlayerHit,
   spawnDashRipple,
@@ -124,6 +125,7 @@ import {
   spawnScrapAbsorb,
   updateCombatFx,
 } from "./fx";
+import { queueSfx } from "./sfx";
 import type { CreateGameOptions, EnemyState, GameState, WeaponRuntime } from "./types";
 import { computeSharedBonuses, createDefaultWeaponMastery } from "../data/mastery";
 import { weaponOverclockLevel } from "../data/overclock";
@@ -319,6 +321,8 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     popups: [],
     shards: [],
     cameraShake: createCameraShake(),
+    playerKnock: createPlayerKnock(),
+    sfxCues: [],
     chains: [],
     lasers: [],
     jammerZones: [],
@@ -395,10 +399,13 @@ export function togglePause(state: GameState): boolean {
 function resetCameraShake(state: GameState): void {
   state.cameraShake.remainingMs = 0;
   state.cameraShake.amplitude = 0;
+  state.playerKnock.remainingMs = 0;
+  state.playerKnock.amplitude = 0;
 }
 
 function completeVictory(state: GameState): void {
   state.status = "victory";
+  queueSfx(state, "victory");
   resetCameraShake(state);
 }
 
@@ -429,6 +436,7 @@ export function skipRunTime(state: GameState, deltaMs = DEV_RUN_TIME_SKIP_MS): b
     if (state.player.hp <= 0) {
       state.timeMs = Math.min(state.timeMs, RUN_DURATION_MS);
       state.status = "gameover";
+      queueSfx(state, "gameOver");
       resetCameraShake(state);
       return true;
     }
@@ -463,6 +471,7 @@ function resolveRunClock(state: GameState): void {
     return;
   }
   if (state.player.hp <= 0 || state.status === "gameover") {
+    queueSfx(state, "gameOver");
     state.status = "gameover";
     resetCameraShake(state);
     return;
@@ -686,13 +695,18 @@ function updateKiteEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt:
   }
 }
 
+function applyIncomingPlayerHit(state: GameState, damage: number): void {
+  const before = state.player.hp;
+  state.player.hp = Math.max(0, before - incomingPlayerDamage(state, damage));
+  notePlayerHit(state, before - state.player.hp);
+}
+
 function applyLaserHit(state: GameState, damage: number): void {
   if (playerIgnoresDamage(state)) {
     return;
   }
 
-  state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, damage));
-  notePlayerHit(state);
+  applyIncomingPlayerHit(state, damage);
   if (state.player.hp <= 0) {
     state.status = "gameover";
   }
@@ -822,6 +836,7 @@ function updateSnipeEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt
     enemy.aimLocked = false;
     enemy.aimX = state.player.x;
     enemy.aimY = state.player.y;
+    queueSfx(state, "sniperCharge");
   }
 }
 
@@ -1441,8 +1456,7 @@ function applyEnemyProjectileHit(state: GameState, projectile: GameState["projec
     return false;
   }
 
-  state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, projectile.damage));
-  notePlayerHit(state);
+  applyIncomingPlayerHit(state, projectile.damage);
   if (state.player.hp <= 0) {
     state.status = "gameover";
   }
@@ -1641,7 +1655,6 @@ function tickContactCooldowns(state: GameState, dt: number): void {
 
 function applyContactDamage(state: GameState, dt: number): void {
   tickContactCooldowns(state, dt);
-  state.player.hitFlashMs = Math.max(0, state.player.hitFlashMs - dt * 1000);
   const ignoring = playerIgnoresDamage(state);
 
   enemyHash.rebuild(state.enemies);
@@ -1668,8 +1681,7 @@ function applyContactDamage(state: GameState, dt: number): void {
       if (ignoring) {
         continue;
       }
-      state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, enemy.contactDamage));
-      notePlayerHit(state);
+      applyIncomingPlayerHit(state, enemy.contactDamage);
       if (state.player.hp <= 0) {
         state.status = "gameover";
         return;
@@ -1756,6 +1768,7 @@ export function applyUpgrade(state: GameState, upgradeId: string): boolean {
 
   state.pendingLevelUps = Math.max(0, state.pendingLevelUps - 1);
   state.pendingUpgrades = [];
+  queueSfx(state, "cardPick");
   state.status = "playing";
   openLevelUpIfNeeded(state);
   return true;

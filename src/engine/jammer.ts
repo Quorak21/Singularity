@@ -106,8 +106,9 @@ export function applyJammerZoneDamage(state: GameState, dt: number): boolean {
       break;
     }
     state.jammerTickMs -= interval;
-    state.player.hp = Math.max(0, state.player.hp - incomingPlayerDamage(state, damage));
-    notePlayerHit(state);
+    const before = state.player.hp;
+    state.player.hp = Math.max(0, before - incomingPlayerDamage(state, damage));
+    notePlayerHit(state, before - state.player.hp);
     hit = true;
     if (state.player.hp <= 0) {
       state.status = "gameover";

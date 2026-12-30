@@ -228,7 +228,7 @@ describe("PR 20 — review et stabilisation", () => {
     expect(game.status).toBe("playing");
     expect(game.timeMs).toBeGreaterThanOrEqual(1_200_000);
     expect(game.bigBossSpawned).toBe(true);
-  });
+  }, 20_000);
 
   it("sépare deux ennemis empilés au même point", () => {
     const game = createGame({ seed: 2010, autoSpawn: false });

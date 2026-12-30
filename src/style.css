@@ -42,6 +42,10 @@ body,
   background: var(--bg);
 }
 
+#app {
+  transform: translate3d(0, 0, 0);
+}
+
 #game-mount,
 #ui-mount {
   position: absolute;
@@ -126,6 +130,10 @@ body,
   height: 8px;
   background: rgba(255, 255, 255, 0.08);
   overflow: hidden;
+}
+
+.bar.hp.hit > span {
+  background: #ff6b82;
 }
 
 .bar.hp.low {
@@ -417,6 +425,30 @@ body,
 
 .hud-scraps {
   color: var(--amber);
+}
+
+.audio-settings {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.audio-settings .hud-label {
+  min-width: 92px;
+}
+
+.audio-volume {
+  width: 92px;
+  accent-color: var(--cyan);
+}
+
+.audio-mute {
+  padding: 4px 8px;
+  font-size: 11px;
 }
 
 .hud-hint {

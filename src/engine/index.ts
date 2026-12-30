@@ -58,11 +58,14 @@ export {
   weaponsAtMasteryCap,
 } from "./mastery";
 export {
-  cameraShakeOffset,
   formatExoMasteryPopup,
   formatFxNumber,
   noteEnemyHit,
   notePlayerHit,
+  playerHitFade,
+  cameraShakeOffset,
+  playerHitKnockOffset,
+  playerHitShakeAmplitude,
   spawnDashRipple,
   spawnDeathShards,
   spawnExoMasteryLevelFx,
@@ -74,6 +77,7 @@ export {
   spawnScrapAbsorb,
   updateCombatFx,
 } from "./fx";
+export { drainSfxCues, queueSfx } from "./sfx";
 export {
   applyUpgrade,
   createGame,

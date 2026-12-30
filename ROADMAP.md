@@ -176,4 +176,4 @@ Slice 0 jouable : exo-squelettes, armes, roster, maîtrise, Hangar, lisibilité 
 - Intro légère en cases de BD : campagne, IA compagnon tuto, Singularité terminée, armoire à exo-squelettes
 - Arc de biomes : village de campagne → désert → usine → base du boss ultime
 
-Les PR suivantes (audio, succès, housing hangar / atelier cyber) n’ouvrent qu’après une core loop + meta persistante stables. Le **housing** reste hors v1.
+Les SFX greybox synthétisés sont en place. L’audio final, les succès et le housing hangar / atelier cyber n’ouvrent qu’après une core loop + meta persistante stables. Le **housing** reste hors v1.
