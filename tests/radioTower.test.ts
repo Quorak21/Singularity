@@ -4,7 +4,7 @@ import {
   MINI_BOSS_TIME_MS,
   RADIO_TOWER_CHARGE_MS,
   RADIO_TOWER_CHARGE_RADIUS,
-  RADIO_TOWER_PRESSURE_PER_SEC,
+  RADIO_TOWER_SPAWN_MARGIN,
   formatRadioTowerChargeHud,
   RADIO_TOWER_FIRST_MS,
   RADIO_TOWER_INTERVAL_MS,
@@ -25,6 +25,11 @@ import {
   spawnRadioTower,
   spawnRadioTowerNearPlayer,
 } from "../src/engine/radioTower";
+import {
+  spawnEliteNearPlayer,
+  spawnFormationById,
+  tickSpawnDirector,
+} from "../src/engine/spawn";
 import { drainSfxCues } from "../src/engine/sfx";
 import { createGame, stepGame } from "../src/engine/simulation";
 import type { GameState, RadioTower } from "../src/engine/types";
@@ -65,7 +70,6 @@ describe("Tour radio", () => {
     expect(RADIO_TOWER_INTERVAL_MS).toBe(240_000);
     expect(RADIO_TOWER_MAX_ACTIVE).toBe(3);
     expect(RADIO_TOWER_CHARGE_MS).toBe(7000);
-    expect(RADIO_TOWER_PRESSURE_PER_SEC).toBeGreaterThan(4);
     expect(formatRadioTowerChargeHud(3500)).toBe("3.5 s");
 
     const game = createGame({ seed: 3401, autoSpawn: true });
@@ -197,7 +201,7 @@ describe("Tour radio", () => {
     expect(game.runObjects[CAPACITOR_OBJECT_ID]).toBe(objectsAfter);
   });
 
-  it("fait converger une pression extra pendant la charge", () => {
+  it("n'ajoute aucun spawn extra pendant la charge", () => {
     const game = createGame({ seed: 3406, autoSpawn: false });
     isolate(game);
     const tower = spawnRadioTowerNearPlayer(game);
@@ -206,13 +210,36 @@ describe("Tour radio", () => {
       return;
     }
     standInTower(game, tower);
-    const before = game.enemies.length;
-    stepMs(game, 1800);
-    expect(game.enemies.length).toBeGreaterThan(before);
-    const nearby = game.enemies.filter(
-      (enemy) => Math.hypot(enemy.x - tower.x, enemy.y - tower.y) <= 220,
-    );
-    expect(nearby.length).toBeGreaterThan(0);
+    stepMs(game, 2200);
+    expect(game.enemies).toHaveLength(0);
+    expect(tower.chargeMs).toBeGreaterThan(2000);
+  });
+
+  it("interdit tout spawn d'ennemi dans la zone de la tour et sa marge", () => {
+    const game = createGame({ seed: 3410, autoSpawn: false });
+    isolate(game);
+    game.timeMs = 180_000;
+    const tower = spawnRadioTowerNearPlayer(game);
+    expect(tower).not.toBeNull();
+    if (!tower) {
+      return;
+    }
+    standOutsideTower(game, tower);
+    game.spawnBudget = 40;
+    game.specialistBudget = 20;
+    const minDist = RADIO_TOWER_CHARGE_RADIUS + RADIO_TOWER_SPAWN_MARGIN;
+    for (let i = 0; i < 90; i += 1) {
+      tickSpawnDirector(game, FIXED_DT);
+    }
+    spawnFormationById(game, "essaim");
+    spawnEliteNearPlayer(game, "scrapDrone");
+    expect(game.enemies.length).toBeGreaterThan(0);
+    for (const enemy of game.enemies) {
+      expect(Math.hypot(enemy.x - tower.x, enemy.y - tower.y)).toBeGreaterThanOrEqual(minDist);
+      expect(Math.hypot(enemy.x - game.player.x, enemy.y - game.player.y)).toBeGreaterThan(
+        game.player.radius + enemy.radius,
+      );
+    }
   });
 
   it("reste active pendant la Panne énergétique et l'Anomalie gravitationnelle", () => {

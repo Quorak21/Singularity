@@ -338,7 +338,6 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     radioTowers: [],
     nextRadioTowerMs: RADIO_TOWER_FIRST_MS,
     radioTowerHudMs: 0,
-    radioTowerPressureBudget: 0,
     spawnBudget: SPAWN_DIRECTOR.startingBudget,
     specialistBudget: SPAWN_DIRECTOR.startingSpecialistBudget,
     pendingSpawnId: null,

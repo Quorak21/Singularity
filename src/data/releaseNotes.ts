@@ -9,7 +9,7 @@ export interface ReleaseNoteEntry {
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
   {
     title: "Tour radio",
-    detail: "Jusqu'à 3 tours radio restent sur la map. Rester 7 s dans le rayon charge la tour et donne un objet de sa pool. Sortir remet la charge à 0. La progression se lit sur l'anneau, le cercle au sol et la barre HUD. Une tour terminée ne se recharge plus.",
+    detail: "Jusqu'à 3 tours radio restent sur la map. Rester 7 s dans le rayon charge la tour et donne un objet de sa pool. Sortir remet la charge à 0. Aucun spawn extra, et aucun ennemi n'apparaît dans la zone de la tour. Une tour terminée ne se recharge plus.",
   },
   {
     title: "Feedback de hit joueur",

@@ -23,12 +23,8 @@ export const RADIO_TOWER_FADE_IN_MS = 480;
 export const RADIO_TOWER_CHARGE_RESET_MS = 420;
 export const RADIO_TOWER_HUD_MS = 2600;
 export const RADIO_TOWER_TOAST_LIFE_MS = 1100;
-
-/** Budget de masse extra autour de la tour pendant la charge de 7 s. */
-export const RADIO_TOWER_PRESSURE_PER_SEC = 6.8;
-export const RADIO_TOWER_PRESSURE_SPAWN_MIN = 78;
-export const RADIO_TOWER_PRESSURE_SPAWN_MAX = 148;
-export const RADIO_TOWER_PRESSURE_MAX_BANK = 6;
+/** Aucun ennemi ne spawn dans le rayon de charge plus cette marge. */
+export const RADIO_TOWER_SPAWN_MARGIN = 120;
 
 export const RADIO_TOWER_MAST_COLOR = 0x8a_96_9e;
 export const RADIO_TOWER_FRAME_COLOR = 0xc5_d0_d6;

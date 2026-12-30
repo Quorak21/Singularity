@@ -16,6 +16,8 @@ import {
   MINI_BOSS_ENEMY_ID,
   MINI_BOSS_RADIUS,
   MINI_BOSS_TIME_MS,
+  RADIO_TOWER_CHARGE_RADIUS,
+  RADIO_TOWER_SPAWN_MARGIN,
   RELAY_ENEMY_ID,
   RUN_DURATION_MS,
   SCRAP_DRONE_ENEMY_ID,
@@ -331,11 +333,28 @@ function farEnoughFromPlayer(state: GameState, x: number, y: number, enemyRadius
   return dx * dx + dy * dy >= gap * gap;
 }
 
+function clearOfRadioTowerZones(state: GameState, x: number, y: number): boolean {
+  const minDist = RADIO_TOWER_CHARGE_RADIUS + RADIO_TOWER_SPAWN_MARGIN;
+  const minSq = minDist * minDist;
+  for (const tower of state.radioTowers) {
+    if (tower.completed) {
+      continue;
+    }
+    const dx = x - tower.x;
+    const dy = y - tower.y;
+    if (dx * dx + dy * dy < minSq) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function isSafeSpawn(state: GameState, x: number, y: number, radius: number): boolean {
   return (
     insideArena(x, y, radius) &&
     farEnoughFromPlayer(state, x, y, radius) &&
-    isClearOfObstacles(state, x, y, radius)
+    isClearOfObstacles(state, x, y, radius) &&
+    clearOfRadioTowerZones(state, x, y)
   );
 }
 
@@ -678,6 +697,9 @@ export function spawnEliteNearPlayer(state: GameState, enemyId: string): EnemySt
     return placed;
   }
   const fallback = farthestSafePoint(state, radius);
+  if (!isSafeSpawn(state, fallback.x, fallback.y, radius)) {
+    return null;
+  }
   return spawnEnemy(state, enemyId, fallback.x, fallback.y, true);
 }
 

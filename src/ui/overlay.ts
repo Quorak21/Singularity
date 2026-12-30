@@ -1,5 +1,4 @@
 import {
-  BIG_BOSS_ENEMY_ID,
   BIG_BOSS_NAME,
   BIG_BOSS_PHASE2_HP_RATIO,
   CHANGELOG,
@@ -7,17 +6,12 @@ import {
   DEFAULT_CHASSIS_ID,
   DEFAULT_DIFFICULTY_TIER,
   DIFFICULTY_TIERS,
-  ENEMIES,
   GAME_VERSION,
   MAX_DIFFICULTY_TIER,
   TIER_2_UNLOCK_HINT,
-  MINI_BOSS_ENEMY_ID,
   MINI_BOSS_NAME,
   OBJECTS,
   ROADMAP_MILESTONES,
-  SCRAP_DRONE_ENEMY_ID,
-  SHOOTER_ENEMY_ID,
-  SPAWN_DIRECTOR,
   formatRunObjectLine,
   weaponOverclockLevel,
   clampSelectedTier,
@@ -97,8 +91,6 @@ export interface UiHandlers {
   onChooseUpgrade: (upgradeId: string) => void;
   onResume: () => void;
   onResetSave: () => void;
-  onDevSpawnEnemy?: (enemyId: string) => void;
-  onDevSpawnElite?: (enemyId: string) => void;
   onDevSpawnMiniBoss?: () => void;
   onDevSpawnBigBoss?: () => void;
   onDevJumpMiniBossNear?: () => void;
@@ -107,7 +99,6 @@ export interface UiHandlers {
   onDevChassisToCap?: () => void;
   onDevSkipRunTime?: () => void;
   onDevJumpNearEnd?: () => void;
-  onDevSpawnFormation?: (formationId: string) => void;
   onDevAddScraps?: () => void;
   onDevUnlockTier2?: () => void;
   onDevStartLightningStorm?: () => void;
@@ -271,28 +262,13 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     const devList = el("div", "dev-panel-list");
     const masteryTitle = el("div", "dev-panel-title", "DEV · MAÎTRISE / OVERCLOCK");
     const masteryList = el("div", "dev-panel-list");
-    for (const def of Object.values(ENEMIES)) {
-      if (def.id === MINI_BOSS_ENEMY_ID || def.id === BIG_BOSS_ENEMY_ID) {
-        continue;
-      }
-      const button = el("button", "dev-spawn interactive", def.name);
-      button.type = "button";
-      button.addEventListener("click", () => handlers.onDevSpawnEnemy?.(def.id));
-      devList.append(button);
-    }
-    const eliteHunterBtn = el("button", "dev-spawn interactive", "Élite Chasseur");
-    eliteHunterBtn.type = "button";
-    eliteHunterBtn.addEventListener("click", () => handlers.onDevSpawnElite?.(SCRAP_DRONE_ENEMY_ID));
-    const eliteShooterBtn = el("button", "dev-spawn interactive", "Élite Tireur");
-    eliteShooterBtn.type = "button";
-    eliteShooterBtn.addEventListener("click", () => handlers.onDevSpawnElite?.(SHOOTER_ENEMY_ID));
     const miniBossBtn = el("button", "dev-spawn interactive", "Spawn Mini-boss");
     miniBossBtn.type = "button";
     miniBossBtn.addEventListener("click", () => handlers.onDevSpawnMiniBoss?.());
     const bigBossBtn = el("button", "dev-spawn interactive", "Spawn Gros Boss");
     bigBossBtn.type = "button";
     bigBossBtn.addEventListener("click", () => handlers.onDevSpawnBigBoss?.());
-    devList.append(eliteHunterBtn, eliteShooterBtn, miniBossBtn, bigBossBtn);
+    devList.append(miniBossBtn, bigBossBtn);
     const capBtn = el("button", "dev-spawn interactive", "Armes → Nv 100");
     capBtn.type = "button";
     capBtn.addEventListener("click", () => handlers.onDevWeaponsToCap?.());
@@ -351,14 +327,6 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     chargeRadioBtn.type = "button";
     chargeRadioBtn.addEventListener("click", () => handlers.onDevChargeRadioTower?.());
     radioList.append(spawnRadioBtn, chargeRadioBtn);
-    const formationTitle = el("div", "dev-panel-title", "DEV · FORMATIONS");
-    const formationList = el("div", "dev-panel-list");
-    for (const formation of SPAWN_DIRECTOR.formations) {
-      const button = el("button", "dev-spawn interactive", formation.name);
-      button.type = "button";
-      button.addEventListener("click", () => handlers.onDevSpawnFormation?.(formation.id));
-      formationList.append(button);
-    }
     devPanel.append(
       devTitle,
       devList,
@@ -374,8 +342,6 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       eventList,
       radioTitle,
       radioList,
-      formationTitle,
-      formationList,
     );
   }
 

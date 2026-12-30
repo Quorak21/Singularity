@@ -13,11 +13,8 @@ import {
   refreshLiveMasteryBonuses,
   skipRunTime,
   snapshotMasteryBaseline,
-  spawnEliteNearPlayer,
-  spawnEnemyNearPlayer,
   spawnMiniBossNearPlayer,
   spawnBigBossNearPlayer,
-  spawnFormationById,
   spawnRadioTowerNearPlayer,
   completeRadioTowerCharge,
   startDynamicEvent,
@@ -224,18 +221,6 @@ async function boot(): Promise<void> {
       save = resetSave();
       requireUi().refreshMenu(save);
     },
-    onDevSpawnEnemy: (enemyId: string) => {
-      if (!game || game.status !== "playing") {
-        return;
-      }
-      spawnEnemyNearPlayer(game, enemyId);
-    },
-    onDevSpawnElite: (enemyId: string) => {
-      if (!game || game.status !== "playing") {
-        return;
-      }
-      spawnEliteNearPlayer(game, enemyId);
-    },
     onDevSpawnMiniBoss: () => {
       if (!game || game.status !== "playing") {
         return;
@@ -278,12 +263,6 @@ async function boot(): Promise<void> {
         return;
       }
       requireUi().updateHud(game);
-    },
-    onDevSpawnFormation: (formationId: string) => {
-      if (!game || game.status !== "playing") {
-        return;
-      }
-      spawnFormationById(game, formationId);
     },
     onDevUnlockTier2: () => {
       save = unlockDifficultyTier(save, MAX_DIFFICULTY_TIER);

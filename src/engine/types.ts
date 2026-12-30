@@ -390,7 +390,6 @@ export interface GameState {
   radioTowers: Array<RadioTower>;
   nextRadioTowerMs: number;
   radioTowerHudMs: number;
-  radioTowerPressureBudget: number;
   spawnBudget: number;
   specialistBudget: number;
   pendingSpawnId: string | null;

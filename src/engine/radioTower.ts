@@ -1,7 +1,5 @@
 import {
   ARENA,
-  ENEMIES,
-  MAX_ENEMIES,
   RADIO_TOWER_BODY_RADIUS,
   RADIO_TOWER_CHARGE_MS,
   RADIO_TOWER_CHARGE_RADIUS,
@@ -13,17 +11,10 @@ import {
   RADIO_TOWER_NEAR_PLAYER_DIST,
   RADIO_TOWER_OBJECT_POOL,
   RADIO_TOWER_PLACE_ATTEMPTS,
-  RADIO_TOWER_PRESSURE_MAX_BANK,
-  RADIO_TOWER_PRESSURE_PER_SEC,
-  RADIO_TOWER_PRESSURE_SPAWN_MAX,
-  RADIO_TOWER_PRESSURE_SPAWN_MIN,
   RADIO_TOWER_SPAWN_MAX_DIST,
   RADIO_TOWER_SPAWN_MIN_DIST,
   RADIO_TOWER_TOAST_LIFE_MS,
   RADIO_TOWER_WALL_MARGIN,
-  SCRAP_DRONE_ENEMY_ID,
-  SHOOTER_ENEMY_ID,
-  SPAWN_DIRECTOR,
   nextRadioTowerBossWindowResumeMs,
   radioTowerOverlapsBossWindow,
 } from "../data";
@@ -32,7 +23,6 @@ import { spawnChestOpenFx } from "./fx";
 import { nextEntityId } from "./ids";
 import { isClearOfObstacles } from "./obstacles";
 import { queueSfx } from "./sfx";
-import { spawnEnemy } from "./spawn";
 import type { GameState, RadioTower } from "./types";
 
 function towerCenterLimit(): { maxX: number; maxY: number } {
@@ -231,73 +221,6 @@ export function completeRadioTowerCharge(state: GameState): boolean {
   return true;
 }
 
-const SHOOTER_UNLOCK_MS =
-  SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === SHOOTER_ENEMY_ID)?.unlockTimeMs ?? 0;
-
-function pressureEnemyId(state: GameState): string {
-  if (state.timeMs >= SHOOTER_UNLOCK_MS && ENEMIES[SHOOTER_ENEMY_ID] && state.rng.next() < 0.28) {
-    return SHOOTER_ENEMY_ID;
-  }
-  return SCRAP_DRONE_ENEMY_ID;
-}
-
-function trySpawnPressureEnemy(state: GameState, tower: RadioTower): boolean {
-  if (state.enemies.length >= MAX_ENEMIES) {
-    return false;
-  }
-  const enemyId = pressureEnemyId(state);
-  const def = ENEMIES[enemyId];
-  if (!def) {
-    return false;
-  }
-  for (let attempt = 0; attempt < 12; attempt += 1) {
-    const angle = state.rng.range(0, Math.PI * 2);
-    const dist = state.rng.range(RADIO_TOWER_PRESSURE_SPAWN_MIN, RADIO_TOWER_PRESSURE_SPAWN_MAX);
-    const x = tower.x + Math.cos(angle) * dist;
-    const y = tower.y + Math.sin(angle) * dist;
-    if (!isClearOfObstacles(state, x, y, def.radius)) {
-      continue;
-    }
-    spawnEnemy(state, enemyId, x, y);
-    return true;
-  }
-  return false;
-}
-
-function tickTowerPressure(state: GameState, dt: number): void {
-  let charging = false;
-  for (const tower of state.radioTowers) {
-    if (tower.charging && !tower.completed) {
-      charging = true;
-      break;
-    }
-  }
-  if (!charging) {
-    state.radioTowerPressureBudget = 0;
-    return;
-  }
-  state.radioTowerPressureBudget = Math.min(
-    RADIO_TOWER_PRESSURE_MAX_BANK,
-    state.radioTowerPressureBudget + RADIO_TOWER_PRESSURE_PER_SEC * dt,
-  );
-  while (state.radioTowerPressureBudget >= 1) {
-    let spawned = false;
-    for (const tower of state.radioTowers) {
-      if (!tower.charging || tower.completed) {
-        continue;
-      }
-      if (trySpawnPressureEnemy(state, tower)) {
-        spawned = true;
-        break;
-      }
-    }
-    if (!spawned) {
-      break;
-    }
-    state.radioTowerPressureBudget -= 1;
-  }
-}
-
 function tickTowerCharge(state: GameState, dt: number): void {
   const dtMs = dt * 1000;
   const resetDrain =
@@ -360,6 +283,5 @@ export function tickRadioTowers(state: GameState, dt: number): void {
   }
   maybeSpawnScheduledRadioTower(state);
   tickTowerCharge(state, dt);
-  tickTowerPressure(state, dt);
 }
 
