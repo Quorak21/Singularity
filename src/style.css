@@ -419,6 +419,43 @@ body,
   text-align: center;
 }
 
+.hud-radio-charge {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 240px;
+  padding: 8px 16px 10px;
+  background: var(--panel);
+  border: 1px solid rgba(255, 193, 74, 0.72);
+}
+
+.hud-radio-charge-title {
+  color: #ffe7a8;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+.hud-radio-charge-value {
+  color: #fff1c2;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  text-align: center;
+}
+
+.bar.radio-charge {
+  width: 100%;
+  height: 10px;
+  background: rgba(8, 16, 20, 0.92);
+  border: 1px solid rgba(255, 193, 74, 0.35);
+}
+
+.bar.radio-charge > span {
+  background: #ffc14a;
+}
+
 @keyframes hud-event-pulse {
   0%,
   100% {

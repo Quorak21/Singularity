@@ -67,11 +67,13 @@ import {
   gravityShiftFade,
   RADIO_TOWER_ARROW_COLOR,
   RADIO_TOWER_DISH_COLOR,
+  RADIO_TOWER_FILL_COLOR,
   RADIO_TOWER_FRAME_COLOR,
   RADIO_TOWER_MAST_COLOR,
   RADIO_TOWER_PROGRESS_COLOR,
   RADIO_TOWER_RING_COLOR,
   RADIO_TOWER_SPENT_COLOR,
+  RADIO_TOWER_TRACK_COLOR,
   radioTowerChargeRatio,
   radioTowerFadeIn,
 } from "../data";
@@ -435,17 +437,31 @@ function drawRadioTower(
   const ring = spent ? RADIO_TOWER_SPENT_COLOR : RADIO_TOWER_RING_COLOR;
   const body = tower.bodyRadius;
 
+  const inside = tower.charging && !spent;
+  const ratio = spent ? 0 : radioTowerChargeRatio(tower.displayChargeMs);
+
   gfx.circle(tower.x, tower.y, tower.chargeRadius);
-  gfx.fill({ color: ring, alpha: (spent ? 0.03 : 0.05) * fade });
+  gfx.fill({ color: RADIO_TOWER_TRACK_COLOR, alpha: (spent ? 0.18 : 0.42) * fade });
+  if (ratio > 0.004) {
+    gfx.circle(tower.x, tower.y, Math.max(8, tower.chargeRadius * ratio));
+    gfx.fill({
+      color: inside ? RADIO_TOWER_PROGRESS_COLOR : RADIO_TOWER_FILL_COLOR,
+      alpha: (inside ? 0.34 : 0.22) * fade,
+    });
+  }
   gfx.circle(tower.x, tower.y, tower.chargeRadius);
-  gfx.stroke({ width: spent ? 1.2 : 1.8, color: ring, alpha: (spent ? 0.28 : 0.55) * fade });
+  gfx.stroke({
+    width: spent ? 1.6 : inside ? 4.2 : 2.4,
+    color: ring,
+    alpha: (spent ? 0.28 : inside ? 0.95 : 0.38) * fade,
+  });
 
   gfx.rect(tower.x - 3.2, tower.y - body * 1.85, 6.4, body * 2.15);
-  gfx.fill({ color: mast, alpha: 0.92 * fade });
+  gfx.fill({ color: mast, alpha: 0.96 * fade });
   gfx.rect(tower.x - body * 0.72, tower.y - body * 0.18, body * 1.44, 4.2);
-  gfx.fill({ color: frame, alpha: 0.8 * fade });
+  gfx.fill({ color: frame, alpha: 0.88 * fade });
   gfx.rect(tower.x - body * 0.5, tower.y - body * 0.95, body, 3.2);
-  gfx.fill({ color: frame, alpha: 0.72 * fade });
+  gfx.fill({ color: frame, alpha: 0.8 * fade });
   gfx.poly([
     tower.x,
     tower.y - body * 2.15,
@@ -454,17 +470,18 @@ function drawRadioTower(
     tower.x - 7.5,
     tower.y - body * 1.55,
   ]);
-  gfx.fill({ color: dish, alpha: (spent ? 0.45 : 0.88) * fade });
+  gfx.fill({ color: dish, alpha: (spent ? 0.45 : 0.94) * fade });
   gfx.circle(tower.x, tower.y + body * 0.42, 5.2);
-  gfx.fill({ color: spent ? RADIO_TOWER_SPENT_COLOR : 0x1a_24_2a, alpha: 0.9 * fade });
+  gfx.fill({ color: spent ? RADIO_TOWER_SPENT_COLOR : 0x1a_24_2a, alpha: 0.94 * fade });
 
   if (!spent) {
-    const ratio = radioTowerChargeRatio(tower.displayChargeMs);
-    const progressRadius = body + 11;
+    const progressRadius = body + 16;
     gfx.circle(tower.x, tower.y, progressRadius);
-    gfx.stroke({ width: 2.2, color: RADIO_TOWER_PROGRESS_COLOR, alpha: 0.22 * fade });
-    if (ratio > 0.01) {
-      const segments = 28;
+    gfx.stroke({ width: 7.2, color: RADIO_TOWER_TRACK_COLOR, alpha: 0.88 * fade });
+    gfx.circle(tower.x, tower.y, progressRadius);
+    gfx.stroke({ width: 5.4, color: RADIO_TOWER_PROGRESS_COLOR, alpha: 0.28 * fade });
+    if (ratio > 0.004) {
+      const segments = 36;
       const start = -Math.PI / 2;
       const sweep = Math.PI * 2 * ratio;
       gfx.moveTo(
@@ -476,20 +493,20 @@ function drawRadioTower(
         gfx.lineTo(tower.x + Math.cos(t) * progressRadius, tower.y + Math.sin(t) * progressRadius);
       }
       gfx.stroke({
-        width: tower.charging ? 3.1 : 2.6,
+        width: 6.2,
         color: RADIO_TOWER_PROGRESS_COLOR,
-        alpha: 0.86 * fade,
+        alpha: 0.98 * fade,
       });
     }
-    const barW = 28;
-    const barH = 3.4;
+    const barW = 42;
+    const barH = 6;
     const barX = tower.x - barW / 2;
-    const barY = tower.y + body + 10;
+    const barY = tower.y + body + 14;
     gfx.rect(barX, barY, barW, barH);
-    gfx.fill({ color: 0x12_18_1c, alpha: 0.7 * fade });
+    gfx.fill({ color: RADIO_TOWER_TRACK_COLOR, alpha: 0.9 * fade });
     if (ratio > 0) {
       gfx.rect(barX, barY, barW * ratio, barH);
-      gfx.fill({ color: RADIO_TOWER_PROGRESS_COLOR, alpha: 0.88 * fade });
+      gfx.fill({ color: RADIO_TOWER_PROGRESS_COLOR, alpha: 0.98 * fade });
     }
   }
 }
@@ -979,6 +996,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
   const nanorepairsGfx = new Graphics();
   const projectilesGfx = new Graphics();
   const enemiesGfx = new Graphics();
+  const radioTowersGfx = new Graphics();
   const playerGfx = new Graphics();
   const fxGfx = new Graphics();
   const popupLayer = new Container();
@@ -995,6 +1013,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     nanorepairsGfx,
     projectilesGfx,
     enemiesGfx,
+    radioTowersGfx,
     playerGfx,
     fxGfx,
     popupLayer,
@@ -1140,6 +1159,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     nanorepairsGfx.clear();
     projectilesGfx.clear();
     enemiesGfx.clear();
+    radioTowersGfx.clear();
     playerGfx.clear();
     fxGfx.clear();
     hidePooledLabels(popupTexts);
@@ -1236,25 +1256,6 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
           viewW,
           viewH,
           gravityFade,
-        );
-      }
-    }
-
-    for (const tower of state.radioTowers) {
-      const fade = radioTowerFadeIn(tower.ageMs);
-      if (inView(tower.x, tower.y, tower.chargeRadius + 16)) {
-        drawRadioTower(zonesGfx, tower);
-      }
-      if (!tower.completed) {
-        drawRadioTowerOffscreenArrow(
-          zonesGfx,
-          tower.x,
-          tower.y,
-          camX,
-          camY,
-          viewW,
-          viewH,
-          fade,
         );
       }
     }
@@ -1709,6 +1710,25 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     }
     if (bigBoss && !inView(bigBoss.x, bigBoss.y, bigBoss.radius)) {
       drawBossOffscreenArrow(enemiesGfx, bigBoss.x, bigBoss.y, camX, camY, viewW, viewH, BIG_BOSS_OFFSCREEN_COLOR, 13);
+    }
+
+    for (const tower of state.radioTowers) {
+      const fade = radioTowerFadeIn(tower.ageMs);
+      if (inView(tower.x, tower.y, tower.chargeRadius + 20)) {
+        drawRadioTower(radioTowersGfx, tower);
+      }
+      if (!tower.completed) {
+        drawRadioTowerOffscreenArrow(
+          radioTowersGfx,
+          tower.x,
+          tower.y,
+          camX,
+          camY,
+          viewW,
+          viewH,
+          fade,
+        );
+      }
     }
 
     const player = state.player;

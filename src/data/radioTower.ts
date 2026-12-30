@@ -10,7 +10,7 @@ export const RADIO_TOWER_MAX_ACTIVE = 3;
 /** Fenêtre interdite autour de 10:00 et 20:00. */
 export const RADIO_TOWER_BOSS_WINDOW_MS = 20_000;
 
-export const RADIO_TOWER_CHARGE_MS = 20_000;
+export const RADIO_TOWER_CHARGE_MS = 7000;
 export const RADIO_TOWER_CHARGE_RADIUS = 180;
 export const RADIO_TOWER_BODY_RADIUS = 22;
 export const RADIO_TOWER_WALL_MARGIN = 96;
@@ -24,17 +24,19 @@ export const RADIO_TOWER_CHARGE_RESET_MS = 420;
 export const RADIO_TOWER_HUD_MS = 2600;
 export const RADIO_TOWER_TOAST_LIFE_MS = 1100;
 
-/** Budget de masse extra autour de la tour pendant la charge. */
-export const RADIO_TOWER_PRESSURE_PER_SEC = 2.4;
+/** Budget de masse extra autour de la tour pendant la charge de 7 s. */
+export const RADIO_TOWER_PRESSURE_PER_SEC = 6.8;
 export const RADIO_TOWER_PRESSURE_SPAWN_MIN = 78;
 export const RADIO_TOWER_PRESSURE_SPAWN_MAX = 148;
-export const RADIO_TOWER_PRESSURE_MAX_BANK = 4;
+export const RADIO_TOWER_PRESSURE_MAX_BANK = 6;
 
 export const RADIO_TOWER_MAST_COLOR = 0x8a_96_9e;
 export const RADIO_TOWER_FRAME_COLOR = 0xc5_d0_d6;
 export const RADIO_TOWER_DISH_COLOR = 0x3e_e0_ff;
 export const RADIO_TOWER_RING_COLOR = 0x3e_e0_ff;
 export const RADIO_TOWER_PROGRESS_COLOR = 0xff_c1_4a;
+export const RADIO_TOWER_FILL_COLOR = 0x3e_e0_ff;
+export const RADIO_TOWER_TRACK_COLOR = 0x08_10_14;
 export const RADIO_TOWER_SPENT_COLOR = 0x5a_64_6c;
 export const RADIO_TOWER_ARROW_COLOR = 0x7e_d4_e4;
 
@@ -65,6 +67,11 @@ export function radioTowerChargeRatio(chargeMs: number, durationMs = RADIO_TOWER
     return 0;
   }
   return Math.max(0, Math.min(1, chargeMs / durationMs));
+}
+
+export function formatRadioTowerChargeHud(displayChargeMs: number): string {
+  const seconds = Math.max(0, displayChargeMs) / 1000;
+  return `${seconds.toFixed(1)} s`;
 }
 
 export function radioTowerFadeIn(ageMs: number): number {

@@ -25,6 +25,9 @@ import {
   formatDifficultyTierName,
   formatMasteryXpPercent,
   DYNAMIC_EVENTS,
+  RADIO_TOWER_CHARGE_MS,
+  formatRadioTowerChargeHud,
+  radioTowerChargeRatio,
 } from "../data";
 import { livingBigBoss } from "../engine/boss";
 import { playerHitFade } from "../engine/fx";
@@ -72,6 +75,19 @@ import {
   createResetConfirmState,
   disarmResetConfirm,
 } from "./resetConfirm";
+
+function radioChargeDisplayMs(state: GameState): number {
+  let best = 0;
+  for (const tower of state.radioTowers) {
+    if (tower.completed) {
+      continue;
+    }
+    if (tower.displayChargeMs > best) {
+      best = tower.displayChargeMs;
+    }
+  }
+  return best;
+}
 
 export interface UiHandlers {
   onStart: () => void;
@@ -230,9 +246,16 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   eventBar.append(eventFill);
   eventHud.append(eventTitle, eventBar);
   const radioHud = el("div", "hud-radio hidden", "Tour radio détectée");
+  const radioChargeHud = el("div", "hud-radio-charge hidden");
+  const radioChargeTitle = el("div", "hud-radio-charge-title", "Tour radio");
+  const radioChargeBar = el("div", "bar radio-charge");
+  const radioChargeFill = el("span");
+  radioChargeBar.append(radioChargeFill);
+  const radioChargeValue = el("div", "hud-radio-charge-value", "0.0 s");
+  radioChargeHud.append(radioChargeTitle, radioChargeBar, radioChargeValue);
   timerBlock.append(timer, timerBar, miniBossHud, bigBossHud);
   const hudTop = el("div", "hud-top");
-  hudTop.append(timerBlock, eventHud, radioHud);
+  hudTop.append(timerBlock, eventHud, radioHud, radioChargeHud);
   const metaHud = el("div", "hud-meta");
   const palierHud = el("div", "hud-palier", "Palier 1");
   const kills = el("div", "hud-kills", "Kills 0");
@@ -907,6 +930,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         eventRatio.toFixed(3),
         activeEvent?.id ?? "",
         state.radioTowerHudMs > 0 ? "1" : "0",
+        radioChargeDisplayMs(state).toFixed(0),
       ].join("|");
       if (hudKey === lastHudKey) {
         return;
@@ -958,6 +982,14 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         setHidden(eventHud, true);
       }
       setHidden(radioHud, state.radioTowerHudMs <= 0);
+      const chargeDisplayMs = radioChargeDisplayMs(state);
+      if (chargeDisplayMs > 0) {
+        radioChargeFill.style.width = `${radioTowerChargeRatio(chargeDisplayMs, RADIO_TOWER_CHARGE_MS) * 100}%`;
+        radioChargeValue.textContent = formatRadioTowerChargeHud(chargeDisplayMs);
+        setHidden(radioChargeHud, false);
+      } else {
+        setHidden(radioChargeHud, true);
+      }
     },
     showLevelUp(state: GameState): void {
       setHidden(pause, true);

@@ -4,6 +4,8 @@ import {
   MINI_BOSS_TIME_MS,
   RADIO_TOWER_CHARGE_MS,
   RADIO_TOWER_CHARGE_RADIUS,
+  RADIO_TOWER_PRESSURE_PER_SEC,
+  formatRadioTowerChargeHud,
   RADIO_TOWER_FIRST_MS,
   RADIO_TOWER_INTERVAL_MS,
   RADIO_TOWER_BOSS_WINDOW_MS,
@@ -62,6 +64,9 @@ describe("Tour radio", () => {
     expect(RADIO_TOWER_FIRST_MS).toBe(180_000);
     expect(RADIO_TOWER_INTERVAL_MS).toBe(240_000);
     expect(RADIO_TOWER_MAX_ACTIVE).toBe(3);
+    expect(RADIO_TOWER_CHARGE_MS).toBe(7000);
+    expect(RADIO_TOWER_PRESSURE_PER_SEC).toBeGreaterThan(4);
+    expect(formatRadioTowerChargeHud(3500)).toBe("3.5 s");
 
     const game = createGame({ seed: 3401, autoSpawn: true });
     isolate(game);
