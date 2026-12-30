@@ -423,6 +423,30 @@ body,
   color: var(--amber);
 }
 
+.audio-settings {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.audio-settings .hud-label {
+  min-width: 92px;
+}
+
+.audio-volume {
+  width: 92px;
+  accent-color: var(--cyan);
+}
+
+.audio-mute {
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
 .hud-hint {
   position: absolute;
   left: 14px;

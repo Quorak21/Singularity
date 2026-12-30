@@ -22,8 +22,10 @@ import {
   stepGame,
   togglePause,
   weaponsAtMasteryCap,
+  drainSfxCues,
 } from "./engine";
 import type { GameState } from "./engine/types";
+import { createAudioPlayer } from "./audio";
 import { createRenderer } from "./render/renderer";
 import {
   applyRunMastery,
@@ -62,6 +64,13 @@ async function boot(): Promise<void> {
 
   const renderer = await createRenderer(mountGame);
   const keyboard = createKeyboardController();
+  const audio = createAudioPlayer();
+
+  const unlockAudio = (): void => {
+    audio.unlock();
+  };
+  window.addEventListener("pointerdown", unlockAudio);
+  window.addEventListener("keydown", unlockAudio);
 
   const requireUi = (): GameUi => {
     const current = uiBox.current;
@@ -296,6 +305,13 @@ async function boot(): Promise<void> {
       startDynamicEvent(game, "gravityShift");
       requireUi().updateHud(game);
     },
+    getAudioSettings: () => audio.getSettings(),
+    onAudioVolume: (volume: number) => {
+      audio.setVolume(volume);
+    },
+    onAudioMuteToggle: () => {
+      audio.toggleMute();
+    },
     onDevAddScraps: () => {
       if (!game || !addDevScraps(game)) {
         return;
@@ -413,6 +429,8 @@ async function boot(): Promise<void> {
       }
 
       ui.updateHud(game);
+      audio.setPaused(game.status === "paused" || game.status === "levelup");
+      audio.playCues(drainSfxCues(game));
     },
     () => {
       renderer.draw(game);
@@ -421,6 +439,13 @@ async function boot(): Promise<void> {
 
   window.addEventListener("resize", () => {
     renderer.resize();
+  });
+
+  window.addEventListener("keydown", (event) => {
+    if (event.code === "KeyM" && !event.repeat) {
+      audio.toggleMute();
+      requireUi().refreshAudioSettings();
+    }
   });
 
   if (import.meta.env.DEV) {

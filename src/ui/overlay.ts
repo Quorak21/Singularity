@@ -97,6 +97,9 @@ export interface UiHandlers {
   onDevStartLightningStorm?: () => void;
   onDevStartEnergyOutage?: () => void;
   onDevStartGravityShift?: () => void;
+  getAudioSettings?: () => { masterVolume: number; muted: boolean };
+  onAudioVolume?: (volume: number) => void;
+  onAudioMuteToggle?: () => void;
 }
 
 export interface GameUi {
@@ -117,6 +120,7 @@ export interface GameUi {
   setDevPanelOpen: (open: boolean) => void;
   isDevPanelOpen: () => boolean;
   getSelectedChassisId: () => string;
+  refreshAudioSettings: () => void;
 }
 
 type MetaTab = "weapons" | "chassis" | "bonuses";
@@ -379,7 +383,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   });
   startBtn.addEventListener("click", disarmReset);
   titleBody.append(titleChassis, titleTiers);
-  titleFooter.append(titleActions, titleStats, resetBtn);
+  const titleAudio = el("div", "audio-settings");
+  titleFooter.append(titleActions, titleStats, titleAudio, resetBtn);
   titlePanel.append(titleBody, titleFooter);
   const versionBadge = el("button", "version-badge interactive", `v${GAME_VERSION}`);
   versionBadge.type = "button";
@@ -451,7 +456,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const resumeBtn = el("button", "primary interactive", "Reprendre");
   resumeBtn.type = "button";
   resumeBtn.addEventListener("click", handlers.onResume);
-  pausePanel.append(pauseTitle, pauseHint, pauseBody, resumeBtn);
+  const pauseAudio = el("div", "audio-settings");
+  pausePanel.append(pauseTitle, pauseHint, pauseAudio, pauseBody, resumeBtn);
   pause.append(pausePanel);
 
   const gameOver = el("div", "overlay interactive hidden");
@@ -477,6 +483,35 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   if (import.meta.env.DEV) {
     host.append(devPanel);
   }
+
+  const renderAudioSettings = (hostNode: HTMLElement): void => {
+    const settings = handlers.getAudioSettings?.() ?? { masterVolume: 0.72, muted: false };
+    hostNode.replaceChildren();
+    const label = el("div", "hud-label", settings.muted ? "Son · muet (M)" : "Son");
+    const muteBtn = el("button", "secondary interactive audio-mute", settings.muted ? "Réactiver" : "Muet");
+    muteBtn.type = "button";
+    muteBtn.addEventListener("click", () => {
+      handlers.onAudioMuteToggle?.();
+      renderAudioSettings(titleAudio);
+      renderAudioSettings(pauseAudio);
+    });
+    const slider = document.createElement("input");
+    slider.type = "range";
+    slider.min = "0";
+    slider.max = "100";
+    slider.step = "1";
+    slider.value = `${Math.round(settings.masterVolume * 100)}`;
+    slider.className = "audio-volume interactive";
+    slider.setAttribute("aria-label", "Volume principal");
+    slider.addEventListener("input", () => {
+      handlers.onAudioVolume?.(Number(slider.value) / 100);
+      renderAudioSettings(titleAudio);
+      renderAudioSettings(pauseAudio);
+    });
+    hostNode.append(label, slider, muteBtn);
+  };
+  renderAudioSettings(titleAudio);
+  renderAudioSettings(pauseAudio);
 
   let lastHudKey = "";
   let selectedChassisId = DEFAULT_CHASSIS_ID;
@@ -609,6 +644,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       el("div", "", `Kills ${save.stats.kills}`),
       el("div", "", `Meilleur ${formatTime(save.stats.bestTimeMs)}`),
     );
+    renderAudioSettings(titleAudio);
   };
 
   const setMetaTab = (tab: MetaTab): void => {
@@ -762,6 +798,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   };
 
   return {
+    refreshAudioSettings(): void {
+      renderAudioSettings(titleAudio);
+      renderAudioSettings(pauseAudio);
+    },
     showTitle: renderTitle,
     showMeta: renderMeta,
     refreshMenu(save: SaveData): void {
@@ -935,6 +975,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     showPause(state: GameState): void {
       setHidden(levelUp, true);
       setHidden(pause, false);
+      renderAudioSettings(pauseAudio);
       pauseBody.replaceChildren();
 
       const chassis = el("div", "pause-section");

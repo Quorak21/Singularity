@@ -1,4 +1,8 @@
 import {
+  CAMERA_SHAKE_DAMAGE_RATIO_CAP,
+  CAMERA_SHAKE_MAX_PX,
+  CAMERA_SHAKE_MIN_PX,
+  CAMERA_SHAKE_MS,
   DAMAGE_POPUP_DRIFT_PX_PER_SEC,
   DAMAGE_POPUP_LIFE_MS,
   DASH_RIPPLE_LIFE_MS,
@@ -28,6 +32,7 @@ import {
   SCRAP_COLOR,
 } from "../data";
 import { nextEntityId } from "./ids";
+import { queueSfx } from "./sfx";
 import type {
   CameraShakeState,
   CombatPopup,
@@ -39,9 +44,23 @@ import type {
 export function createCameraShake(): CameraShakeState {
   return {
     remainingMs: 0,
+    durationMs: CAMERA_SHAKE_MS,
+    amplitude: 0,
+  };
+}
+
+export function createPlayerKnock(): CameraShakeState {
+  return {
+    remainingMs: 0,
     durationMs: PLAYER_HIT_KNOCK_MS,
     amplitude: 0,
   };
+}
+
+export function playerHitShakeAmplitude(damage: number, maxHp: number): number {
+  const ratio = maxHp > 0 ? Math.max(0, damage) / maxHp : 0;
+  const t = Math.min(1, ratio / CAMERA_SHAKE_DAMAGE_RATIO_CAP);
+  return CAMERA_SHAKE_MIN_PX + (CAMERA_SHAKE_MAX_PX - CAMERA_SHAKE_MIN_PX) * t;
 }
 
 function smoothstep(t: number): number {
@@ -152,6 +171,7 @@ function spawnPopup(
 export function noteEnemyHit(state: GameState, enemy: EnemyState, damage: number): void {
   enemy.hitFlashMs = HIT_TINT_MS;
   spawnPopup(state, enemy.x, enemy.y - enemy.radius, damage, "damage");
+  queueSfx(state, "enemyHit");
 }
 
 function spawnOrMergePlayerHurtPopup(state: GameState, damage: number): void {
@@ -180,20 +200,29 @@ function spawnOrMergePlayerHurtPopup(state: GameState, damage: number): void {
 export function notePlayerHit(state: GameState, damage: number): void {
   state.player.hitFlashMs = Math.max(state.player.hitFlashMs, PLAYER_HIT_TINT_MS);
   spawnOrMergePlayerHurtPopup(state, damage);
+  queueSfx(state, "playerHurt");
+  const knock = state.playerKnock;
   const shake = state.cameraShake;
   if (state.player.hp <= 0) {
+    knock.remainingMs = 0;
+    knock.amplitude = 0;
     shake.remainingMs = 0;
     shake.amplitude = 0;
     return;
   }
-  shake.durationMs = PLAYER_HIT_KNOCK_MS;
-  shake.amplitude = PLAYER_HIT_KNOCK_MAX_PX;
-  if (shake.remainingMs <= 0) {
-    shake.remainingMs = PLAYER_HIT_KNOCK_MS;
+  knock.durationMs = PLAYER_HIT_KNOCK_MS;
+  knock.amplitude = PLAYER_HIT_KNOCK_MAX_PX;
+  if (knock.remainingMs <= 0) {
+    knock.remainingMs = PLAYER_HIT_KNOCK_MS;
   }
+  const nextAmp = playerHitShakeAmplitude(damage, state.player.maxHp);
+  shake.durationMs = CAMERA_SHAKE_MS;
+  shake.amplitude = Math.min(CAMERA_SHAKE_MAX_PX, Math.max(shake.amplitude, nextAmp));
+  shake.remainingMs = CAMERA_SHAKE_MS;
 }
 
 export function spawnDeathShards(state: GameState, enemy: EnemyState): void {
+  queueSfx(state, "enemyDeath");
   const color = ENEMIES[enemy.defId]?.color ?? 0xff_4d_6d;
   const count = DEATH_SHARD_MIN + (enemy.id % (DEATH_SHARD_MAX - DEATH_SHARD_MIN + 1));
   for (let i = 0; i < count; i += 1) {
@@ -224,10 +253,12 @@ export function spawnDeathShards(state: GameState, enemy: EnemyState): void {
 
 export function spawnGemAbsorb(state: GameState, x: number, y: number): void {
   spawnRing(state, x, y, "pickup", 3.5, GEM_ABSORB_LIFE_MS, 0x5d_ff_b0);
+  queueSfx(state, "gemPickup", 0.94 + ((Math.round(x + y) % 7) + 7) % 7 * 0.02);
 }
 
 export function spawnScrapAbsorb(state: GameState, x: number, y: number): void {
   spawnRing(state, x, y, "pickup", 3.5, GEM_ABSORB_LIFE_MS, SCRAP_COLOR);
+  queueSfx(state, "scrapPickup");
 }
 
 export function spawnChestOpenFx(
@@ -238,6 +269,7 @@ export function spawnChestOpenFx(
   lifeMs = SCRAP_CHEST_RING_LIFE_MS,
 ): void {
   spawnRing(state, x, y, "pickup", 10, lifeMs, color);
+  queueSfx(state, "chestOpen");
 }
 
 export function spawnRunToast(
@@ -273,6 +305,7 @@ export function spawnNanorepairFx(state: GameState, heal: number): void {
     NANOREPAIR_RING_LIFE_MS,
     NANOREPAIR_COLOR,
   );
+  queueSfx(state, "nanorepair");
   if (heal > 0) {
     spawnPopup(state, state.player.x, state.player.y - state.player.radius, heal, "heal");
   }
@@ -290,6 +323,7 @@ export function spawnDashRipple(state: GameState): void {
     state.player.dashDirX,
     state.player.dashDirY,
   );
+  queueSfx(state, "dash");
 }
 
 export function spawnLevelUpRing(state: GameState): void {
@@ -302,6 +336,7 @@ export function spawnLevelUpRing(state: GameState): void {
     LEVELUP_RING_LIFE_MS,
     0x3e_e0_ff,
   );
+  queueSfx(state, "levelUp");
 }
 
 export function spawnExoMasteryLevelFx(state: GameState, level: number): void {
@@ -328,19 +363,37 @@ export function spawnExoMasteryLevelFx(state: GameState, level: number): void {
 }
 
 export function playerHitKnockOffset(state: GameState): { x: number; y: number } {
-  const shake = state.cameraShake;
-  if (shake.remainingMs <= 0 || shake.amplitude <= 0) {
+  const knock = state.playerKnock;
+  if (knock.remainingMs <= 0 || knock.amplitude <= 0) {
     return { x: 0, y: 0 };
   }
-  const decay = shake.remainingMs / Math.max(1, shake.durationMs);
-  const amp = Math.min(PLAYER_HIT_KNOCK_MAX_PX, shake.amplitude) * decay;
-  const x = Math.sin(shake.remainingMs * 0.19) * amp;
-  const y = Math.cos(shake.remainingMs * 0.23) * amp * 0.85;
+  const decay = knock.remainingMs / Math.max(1, knock.durationMs);
+  const amp = Math.min(PLAYER_HIT_KNOCK_MAX_PX, knock.amplitude) * decay;
+  const x = Math.sin(knock.remainingMs * 0.19) * amp;
+  const y = Math.cos(knock.remainingMs * 0.23) * amp * 0.85;
   const mag = Math.hypot(x, y);
   if (mag <= PLAYER_HIT_KNOCK_MAX_PX || mag <= 1e-6) {
     return { x, y };
   }
   const scale = PLAYER_HIT_KNOCK_MAX_PX / mag;
+  return { x: x * scale, y: y * scale };
+}
+
+export function cameraShakeOffset(state: GameState): { x: number; y: number } {
+  const shake = state.cameraShake;
+  if (shake.remainingMs <= 0 || shake.amplitude <= 0) {
+    return { x: 0, y: 0 };
+  }
+  const t = shake.remainingMs / Math.max(1, shake.durationMs);
+  const decay = t * t * (3 - 2 * t);
+  const amp = Math.min(CAMERA_SHAKE_MAX_PX, shake.amplitude) * decay;
+  const x = Math.sin(shake.remainingMs * 0.17) * amp;
+  const y = Math.cos(shake.remainingMs * 0.21) * amp * 0.82;
+  const mag = Math.hypot(x, y);
+  if (mag <= CAMERA_SHAKE_MAX_PX || mag <= 1e-6) {
+    return { x, y };
+  }
+  const scale = CAMERA_SHAKE_MAX_PX / mag;
   return { x: x * scale, y: y * scale };
 }
 
@@ -397,6 +450,14 @@ export function updateCombatFx(state: GameState, dt: number): void {
   });
 
   state.player.hitFlashMs = Math.max(0, state.player.hitFlashMs - dt * 1000);
+
+  const knock = state.playerKnock;
+  if (knock.remainingMs > 0) {
+    knock.remainingMs = Math.max(0, knock.remainingMs - dt * 1000);
+    if (knock.remainingMs <= 0) {
+      knock.amplitude = 0;
+    }
+  }
 
   const shake = state.cameraShake;
   if (shake.remainingMs > 0) {

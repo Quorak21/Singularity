@@ -67,7 +67,7 @@ import {
   gravityShiftFade,
 } from "../data";
 import { isPlayerInChestRange } from "../engine/chests";
-import { formatExoMasteryPopup, formatFxNumber, playerHitFade, playerHitKnockOffset } from "../engine/fx";
+import { cameraShakeOffset, formatExoMasteryPopup, formatFxNumber, playerHitFade, playerHitKnockOffset } from "../engine/fx";
 import { bigBossLaserBeams, livingBigBoss } from "../engine/boss";
 import { isEnergyOutageActive } from "../engine/events";
 import { clipSegmentAgainstObstacles } from "../engine/obstacles";
@@ -970,7 +970,8 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     const viewH = app.screen.height;
     const camX = state?.player.x ?? 0;
     const camY = state?.player.y ?? 0;
-    world.position.set(viewW / 2 - camX, viewH / 2 - camY);
+    const shake = state ? cameraShakeOffset(state) : { x: 0, y: 0 };
+    world.position.set(viewW / 2 - camX + shake.x, viewH / 2 - camY + shake.y);
 
     const outageTarget = state && isEnergyOutageActive(state) ? 1 : 0;
     energyOutageBlend += (outageTarget - energyOutageBlend) * ENERGY_OUTAGE_AMBIANCE_FADE;

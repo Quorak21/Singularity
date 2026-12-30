@@ -58,6 +58,7 @@ function expectHitFeedback(game: GameState, lostHp: number): void {
 function expectNoHitFeedback(game: GameState): void {
   expect(game.player.hitFlashMs).toBe(0);
   expect(game.cameraShake.remainingMs).toBe(0);
+  expect(game.playerKnock.remainingMs).toBe(0);
   expect(game.popups.some((popup) => popup.kind === "hurt")).toBe(false);
 }
 

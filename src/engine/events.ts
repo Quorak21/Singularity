@@ -20,6 +20,7 @@ import type { DynamicEventId } from "../data/events";
 import { clampPointToArena } from "./arenaClamp";
 import { circlesOverlap } from "./collision";
 import { noteEnemyHit, notePlayerHit } from "./fx";
+import { queueSfx } from "./sfx";
 import { clearGravityWells, spawnGravityWells } from "./gravity";
 import { nextEntityId } from "./ids";
 import { playerIgnoresDamage } from "./jammer";
@@ -117,6 +118,7 @@ function applyLightningPlayerHit(state: GameState, damage: number): void {
 }
 
 function detonateLightningStrike(state: GameState, strike: LightningStrike): void {
+  queueSfx(state, "lightningStrike");
   if (
     circlesOverlap(
       state.player.x,
@@ -202,6 +204,13 @@ function beginDynamicEvent(state: GameState, id: DynamicEventId): void {
   }
   if (id === "gravityShift") {
     spawnGravityWells(state);
+  }
+  if (id === "lightningStorm") {
+    queueSfx(state, "eventLightning");
+  } else if (id === "energyOutage") {
+    queueSfx(state, "eventOutage");
+  } else if (id === "gravityShift") {
+    queueSfx(state, "eventGravity");
   }
 }
 

@@ -113,6 +113,7 @@ import {
 } from "./support";
 import {
   createCameraShake,
+  createPlayerKnock,
   noteEnemyHit,
   notePlayerHit,
   spawnDashRipple,
@@ -124,6 +125,7 @@ import {
   spawnScrapAbsorb,
   updateCombatFx,
 } from "./fx";
+import { queueSfx } from "./sfx";
 import type { CreateGameOptions, EnemyState, GameState, WeaponRuntime } from "./types";
 import { computeSharedBonuses, createDefaultWeaponMastery } from "../data/mastery";
 import { weaponOverclockLevel } from "../data/overclock";
@@ -319,6 +321,8 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     popups: [],
     shards: [],
     cameraShake: createCameraShake(),
+    playerKnock: createPlayerKnock(),
+    sfxCues: [],
     chains: [],
     lasers: [],
     jammerZones: [],
@@ -395,10 +399,13 @@ export function togglePause(state: GameState): boolean {
 function resetCameraShake(state: GameState): void {
   state.cameraShake.remainingMs = 0;
   state.cameraShake.amplitude = 0;
+  state.playerKnock.remainingMs = 0;
+  state.playerKnock.amplitude = 0;
 }
 
 function completeVictory(state: GameState): void {
   state.status = "victory";
+  queueSfx(state, "victory");
   resetCameraShake(state);
 }
 
@@ -429,6 +436,7 @@ export function skipRunTime(state: GameState, deltaMs = DEV_RUN_TIME_SKIP_MS): b
     if (state.player.hp <= 0) {
       state.timeMs = Math.min(state.timeMs, RUN_DURATION_MS);
       state.status = "gameover";
+      queueSfx(state, "gameOver");
       resetCameraShake(state);
       return true;
     }
@@ -463,6 +471,7 @@ function resolveRunClock(state: GameState): void {
     return;
   }
   if (state.player.hp <= 0 || state.status === "gameover") {
+    queueSfx(state, "gameOver");
     state.status = "gameover";
     resetCameraShake(state);
     return;
@@ -827,6 +836,7 @@ function updateSnipeEnemy(state: GameState, enemy: EnemyState, def: EnemyDef, dt
     enemy.aimLocked = false;
     enemy.aimX = state.player.x;
     enemy.aimY = state.player.y;
+    queueSfx(state, "sniperCharge");
   }
 }
 
@@ -1019,6 +1029,7 @@ function firePulseShot(state: GameState, weapon: WeaponRuntime): boolean {
     owner: "player",
     overclockTier: weapon.overclockTier,
   });
+  queueSfx(state, "pulseShot");
   return true;
 }
 
@@ -1094,6 +1105,7 @@ function fireOneChain(
     color: weapon.color,
     overclockTier: weapon.overclockTier,
   });
+  queueSfx(state, "teslaZap");
   return true;
 }
 
@@ -1253,6 +1265,7 @@ function updateOrbitWeapons(state: GameState, dt: number): void {
         const dealt = enemyDamageTaken(state, enemy, weapon.damage);
         enemy.hp -= dealt;
         noteEnemyHit(state, enemy, dealt);
+        queueSfx(state, "droneHit");
         applyOrbitKnockback(state, enemy, hitX, hitY, weapon.knockback);
         weapon.hitCooldowns.push({
           droneIndex,
@@ -1758,6 +1771,7 @@ export function applyUpgrade(state: GameState, upgradeId: string): boolean {
 
   state.pendingLevelUps = Math.max(0, state.pendingLevelUps - 1);
   state.pendingUpgrades = [];
+  queueSfx(state, "cardPick");
   state.status = "playing";
   openLevelUpIfNeeded(state);
   return true;

@@ -9,7 +9,7 @@ export interface ReleaseNoteEntry {
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
   {
     title: "Feedback de hit joueur",
-    detail: "Chaque dégât sur l'exo-squelette teinte le sprite en rouge, le recule légèrement, affiche le montant en rouge et pulse la barre de PV, sans flash ni strobe. Dash et F1 n'affichent rien.",
+    detail: "Chaque dégât teinte l'exo en rouge, le recule, affiche le montant, pulse la barre de PV et secoue légèrement la caméra. SFX greybox synthétisés, volume et mute (M) hors sauvegarde. Dash et F1 restent silencieux.",
   },
   {
     title: "Sauvegarde protégée",

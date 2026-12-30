@@ -4,18 +4,23 @@ import {
   HIT_TINT_MS,
   MAX_COMBAT_POPUPS,
   MAX_DEATH_SHARDS,
+  CAMERA_SHAKE_MAX_PX,
+  CAMERA_SHAKE_MIN_PX,
+  CAMERA_SHAKE_MS,
   PLAYER_HIT_KNOCK_MAX_PX,
   PLAYER_HIT_KNOCK_MS,
   PLAYER_HIT_TINT_MS,
   PLAYER_HURT_POPUP_LIFE_MS,
 } from "../src/data";
 import {
+  cameraShakeOffset,
   formatExoMasteryPopup,
   formatFxNumber,
   noteEnemyHit,
   notePlayerHit,
   playerHitFade,
   playerHitKnockOffset,
+  playerHitShakeAmplitude,
   spawnDeathShards,
   spawnExoMasteryLevelFx,
   updateCombatFx,
@@ -65,12 +70,12 @@ describe("FX de combat", () => {
   it("borne et amortit le recul de l'exo même après plusieurs hits", () => {
     const game = createGame({ seed: 53, autoSpawn: false });
     notePlayerHit(game, 8);
-    const remainingAfterFirst = game.cameraShake.remainingMs;
+    const remainingAfterFirst = game.playerKnock.remainingMs;
     notePlayerHit(game, 8);
     notePlayerHit(game, 8);
-    expect(game.cameraShake.amplitude).toBe(PLAYER_HIT_KNOCK_MAX_PX);
-    expect(game.cameraShake.remainingMs).toBe(remainingAfterFirst);
-    expect(game.cameraShake.remainingMs).toBe(PLAYER_HIT_KNOCK_MS);
+    expect(game.playerKnock.amplitude).toBe(PLAYER_HIT_KNOCK_MAX_PX);
+    expect(game.playerKnock.remainingMs).toBe(remainingAfterFirst);
+    expect(game.playerKnock.remainingMs).toBe(PLAYER_HIT_KNOCK_MS);
     expect(playerHitFade(game.player.hitFlashMs)).toBe(1);
     const first = playerHitKnockOffset(game);
     expect(Math.hypot(first.x, first.y)).toBeLessThanOrEqual(PLAYER_HIT_KNOCK_MAX_PX + 1e-6);
@@ -81,8 +86,25 @@ describe("FX de combat", () => {
       const offset = playerHitKnockOffset(game);
       expect(Math.hypot(offset.x, offset.y)).toBeLessThanOrEqual(PLAYER_HIT_KNOCK_MAX_PX + 1e-6);
     }
-    expect(game.cameraShake.remainingMs).toBe(0);
+    expect(game.playerKnock.remainingMs).toBe(0);
     expect(playerHitKnockOffset(game)).toEqual({ x: 0, y: 0 });
+  });
+
+  it("plafonne le shake caméra et le rafraîchit sans l'empiler", () => {
+    const game = createGame({ seed: 63, autoSpawn: false });
+    expect(playerHitShakeAmplitude(8, 100)).toBeGreaterThanOrEqual(CAMERA_SHAKE_MIN_PX);
+    expect(playerHitShakeAmplitude(80, 100)).toBe(CAMERA_SHAKE_MAX_PX);
+    notePlayerHit(game, 8);
+    const firstAmp = game.cameraShake.amplitude;
+    expect(firstAmp).toBeGreaterThanOrEqual(CAMERA_SHAKE_MIN_PX);
+    expect(firstAmp).toBeLessThanOrEqual(CAMERA_SHAKE_MAX_PX);
+    notePlayerHit(game, 8);
+    notePlayerHit(game, 40);
+    expect(game.cameraShake.amplitude).toBeLessThanOrEqual(CAMERA_SHAKE_MAX_PX);
+    expect(game.cameraShake.amplitude).toBeGreaterThanOrEqual(firstAmp);
+    expect(game.cameraShake.remainingMs).toBe(CAMERA_SHAKE_MS);
+    const offset = cameraShakeOffset(game);
+    expect(Math.hypot(offset.x, offset.y)).toBeLessThanOrEqual(CAMERA_SHAKE_MAX_PX + 1e-6);
   });
 
   it("gèle nombres, éclats et shake pendant la pause", () => {
@@ -99,6 +121,7 @@ describe("FX de combat", () => {
       shardLife: game.shards[0]?.lifeMs,
       shardX: game.shards[0]?.x,
       shake: game.cameraShake.remainingMs,
+      knock: game.playerKnock.remainingMs,
       hitFlash: game.player.hitFlashMs,
     };
     stepGame(game, idle(), FIXED_DT);
@@ -107,6 +130,7 @@ describe("FX de combat", () => {
     expect(game.shards[0]?.lifeMs).toBe(snapshot.shardLife);
     expect(game.shards[0]?.x).toBe(snapshot.shardX);
     expect(game.cameraShake.remainingMs).toBe(snapshot.shake);
+    expect(game.playerKnock.remainingMs).toBe(snapshot.knock);
     expect(game.player.hitFlashMs).toBe(snapshot.hitFlash);
   });
 
@@ -124,7 +148,9 @@ describe("FX de combat", () => {
     stepGame(game, idle(), FIXED_DT);
     expect(game.player.hitFlashMs).toBe(PLAYER_HIT_TINT_MS);
     expect(playerHitFade(game.player.hitFlashMs)).toBe(1);
-    expect(game.cameraShake.amplitude).toBeLessThanOrEqual(PLAYER_HIT_KNOCK_MAX_PX);
+    expect(game.playerKnock.amplitude).toBeLessThanOrEqual(PLAYER_HIT_KNOCK_MAX_PX);
+    expect(game.cameraShake.amplitude).toBeGreaterThanOrEqual(CAMERA_SHAKE_MIN_PX);
+    expect(game.cameraShake.amplitude).toBeLessThanOrEqual(CAMERA_SHAKE_MAX_PX);
     expect(game.popups.some((popup) => popup.kind === "hurt" && popup.value === 10)).toBe(true);
     expect(game.popups.find((popup) => popup.kind === "hurt")?.maxLifeMs).toBe(PLAYER_HURT_POPUP_LIFE_MS);
   });
@@ -152,6 +178,8 @@ describe("FX de combat", () => {
     expect(game.status).toBe("gameover");
     expect(game.cameraShake.remainingMs).toBe(0);
     expect(game.cameraShake.amplitude).toBe(0);
+    expect(game.playerKnock.remainingMs).toBe(0);
+    expect(game.playerKnock.amplitude).toBe(0);
   });
 
   it("signale uniquement la montée de niveau persistant de l'exo-squelette", () => {

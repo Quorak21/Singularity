@@ -63,7 +63,9 @@ export {
   noteEnemyHit,
   notePlayerHit,
   playerHitFade,
+  cameraShakeOffset,
   playerHitKnockOffset,
+  playerHitShakeAmplitude,
   spawnDashRipple,
   spawnDeathShards,
   spawnExoMasteryLevelFx,
@@ -75,6 +77,7 @@ export {
   spawnScrapAbsorb,
   updateCombatFx,
 } from "./fx";
+export { drainSfxCues, queueSfx } from "./sfx";
 export {
   applyUpgrade,
   createGame,

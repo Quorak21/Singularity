@@ -3,6 +3,7 @@ import type { SharedAccountBonuses, WeaponMasteryProgress } from "../data/master
 import type { OverclockVisualTier } from "../data/overclock";
 import type { DynamicEventId } from "../data/events";
 import type { LevelUpChoice, ObstacleKind, WeaponKind } from "../data/types";
+import type { SfxId } from "../data/sfx";
 import type { Rng } from "./rng";
 
 export type RunStatus = "playing" | "paused" | "levelup" | "gameover" | "victory";
@@ -213,6 +214,11 @@ export interface CameraShakeState {
   amplitude: number;
 }
 
+export interface SfxCue {
+  id: SfxId;
+  pitch: number;
+}
+
 export interface ChainPoint {
   x: number;
   y: number;
@@ -356,6 +362,8 @@ export interface GameState {
   popups: Array<CombatPopup>;
   shards: Array<DeathShard>;
   cameraShake: CameraShakeState;
+  playerKnock: CameraShakeState;
+  sfxCues: Array<SfxCue>;
   chains: Array<ChainBolt>;
   lasers: Array<LaserBeam>;
   jammerZones: Array<JammerZone>;
