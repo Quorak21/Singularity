@@ -265,7 +265,7 @@ describe("Tour radio", () => {
     expect(tower.chargeMs).toBeGreaterThan(800);
   });
 
-  it("expose les actions F2 Spawn Tour radio et Charger Tour radio", () => {
+  it("fait apparaître une tour près du joueur et peut la charger tout de suite", () => {
     const game = createGame({ seed: 3408, autoSpawn: false });
     isolate(game);
     expect(spawnRadioTowerNearPlayer(game)).not.toBeNull();

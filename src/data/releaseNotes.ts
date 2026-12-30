@@ -9,7 +9,7 @@ export interface ReleaseNoteEntry {
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
   {
     title: "Terminaux de défi",
-    detail: "Jusqu'à 2 terminaux apparaissent, décalés des Tours radio. E lance un défi : Horde marquée, Zéro dégât, Pas de dash, Coffre éphémère ou Mob doré. Réussite : Scraps et un objet. Échec : aucune pénalité.",
+    detail: "Jusqu'à 3 terminaux restent sur la map, décalés des Tours radio. E lance un défi : Horde marquée, Zéro dégât, Pas de dash, Coffre éphémère ou Mob doré. Le terminal disparaît après activation. Réussite : Scraps et un objet. Échec : aucune pénalité.",
   },
   {
     title: "Tour radio",

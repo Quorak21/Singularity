@@ -81,7 +81,6 @@ import {
   CHALLENGE_GOLDEN_COLOR,
   CHALLENGE_GOLDEN_CORE_COLOR,
   CHALLENGE_MARK_COLOR,
-  CHALLENGE_TERMINAL_ARROW_COLOR,
   CHALLENGE_TERMINAL_BODY_COLOR,
   CHALLENGE_TERMINAL_CORE_COLOR,
   CHALLENGE_TERMINAL_FRAME_COLOR,
@@ -1871,34 +1870,20 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     }
 
     for (const terminal of state.challengeTerminals) {
-      const fade = challengeTerminalVisualFade(terminal.ageMs, terminal.fadeOutMs);
       if (inView(terminal.x, terminal.y, terminal.bodyRadius + 28)) {
         drawChallengeTerminal(challengeGfx, terminal);
       }
-      if (!terminal.activated) {
-        drawChallengeOffscreenArrow(
-          challengeGfx,
-          terminal.x,
-          terminal.y,
-          camX,
-          camY,
-          viewW,
-          viewH,
-          fade,
-          CHALLENGE_TERMINAL_ARROW_COLOR,
-        );
-        if (inView(terminal.x, terminal.y, terminal.bodyRadius + 28)) {
-          const ready = isPlayerInChallengeTerminalRange(state, terminal) && !state.activeChallenge;
-          const prompt = ensureChestPromptText(chestPromptIndex);
-          chestPromptIndex += 1;
-          prompt.visible = true;
-          prompt.text = formatChallengeInteractPrompt(ready);
-          prompt.x = terminal.x;
-          prompt.y = terminal.y - terminal.bodyRadius - 14;
-          prompt.alpha = ready ? 0.98 : 0.5;
-          prompt.style.fill = ready ? 0xf0_d8_ff : 0x8a_a4_ad;
-          prompt.style.fontSize = ready ? 15 : 12;
-        }
+      if (!terminal.activated && inView(terminal.x, terminal.y, terminal.bodyRadius + 28)) {
+        const ready = isPlayerInChallengeTerminalRange(state, terminal) && !state.activeChallenge;
+        const prompt = ensureChestPromptText(chestPromptIndex);
+        chestPromptIndex += 1;
+        prompt.visible = true;
+        prompt.text = formatChallengeInteractPrompt(ready);
+        prompt.x = terminal.x;
+        prompt.y = terminal.y - terminal.bodyRadius - 14;
+        prompt.alpha = ready ? 0.98 : 0.5;
+        prompt.style.fill = ready ? 0xf0_d8_ff : 0x8a_a4_ad;
+        prompt.style.fontSize = ready ? 15 : 12;
       }
     }
 

@@ -17,7 +17,6 @@ import {
   CHALLENGE_SCRAP_PACKETS,
   CHALLENGE_TERMINAL_BODY_RADIUS,
   CHALLENGE_TERMINAL_FADE_OUT_MS,
-  CHALLENGE_TERMINAL_HUD_MS,
   CHALLENGE_TERMINAL_INTERACT_RADIUS,
   CHALLENGE_TERMINAL_INTERVAL_MS,
   CHALLENGE_TERMINAL_MAX_UNUSED,
@@ -227,7 +226,6 @@ function pushChallengeTerminal(state: GameState, x: number, y: number): Challeng
     activated: false,
   };
   state.challengeTerminals.push(terminal);
-  state.challengeTerminalHudMs = CHALLENGE_TERMINAL_HUD_MS;
   return terminal;
 }
 
@@ -711,9 +709,6 @@ function tickEphemeralChestFade(state: GameState, dt: number): void {
 }
 
 export function tickChallengeTerminals(state: GameState, dt: number): void {
-  if (state.challengeTerminalHudMs > 0) {
-    state.challengeTerminalHudMs = Math.max(0, state.challengeTerminalHudMs - dt * 1000);
-  }
   if (state.challengeBannerMs > 0) {
     state.challengeBannerMs = Math.max(0, state.challengeBannerMs - dt * 1000);
     if (state.challengeBannerMs <= 0) {

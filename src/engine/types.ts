@@ -426,7 +426,6 @@ export interface GameState {
   radioTowerHudMs: number;
   challengeTerminals: Array<ChallengeTerminal>;
   nextChallengeTerminalMs: number;
-  challengeTerminalHudMs: number;
   activeChallenge: ActiveChallenge | null;
   lastChallengeId: ChallengeId | null;
   forcedChallengeId: ChallengeId | null;

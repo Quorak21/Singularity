@@ -347,7 +347,6 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     radioTowerHudMs: 0,
     challengeTerminals: [],
     nextChallengeTerminalMs: CHALLENGE_TERMINAL_FIRST_MS,
-    challengeTerminalHudMs: 0,
     activeChallenge: null,
     lastChallengeId: null,
     forcedChallengeId: null,

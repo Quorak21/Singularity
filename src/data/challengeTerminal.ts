@@ -23,7 +23,7 @@ export const CHALLENGE_TERMINAL_FIRST_MS = 300_000;
 /** Cadence approximative ensuite, décalée du planning Tour radio. */
 export const CHALLENGE_TERMINAL_INTERVAL_MS = 240_000;
 /** Plafond de terminaux encore inutilisés. */
-export const CHALLENGE_TERMINAL_MAX_UNUSED = 2;
+export const CHALLENGE_TERMINAL_MAX_UNUSED = 3;
 /** Fenêtre interdite autour de 10:00 et 20:00. */
 export const CHALLENGE_TERMINAL_BOSS_WINDOW_MS = 20_000;
 
@@ -38,7 +38,6 @@ export const CHALLENGE_TERMINAL_MIN_SEPARATION = 280;
 export const CHALLENGE_TERMINAL_NEAR_PLAYER_DIST = 240;
 export const CHALLENGE_TERMINAL_FADE_IN_MS = 480;
 export const CHALLENGE_TERMINAL_FADE_OUT_MS = 420;
-export const CHALLENGE_TERMINAL_HUD_MS = 2600;
 export const CHALLENGE_TERMINAL_TOAST_LIFE_MS = 1100;
 export const CHALLENGE_BANNER_MS = 2400;
 /** Aucun ennemi ne spawn dans le rayon du terminal plus cette marge. */
@@ -72,7 +71,6 @@ export const CHALLENGE_SCRAP_PACKETS = 4;
 export const CHALLENGE_TERMINAL_BODY_COLOR = 0x2a_22_38;
 export const CHALLENGE_TERMINAL_FRAME_COLOR = 0xe0_b0_ff;
 export const CHALLENGE_TERMINAL_CORE_COLOR = 0xc5_6b_ff;
-export const CHALLENGE_TERMINAL_ARROW_COLOR = 0xd4_a4_ff;
 export const CHALLENGE_MARK_COLOR = 0xff_7a_d9;
 export const CHALLENGE_CHEST_BODY_COLOR = 0x1a_2a_22;
 export const CHALLENGE_CHEST_FRAME_COLOR = 0x7d_ff_b3;

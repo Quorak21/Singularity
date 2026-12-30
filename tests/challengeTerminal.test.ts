@@ -77,11 +77,11 @@ function activateForced(game: GameState, challengeId: GameState["forcedChallenge
 }
 
 describe("Terminaux de défi", () => {
-  it("apparaît vers 05:00, décalé de la Tour radio, plafond de 2 inutilisés", () => {
+  it("apparaît vers 05:00, décalé de la Tour radio, plafond de 3 inutilisés", () => {
     expect(CHALLENGE_TERMINAL_FIRST_MS).toBe(300_000);
     expect(CHALLENGE_TERMINAL_FIRST_MS).not.toBe(RADIO_TOWER_FIRST_MS);
     expect(CHALLENGE_TERMINAL_INTERVAL_MS).toBe(240_000);
-    expect(CHALLENGE_TERMINAL_MAX_UNUSED).toBe(2);
+    expect(CHALLENGE_TERMINAL_MAX_UNUSED).toBe(3);
 
     const game = createGame({ seed: 3501, autoSpawn: true });
     isolate(game);
@@ -103,7 +103,6 @@ describe("Terminaux de défi", () => {
     const dist = Math.hypot(first.x - game.player.x, first.y - game.player.y);
     expect(dist).toBeGreaterThanOrEqual(CHALLENGE_TERMINAL_SPAWN_MIN_DIST * 0.72);
     expect(dist).toBeLessThanOrEqual(CHALLENGE_TERMINAL_SPAWN_MAX_DIST + 8);
-    expect(game.challengeTerminalHudMs).toBeGreaterThan(0);
 
     game.timeMs = CHALLENGE_TERMINAL_FIRST_MS + CHALLENGE_TERMINAL_INTERVAL_MS;
     stepGame(game, idle(), FIXED_DT);
@@ -111,7 +110,27 @@ describe("Terminaux de défi", () => {
 
     game.timeMs = CHALLENGE_TERMINAL_FIRST_MS + CHALLENGE_TERMINAL_INTERVAL_MS * 2;
     stepGame(game, idle(), FIXED_DT);
-    expect(countUnusedChallengeTerminals(game)).toBe(2);
+    expect(countUnusedChallengeTerminals(game)).toBe(3);
+
+    game.timeMs = CHALLENGE_TERMINAL_FIRST_MS + CHALLENGE_TERMINAL_INTERVAL_MS * 3;
+    stepGame(game, idle(), FIXED_DT);
+    expect(countUnusedChallengeTerminals(game)).toBe(3);
+  });
+
+  it("laisse un terminal inutilisé sur la map jusqu'à activation", () => {
+    const game = createGame({ seed: 3521, autoSpawn: false });
+    isolate(game);
+    const terminal = spawnChallengeTerminalNearPlayer(game);
+    expect(terminal).not.toBeNull();
+    if (!terminal) {
+      return;
+    }
+    game.player.x = terminal.x + 220;
+    game.player.y = terminal.y;
+    stepMs(game, 61_000);
+    expect(game.challengeTerminals).toHaveLength(1);
+    expect(game.challengeTerminals[0]?.activated).toBe(false);
+    expect(game.challengeTerminals[0]?.fadeOutMs).toBe(0);
   });
 
   it("reporte le spawn dans les 20 s autour de 10:00 et 20:00", () => {
@@ -163,6 +182,14 @@ describe("Terminaux de défi", () => {
     expect(game.challengeTerminals[0]?.fadeOutMs).toBeGreaterThan(0);
     stepMs(game, 500);
     expect(game.challengeTerminals).toHaveLength(0);
+
+    const fail = createGame({ seed: 3522, autoSpawn: false });
+    isolate(fail);
+    activateForced(fail, "noDash");
+    stepGame(fail, { x: 1, y: 0, dash: true, interact: false }, FIXED_DT);
+    expect(fail.challengeBanner).toBe("fail");
+    stepMs(fail, 500);
+    expect(fail.challengeTerminals).toHaveLength(0);
   });
 
   it("n'enchaîne pas deux fois de suite le même type de défi", () => {
@@ -379,14 +406,15 @@ describe("Terminaux de défi", () => {
     expect(dashGame.challengeBanner).toBe("fail");
   });
 
-  it("expose Spawn Terminal et le cycle de type F2, sans dépasser 2 terminaux", () => {
+  it("expose Spawn Terminal et le cycle de type F2, sans dépasser 3 terminaux", () => {
     const game = createGame({ seed: 3518, autoSpawn: false });
     isolate(game);
     expect(spawnChallengeTerminalNearPlayer(game)).not.toBeNull();
     expect(cycleForcedChallenge(game)).toBe("markedHorde");
     expect(cycleForcedChallenge(game)).toBe("noDamage");
     expect(spawnChallengeTerminalNearPlayer(game)).not.toBeNull();
-    expect(countUnusedChallengeTerminals(game)).toBe(2);
+    expect(spawnChallengeTerminalNearPlayer(game)).not.toBeNull();
+    expect(countUnusedChallengeTerminals(game)).toBe(3);
     expect(spawnChallengeTerminalNearPlayer(game)).toBeNull();
     expect(spawnChallengeTerminal(game)).toBeNull();
   });

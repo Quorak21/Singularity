@@ -456,18 +456,6 @@ body,
   background: #ffc14a;
 }
 
-.hud-challenge {
-  min-width: 220px;
-  padding: 6px 14px 7px;
-  background: var(--panel);
-  border: 1px solid rgba(197, 107, 255, 0.5);
-  color: #f0d8ff;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-align: center;
-}
-
 .hud-challenge-run {
   display: flex;
   flex-direction: column;
