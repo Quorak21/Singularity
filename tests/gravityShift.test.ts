@@ -4,6 +4,7 @@ import {
   DASH,
   DYNAMIC_EVENT_FIRST_MS,
   DYNAMIC_EVENT_INTERVAL_MS,
+  DYNAMIC_EVENTS,
   GEM_RADIUS,
   GRAVITY_BOSS_PULL_FACTOR,
   GRAVITY_PLAYER_PULL_RATIO,
@@ -89,9 +90,11 @@ function dist(ax: number, ay: number, bx: number, by: number): number {
   return Math.hypot(ax - bx, ay - by);
 }
 
-describe("Gravité changeante", () => {
+describe("Anomalie gravitationnelle", () => {
   it("déclare une durée de 18 s et un falloff plat, sans NaN au centre", () => {
     expect(GRAVITY_SHIFT_DURATION_MS).toBe(18_000);
+    expect(DYNAMIC_EVENTS.gravityShift.name).toBe("Anomalie gravitationnelle");
+    expect(DYNAMIC_EVENTS.gravityShift.hudTitle).toBe("Anomalie gravitationnelle !");
     expect(GRAVITY_WELL_EDGE_FORCE).toBeGreaterThanOrEqual(0.45);
     expect(gravityWellFalloff(0, 450)).toBe(1);
     expect(gravityWellFalloff(450, 450)).toBe(0);
@@ -447,7 +450,7 @@ describe("Gravité changeante", () => {
     expect(Math.abs(wallGame.player.y)).toBeLessThanOrEqual(ARENA.halfHeight);
   });
 
-  it("déclenche Gravité changeante via F2 sans enchaîner l'événement planifié", () => {
+  it("déclenche Anomalie gravitationnelle via F2 sans enchaîner l'événement planifié", () => {
     const game = createGame({ seed: 3110, autoSpawn: false });
     isolate(game);
     expect(startDynamicEvent(game, "gravityShift")).toBe(true);

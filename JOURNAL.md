@@ -2,15 +2,15 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
-## PR #31 — Événement dynamique : Gravité changeante
+## PR #31 — Événement dynamique : Anomalie gravitationnelle
 
-- **Gravité changeante** (`gravityShift`) : durée **18 s**, pool avec Tempête d'éclairs et Panne énergétique, pas de répétition immédiate
+- **Anomalie gravitationnelle** (`gravityShift`) : durée **18 s**, pool avec Tempête d'éclairs et Panne énergétique, pas de répétition immédiate
 - **5 à 6 puits gravitationnels** : rayon d'attraction ~`420–480 px`, au moins 2 puits entre `300` et `550 px` de l'exo-squelette, spawn hors obstacles, `>= 220 px` de l'exo-squelette, espacés ; aucun dégât
 - Falloff plat : ~`50 %` de la force dès le bord intérieur du rayon, `100 %` près du centre, pour ennemis, loot, projectiles et exo-squelette
 - Attraction symétrique : exo-squelette, Chasseur / Tireur / Sniper / Brouilleur / Élites, gemmes d'XP, Scraps, projectiles en vol ; Relais, obstacles et coffres restent fixes ; Broyeur et Noyau Oméga très faiblement attirés
 - Attraction joueur plafonnée à **70 %** de la vitesse de marche ; Dash toujours capable de sortir ; collision obstacles et bords d'arène conservés, garde distance nulle
 - Cadence fixe **187 s** depuis **02:00** : six événements sur 20 min pour toute combinaison 22 s / 12 s / 18 s, aucun recouvrement de **10:00** ni **20:00** ; `F2` ne chaîne pas un événement naturel
-- HUD : bannière **Gravité changeante !** violette, barre de durée ; puits à noyau sombre plus large, anneau violet/magenta, swirl discret, flèches violettes hors champ, fondu d'apparition / disparition, sans flash ; bouton `F2` **Gravité changeante**
+- HUD : bannière **Anomalie gravitationnelle !** violette, barre de durée ; puits à noyau sombre plus large, anneau violet/magenta, swirl discret, flèches violettes hors champ, fondu d'apparition / disparition, sans flash ; bouton `F2` **Anomalie gravitationnelle**
 - Version `0.0.31`
 
 ## PR #30 — Review et stabilisation

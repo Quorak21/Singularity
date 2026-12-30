@@ -102,8 +102,8 @@ export const DYNAMIC_EVENTS: Record<DynamicEventId, DynamicEventDef> = {
   },
   gravityShift: {
     id: "gravityShift",
-    name: "Gravité changeante",
-    hudTitle: "Gravité changeante !",
+    name: "Anomalie gravitationnelle",
+    hudTitle: "Anomalie gravitationnelle !",
     hudDetail: "Puits gravitationnels : attraction sans dégâts",
     durationMs: GRAVITY_SHIFT_DURATION_MS,
   },

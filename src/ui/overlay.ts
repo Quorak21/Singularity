@@ -302,7 +302,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     const energyOutageBtn = el("button", "dev-spawn interactive", "Panne énergétique");
     energyOutageBtn.type = "button";
     energyOutageBtn.addEventListener("click", () => handlers.onDevStartEnergyOutage?.());
-    const gravityShiftBtn = el("button", "dev-spawn interactive", "Gravité changeante");
+    const gravityShiftBtn = el("button", "dev-spawn interactive", "Anomalie gravitationnelle");
     gravityShiftBtn.type = "button";
     gravityShiftBtn.addEventListener("click", () => handlers.onDevStartGravityShift?.());
     eventList.append(lightningBtn, energyOutageBtn, gravityShiftBtn);
