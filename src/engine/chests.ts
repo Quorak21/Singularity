@@ -21,7 +21,7 @@ import { circlesOverlap } from "./collision";
 import { spawnChestOpenFx, spawnRunToast } from "./fx";
 import { nextEntityId } from "./ids";
 import { distSq } from "./math";
-import { isClearOfObstacles } from "./obstacles";
+import { hasClearObstaclePath, isClearOfObstacles } from "./obstacles";
 import type { ChestState, GameState } from "./types";
 
 function chestCenterLimit(): { maxX: number; maxY: number } {
@@ -138,13 +138,24 @@ export function spawnInitialChests(state: GameState): void {
 }
 
 export function isPlayerInChestRange(state: GameState, chest: ChestState): boolean {
-  return circlesOverlap(
+  if (
+    !circlesOverlap(
+      state.player.x,
+      state.player.y,
+      state.player.radius + SCRAP_CHEST_INTERACT_RADIUS,
+      chest.x,
+      chest.y,
+      chest.radius,
+    )
+  ) {
+    return false;
+  }
+  return hasClearObstaclePath(
+    state.obstacles,
     state.player.x,
     state.player.y,
-    state.player.radius + SCRAP_CHEST_INTERACT_RADIUS,
     chest.x,
     chest.y,
-    chest.radius,
   );
 }
 
@@ -166,10 +177,6 @@ export function findNearestChestInRange(state: GameState): ChestState | null {
 
 export function currentScrapChestCost(state: GameState): number {
   return getScrapChestCost(state.chestsOpened);
-}
-
-export function canAffordScrapChest(state: GameState): boolean {
-  return state.scraps >= currentScrapChestCost(state);
 }
 
 function grantChestReward(state: GameState): void {

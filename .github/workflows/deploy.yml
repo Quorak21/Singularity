@@ -52,3 +52,7 @@ jobs:
           printf '%s\n' '83.228.240.75 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEGcImzBjN1j1vXQVsd2psPxfjL96RgbtnrH4J/kwFO+' > ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
           rsync -rlvz --delete --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r -e "ssh -i ~/.ssh/deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts -o StrictHostKeyChecking=yes" dist/ deploy-singularity@83.228.240.75:/
+
+      - name: Remove deploy key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

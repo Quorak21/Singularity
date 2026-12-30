@@ -19,6 +19,7 @@ import {
   MAX_SCRAP_DROPS,
   BIG_BOSS_KNOCKBACK_FACTOR,
   BIG_BOSS_PROJECTILE_ARENA_PAD,
+  SHOOTER_PROJECTILE_ARENA_PAD,
   BIG_BOSS_SCRAP_PACKETS,
   BIG_BOSS_SCRAPS_PER_PACKET,
   BIG_BOSS_TOAST,
@@ -51,7 +52,7 @@ import {
   DYNAMIC_EVENT_FIRST_MS,
   getExoskeletonSlotCap,
   xpRequiredForLevel,
-  clampHighestUnlockedTier,
+  clampDifficultyTier,
   clampSelectedTier,
   enemyScrapMultiplier,
   isBossEnemyId,
@@ -62,6 +63,7 @@ import { clampEntityToArena, clampPointToArena } from "./arenaClamp";
 import { circleHitsSegment, circlesOverlap } from "./collision";
 import {
   circleHitsAnyObstacle,
+  clipSegmentAgainstObstacles,
   generateObstacles,
   isClearOfObstacles,
   placeClearOfObstacles,
@@ -256,7 +258,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
   const weaponMastery = cloneWeaponMasteryMap(options.weaponMastery);
   const chassisMastery = cloneChassisMasteryMap(options.chassisMastery);
   const startingWeapon = createWeaponRuntime(weapon);
-  const highestUnlockedTier = clampHighestUnlockedTier(
+  const highestUnlockedTier = clampDifficultyTier(
     options.highestUnlockedTier ?? DEFAULT_DIFFICULTY_TIER,
   );
   const tier = clampSelectedTier(options.tier ?? DEFAULT_DIFFICULTY_TIER, highestUnlockedTier);
@@ -450,6 +452,9 @@ export function jumpRunTimeToMiniBossNear(state: GameState): boolean {
 }
 
 function resolveRunClock(state: GameState): void {
+  if (state.status === "victory") {
+    return;
+  }
   if (state.player.hp <= 0 || state.status === "gameover") {
     state.status = "gameover";
     resetCameraShake(state);
@@ -464,6 +469,14 @@ function resolveRunClock(state: GameState): void {
   }
 
   maybeCompleteBigBossVictory(state);
+}
+
+function haltIfRunStopped(state: GameState): boolean {
+  if (state.status === "playing") {
+    return false;
+  }
+  resolveRunClock(state);
+  return true;
 }
 
 export function resolveDashDirection(
@@ -694,8 +707,18 @@ function fireSniperLaser(state: GameState, enemy: EnemyState, def: EnemyDef): vo
 
   const x1 = enemy.x;
   const y1 = enemy.y;
-  const x2 = enemy.x + dir.x * laser.beamLength;
-  const y2 = enemy.y + dir.y * laser.beamLength;
+  const rawX2 = enemy.x + dir.x * laser.beamLength;
+  const rawY2 = enemy.y + dir.y * laser.beamLength;
+  const clipped = clipSegmentAgainstObstacles(
+    state.obstacles,
+    x1,
+    y1,
+    rawX2,
+    rawY2,
+    laser.beamWidth * 0.5,
+  );
+  const x2 = clipped.x;
+  const y2 = clipped.y;
   const lifeMs = Math.max(120, Math.min(160, laser.beamLifeMs));
 
   state.lasers.push({
@@ -1378,11 +1401,14 @@ function resolveDeadEnemies(state: GameState): void {
   refreshSupportAuras(state);
   syncMiniBossRuntime(state);
   syncBigBossRuntime(state);
-  maybeCompleteBigBossVictory(state);
 }
 
 function projectileOutOfArena(projectile: GameState["projectiles"][number]): boolean {
-  const pad = Math.max(MINI_BOSS_PROJECTILE_ARENA_PAD, BIG_BOSS_PROJECTILE_ARENA_PAD);
+  const pad = Math.max(
+    SHOOTER_PROJECTILE_ARENA_PAD,
+    MINI_BOSS_PROJECTILE_ARENA_PAD,
+    BIG_BOSS_PROJECTILE_ARENA_PAD,
+  );
   return (
     projectile.x < -ARENA.halfWidth - pad ||
     projectile.x > ARENA.halfWidth + pad ||
@@ -1713,7 +1739,6 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
     updateChains(state, dt);
     updateLasers(state, dt);
     updateJammerZones(state, dt);
-    updateOrbitalStrikes(state, dt);
     updateDashTrail(state, dt);
   }
 
@@ -1729,43 +1754,51 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   }
   tryStartDash(state, input);
   movePlayer(state, input, dt);
+  updateOrbitalStrikes(state, dt);
+  if (haltIfRunStopped(state)) {
+    return;
+  }
   tickDynamicEventClock(state, dt);
   moveEnemies(state, dt);
+  if (haltIfRunStopped(state)) {
+    return;
+  }
   fireWeapons(state, dt);
   updateOrbitWeapons(state, dt);
   updateProjectiles(state, dt);
+  if (haltIfRunStopped(state)) {
+    return;
+  }
   updateGems(state, dt);
   updateNanorepairs(state, dt);
   updateScraps(state, dt);
   applyContactDamage(state, dt);
-  if (state.status === "playing") {
-    tryInteractScrapChest(state, Boolean(input.interact));
+  if (haltIfRunStopped(state)) {
+    return;
   }
-  if (state.status === "playing") {
-    applyJammerZoneDamage(state, dt);
+  tryInteractScrapChest(state, Boolean(input.interact));
+  applyJammerZoneDamage(state, dt);
+  if (haltIfRunStopped(state)) {
+    return;
   }
   applyPassiveRegen(state, dt);
 
-  if (state.status === "playing") {
-    if (tickLightningStormPhase(state, dt)) {
-      resolveDeadEnemies(state);
-    }
+  if (tickLightningStormPhase(state, dt)) {
+    resolveDeadEnemies(state);
+  }
+  if (haltIfRunStopped(state)) {
+    return;
   }
 
-  if (state.autoSpawn && state.status === "playing") {
+  if (state.autoSpawn) {
     maybeSpawnMiniBoss(state);
   }
-  if (state.status === "playing") {
-    maybeSpawnBigBoss(state);
-  }
-  if (state.autoSpawn && state.status === "playing") {
+  maybeSpawnBigBoss(state);
+  if (state.autoSpawn) {
     tickSpawnDirector(state, dt);
     refreshSupportAuras(state);
   }
 
-  if (state.status === "playing") {
-    openLevelUpIfNeeded(state);
-  }
-
+  openLevelUpIfNeeded(state);
   resolveRunClock(state);
 }

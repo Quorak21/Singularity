@@ -85,7 +85,7 @@ export function updateJammerZones(state: GameState, dt: number): void {
 }
 
 export function playerIgnoresDamage(state: GameState): boolean {
-  return state.invincible || state.player.dashing;
+  return state.invincible || state.player.dashing || state.status !== "playing";
 }
 
 export function applyJammerZoneDamage(state: GameState, dt: number): boolean {

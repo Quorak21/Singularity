@@ -1,7 +1,6 @@
 import {
   ARENA,
   DYNAMIC_EVENT_CADENCE_MS,
-  DYNAMIC_EVENT_FIRST_MS,
   DYNAMIC_EVENT_IDS,
   DYNAMIC_EVENT_INTERVAL_MS,
   ENEMIES,
@@ -24,7 +23,7 @@ import { noteEnemyHit, notePlayerHit } from "./fx";
 import { nextEntityId } from "./ids";
 import { playerIgnoresDamage } from "./jammer";
 import { incomingPlayerDamage } from "./mastery";
-import { circleHitsAnyObstacle } from "./obstacles";
+import { circleHitsAnyObstacle, hasClearObstaclePath } from "./obstacles";
 import { enemyDamageTaken } from "./support";
 import type { DynamicEventRuntime, GameState, LightningStrike } from "./types";
 
@@ -35,10 +34,6 @@ export function createDynamicEventRuntime(id: DynamicEventId): DynamicEventRunti
     remainingMs: def.durationMs,
     durationMs: def.durationMs,
   };
-}
-
-export function activeDynamicEvent(state: GameState): DynamicEventRuntime | null {
-  return state.activeEvent;
 }
 
 export function isEnergyOutageActive(state: GameState): boolean {
@@ -128,7 +123,8 @@ function detonateLightningStrike(state: GameState, strike: LightningStrike): voi
       strike.x,
       strike.y,
       strike.radius,
-    )
+    ) &&
+    hasClearObstaclePath(state.obstacles, strike.x, strike.y, state.player.x, state.player.y)
   ) {
     applyLightningPlayerHit(state, strike.playerDamage);
   }
@@ -138,7 +134,8 @@ function detonateLightningStrike(state: GameState, strike: LightningStrike): voi
       continue;
     }
     if (
-      !circlesOverlap(enemy.x, enemy.y, enemy.radius, strike.x, strike.y, strike.radius)
+      !circlesOverlap(enemy.x, enemy.y, enemy.radius, strike.x, strike.y, strike.radius) ||
+      !hasClearObstaclePath(state.obstacles, strike.x, strike.y, enemy.x, enemy.y)
     ) {
       continue;
     }
@@ -285,11 +282,3 @@ export function tickLightningStormPhase(state: GameState, dt: number): boolean {
   return updateLightningStrikes(state, dt);
 }
 
-export function tickDynamicEvents(state: GameState, dt: number): boolean {
-  tickDynamicEventClock(state, dt);
-  return tickLightningStormPhase(state, dt);
-}
-
-export function initialNextEventMs(): number {
-  return DYNAMIC_EVENT_FIRST_MS;
-}

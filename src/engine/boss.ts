@@ -28,7 +28,11 @@ import {
 } from "../data";
 import { clampEntityToArena, clampPointToArena } from "./arenaClamp";
 import { circleHitsSegment, circlesOverlap } from "./collision";
-import { resolveEntityAgainstObstacles } from "./obstacles";
+import {
+  clipSegmentAgainstObstacles,
+  hasClearObstaclePath,
+  resolveEntityAgainstObstacles,
+} from "./obstacles";
 import { notePlayerHit } from "./fx";
 import { nextEntityId } from "./ids";
 import { playerIgnoresDamage } from "./jammer";
@@ -242,6 +246,14 @@ function applyLaserSpinDamage(state: GameState, enemy: EnemyState, runtime: BigB
   const beams = bigBossLaserBeams(enemy, runtime.laserAngle);
   const halfWidth = BIG_BOSS_LASER_WIDTH * 0.5;
   for (const beam of beams) {
+    const clipped = clipSegmentAgainstObstacles(
+      state.obstacles,
+      beam.x1,
+      beam.y1,
+      beam.x2,
+      beam.y2,
+      halfWidth,
+    );
     if (
       circleHitsSegment(
         state.player.x,
@@ -249,8 +261,8 @@ function applyLaserSpinDamage(state: GameState, enemy: EnemyState, runtime: BigB
         state.player.radius,
         beam.x1,
         beam.y1,
-        beam.x2,
-        beam.y2,
+        clipped.x,
+        clipped.y,
         halfWidth,
       )
     ) {
@@ -273,7 +285,8 @@ function detonateStrike(state: GameState, strike: OrbitalStrike): void {
       strike.x,
       strike.y,
       strike.radius,
-    )
+    ) &&
+    hasClearObstaclePath(state.obstacles, strike.x, strike.y, state.player.x, state.player.y)
   ) {
     applyBossHit(state, strike.damage);
   }

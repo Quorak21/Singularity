@@ -6,12 +6,14 @@ import {
   serializeSharedBonuses,
 } from "../data/mastery";
 import type { WeaponMasteryProgress } from "../data/mastery";
+import { CHASSIS_SELECT_ORDER } from "../data/chassis";
 import {
   DEFAULT_DIFFICULTY_TIER,
   MAX_DIFFICULTY_TIER,
-  clampHighestUnlockedTier,
+  clampDifficultyTier,
   clampSelectedTier,
 } from "../data/tiers";
+import { WEAPON_SELECT_ORDER } from "../data/weapons";
 import {
   SAVE_SCHEMA_VERSION,
   SAVE_STORAGE_KEY,
@@ -41,7 +43,7 @@ function asFiniteNumber(value: unknown, fallback: number): number {
 
 function asNonNegativeInt(value: unknown, fallback: number): number {
   const n = asFiniteNumber(value, fallback);
-  return Math.max(0, Math.floor(n));
+  return Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.floor(n)));
 }
 
 function parseWeaponProgress(value: unknown): WeaponProgress {
@@ -71,13 +73,16 @@ function parseProgressMap<T>(
   value: unknown,
   parseEntry: (entry: unknown) => T,
   defaults: Record<string, T>,
+  allowedIds: ReadonlyArray<string>,
 ): Record<string, T> {
   const result: Record<string, T> = { ...defaults };
   if (!isRecord(value)) {
     return result;
   }
-  for (const [id, entry] of Object.entries(value)) {
-    result[id] = parseEntry(entry);
+  for (const id of allowedIds) {
+    if (Object.hasOwn(value, id)) {
+      result[id] = parseEntry(value[id]);
+    }
   }
   return result;
 }
@@ -87,8 +92,18 @@ export function normalizeSaveV1(raw: JsonObject): SaveData {
   const defaults = createDefaultSave();
   const stats = isRecord(raw.stats) ? raw.stats : {};
   const account = isRecord(raw.account) ? raw.account : {};
-  const weapons = parseProgressMap(raw.weapons, parseWeaponProgress, defaults.weapons);
-  const chassis = parseProgressMap(raw.chassis, parseChassisProgress, defaults.chassis);
+  const weapons = parseProgressMap(
+    raw.weapons,
+    parseWeaponProgress,
+    defaults.weapons,
+    WEAPON_SELECT_ORDER,
+  );
+  const chassis = parseProgressMap(
+    raw.chassis,
+    parseChassisProgress,
+    defaults.chassis,
+    CHASSIS_SELECT_ORDER,
+  );
 
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
@@ -101,12 +116,12 @@ export function normalizeSaveV1(raw: JsonObject): SaveData {
     chassis,
     account: {
       highestTierCleared: asNonNegativeInt(account.highestTierCleared, defaults.account.highestTierCleared),
-      highestUnlockedTier: clampHighestUnlockedTier(
+      highestUnlockedTier: clampDifficultyTier(
         asNonNegativeInt(account.highestUnlockedTier, defaults.account.highestUnlockedTier),
       ),
       selectedTier: clampSelectedTier(
         asNonNegativeInt(account.selectedTier, defaults.account.selectedTier),
-        clampHighestUnlockedTier(
+        clampDifficultyTier(
           asNonNegativeInt(account.highestUnlockedTier, defaults.account.highestUnlockedTier),
         ),
       ),
@@ -195,13 +210,19 @@ export function applyRunMastery(
   chassisMastery?: Record<string, ChassisMasteryProgress>,
 ): SaveData {
   const weapons: Record<string, WeaponProgress> = { ...save.weapons };
-  for (const [weaponId, progress] of Object.entries(mastery)) {
-    weapons[weaponId] = clampWeaponMastery(progress);
+  for (const weaponId of WEAPON_SELECT_ORDER) {
+    const progress = mastery[weaponId];
+    if (progress) {
+      weapons[weaponId] = clampWeaponMastery(progress);
+    }
   }
   const chassis: Record<string, ChassisProgress> = { ...save.chassis };
   if (chassisMastery) {
-    for (const [chassisId, progress] of Object.entries(chassisMastery)) {
-      chassis[chassisId] = clampChassisMastery(progress);
+    for (const chassisId of CHASSIS_SELECT_ORDER) {
+      const progress = chassisMastery[chassisId];
+      if (progress) {
+        chassis[chassisId] = clampChassisMastery(progress);
+      }
     }
   }
   return withComputedSharedBonuses({
@@ -240,7 +261,7 @@ export function setSelectedTier(save: SaveData, tier: number): SaveData {
 export function unlockDifficultyTier(save: SaveData, tier: number): SaveData {
   const highestUnlockedTier = Math.max(
     save.account.highestUnlockedTier,
-    clampHighestUnlockedTier(tier),
+    clampDifficultyTier(tier),
   );
   return {
     ...save,

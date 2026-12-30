@@ -2,6 +2,18 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #30 — Review et stabilisation
+
+- Review du code jouable après Élites, Broyeur, Noyau Oméga, paliers, obstacles, Tempête d'éclairs et Panne énergétique
+- Victoire du Noyau Oméga reportée en fin de tick : la défaite reste prioritaire si l'exo-squelette tombe à 0 PV sur le même tick ; plus de kills après la mort
+- Dash : i-frames dès la frame d'appui, y compris contre les frappes orbitales
+- Obstacles : lasers Sniper / Noyau Oméga, éclairs, frappes orbitales et ouverture de coffre bloqués sans ligne de vue ; Arc Tesla et Drones Orbitaux restent non bloqués
+- Save : IDs connus seulement, XP de maîtrise plafonnée au palier courant, `highestUnlockedTier` borné, stats bornées à `MAX_SAFE_INTEGER`
+- Titre : actions Jouer / Hangar / reset visibles sur petit écran ; double-clic ne confirme plus la remise à zéro
+- Code mort retiré (exports d'événements, agrégat Élite, couleurs de barres boss inutilisées)
+- Rapport : `PR30-REVIEW.md`
+- Version `0.0.30`
+
 ## PR #29 — Événement dynamique : Panne énergétique
 
 - **Panne énergétique** (`energyOutage`) : durée **12 s**, pool avec la Tempête d'éclairs, pas de répétition immédiate

@@ -19,7 +19,6 @@ export {
 } from "./obstacles";
 export {
   addDevScraps,
-  canAffordScrapChest,
   currentScrapChestCost,
   findNearestChestInRange,
   isPlayerInChestRange,
@@ -97,13 +96,11 @@ export {
   togglePause,
 } from "./simulation";
 export {
-  activeDynamicEvent,
   createDynamicEventRuntime,
   isEnergyOutageActive,
   lightningStrikePlacementValid,
   startDynamicEvent,
   tickDynamicEventClock,
-  tickDynamicEvents,
   tickLightningStormPhase,
   updateLightningStrikes,
 } from "./events";

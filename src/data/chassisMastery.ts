@@ -1,5 +1,9 @@
 import { CHASSIS, CHASSIS_SELECT_ORDER, DEFAULT_CHASSIS_ID } from "./chassis";
-import { MASTERY_MILESTONE_STEP, WEAPON_MASTERY_MAX_LEVEL } from "./mastery";
+import {
+  MASTERY_MILESTONE_STEP,
+  WEAPON_MASTERY_MAX_LEVEL,
+  masteryXpRequiredForLevel,
+} from "./mastery";
 
 export const CHASSIS_MASTERY_MAX_LEVEL = WEAPON_MASTERY_MAX_LEVEL;
 export const CHASSIS_MASTERY_HP_PER_LEVEL = 0.005;
@@ -62,8 +66,10 @@ export function clampChassisMastery(progress: ChassisMasteryProgress): ChassisMa
   if (level >= CHASSIS_MASTERY_MAX_LEVEL) {
     return { xp: 0, level: CHASSIS_MASTERY_MAX_LEVEL };
   }
+  const xp = Number.isFinite(progress.xp) ? Math.max(0, Math.floor(progress.xp)) : 0;
+  const xpCap = Math.max(0, masteryXpRequiredForLevel(level) - 1);
   return {
-    xp: Math.max(0, Math.floor(progress.xp)),
+    xp: Math.min(xpCap, Math.min(Number.MAX_SAFE_INTEGER, xp)),
     level,
   };
 }

@@ -48,8 +48,6 @@ export const MINI_BOSS_TOAST_LIFE_MS = 1400;
 
 export const MINI_BOSS_CORRIDOR_AIM = 0xff_8a_3d;
 export const MINI_BOSS_CORRIDOR_LOCK = 0xff_3a_3a;
-export const MINI_BOSS_HP_BAR_FILL = 0xff_6a_3a;
-export const MINI_BOSS_HP_BAR_BACK = 0x1a_10_14;
 export const MINI_BOSS_OFFSCREEN_COLOR = 0xff_8a_3d;
 
 export const MINI_BOSS_DEF: EnemyDef = {

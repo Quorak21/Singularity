@@ -56,8 +56,6 @@ export const BIG_BOSS_SCRAPS_PER_PACKET = 10;
 export const BIG_BOSS_TOAST = "Noyau Oméga détruit";
 export const BIG_BOSS_TOAST_LIFE_MS = 1600;
 
-export const BIG_BOSS_HP_BAR_FILL = 0xff_6a_c8;
-export const BIG_BOSS_HP_BAR_BACK = 0x1a_10_18;
 export const BIG_BOSS_OFFSCREEN_COLOR = 0xff_8a_d4;
 
 /** Diagonale complète de l'arène, pads de sortie inclus. */

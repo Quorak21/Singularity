@@ -1,4 +1,4 @@
-import type { ObstacleKind, ObstacleSlotDef } from "./types";
+import type { ObstacleSlotDef } from "./types";
 
 /** Zone de départ dégagée autour de (0, 0). */
 export const OBSTACLE_SPAWN_CLEAR_RADIUS = 260;
@@ -51,6 +51,3 @@ export const OBSTACLE_LAYOUT: ReadonlyArray<ObstacleSlotDef> = [
   { id: "bunker-ext-so", kind: "block", x: -1080, y: -980, halfWidth: 40, halfHeight: 40, jitter: 4 },
 ];
 
-export function isObstacleKind(value: string): value is ObstacleKind {
-  return value === "block" || value === "pillar" || value === "wall";
-}

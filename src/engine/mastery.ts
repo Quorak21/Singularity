@@ -55,8 +55,11 @@ export function cloneWeaponMasteryMap(
   if (!source) {
     return cloned;
   }
-  for (const [weaponId, progress] of Object.entries(source)) {
-    cloned[weaponId] = clampWeaponMastery(progress);
+  for (const weaponId of WEAPON_SELECT_ORDER) {
+    const progress = source[weaponId];
+    if (progress) {
+      cloned[weaponId] = clampWeaponMastery(progress);
+    }
   }
   return cloned;
 }
@@ -68,8 +71,11 @@ export function cloneChassisMasteryMap(
   if (!source) {
     return cloned;
   }
-  for (const [chassisId, progress] of Object.entries(source)) {
-    cloned[chassisId] = clampChassisMastery(progress);
+  for (const chassisId of CHASSIS_SELECT_ORDER) {
+    const progress = source[chassisId];
+    if (progress) {
+      cloned[chassisId] = clampChassisMastery(progress);
+    }
   }
   return cloned;
 }
