@@ -1,4 +1,4 @@
-export const GAME_VERSION = "0.0.36";
+export const GAME_VERSION = "0.0.37";
 
 export interface ReleaseNoteEntry {
   title: string;
@@ -7,6 +7,10 @@ export interface ReleaseNoteEntry {
 
 /** Changelog rapide des évolutions jouables récentes. */
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "Perk Scraps jackpot",
+    detail: "Le Jackpot rejoint les perks au sol, plus rare. Au ramassage, 3 rouleaux tournent 1,5 s sans pause, puis une gerbe de Scraps tombe au sol. Petit gain, Gros gain ou JACKPOT, montants liés au prix du coffre et au temps de run.",
+  },
   {
     title: "Perks au sol",
     detail: "Les ennemis lâchent rarement Surcharge moteur, Cadence max ou Bouclier. Cadeaux lisibles au sol, ramassage au contact, 30 s max. Un même perk rafraîchit la durée. HUD avec le temps restant. Gemmes et Scraps restent au sol.",
@@ -88,8 +92,8 @@ export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
 /** Roadmap grossière pour les testeurs. */
 export const ROADMAP_MILESTONES: ReadonlyArray<ReleaseNoteEntry> = [
   {
-    title: "Perk Scraps et Joker",
-    detail: "Boost Scraps, puis Joker.",
+    title: "Joker",
+    detail: "Drop rare non aspiré par l'aimant à XP. Premier effet : doubler les perks précédents.",
   },
   {
     title: "Méta, Ateliers et Crédits",

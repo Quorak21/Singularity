@@ -91,8 +91,13 @@ import {
   PERK_SHIELD_BUBBLE_COLOR,
   PERK_SHIELD_BUBBLE_CORE,
   perkDef,
+  JACKPOT_AMBER_COLOR,
+  JACKPOT_CORE_COLOR,
+  JACKPOT_GOLD_COLOR,
 } from "../data";
 import { perkGroundVisual } from "../engine/perks";
+import { jackpotCoinFade, jackpotReelOffset, jackpotReelStopped, jackpotReelSymbol } from "../engine/jackpot";
+import type { JackpotSymbolId, PerkId } from "../data/perks";
 import {
   isPlayerInChallengeTerminalRange,
   isPlayerInEphemeralChestRange,
@@ -131,9 +136,66 @@ export interface GameRenderer {
   destroy: () => void;
 }
 
+function drawJackpotSymbol(gfx: Graphics, symbol: JackpotSymbolId, x: number, y: number, fade: number): void {
+  if (symbol === "scrap") {
+    gfx.circle(x, y, 7.2);
+    gfx.fill({ color: JACKPOT_AMBER_COLOR, alpha: 0.95 * fade });
+    gfx.circle(x, y, 3.2);
+    gfx.fill({ color: JACKPOT_CORE_COLOR, alpha: 0.95 * fade });
+    return;
+  }
+  if (symbol === "gear") {
+    gfx.circle(x, y, 6.4);
+    gfx.stroke({ width: 2.2, color: JACKPOT_CORE_COLOR, alpha: 0.95 * fade });
+    gfx.circle(x, y, 2.4);
+    gfx.fill({ color: JACKPOT_GOLD_COLOR, alpha: 0.95 * fade });
+    return;
+  }
+  gfx.roundRect(x - 6.2, y - 6.2, 12.4, 12.4, 2);
+  gfx.fill({ color: JACKPOT_GOLD_COLOR, alpha: 0.95 * fade });
+  gfx.rect(x - 3.4, y - 1.2, 6.8, 2.4);
+  gfx.fill({ color: 0x3a_2a_10, alpha: 0.9 * fade });
+}
+
+function drawJackpotSlotMachine(gfx: Graphics, state: GameState): void {
+  const roll = state.jackpotRoll;
+  if (!roll) {
+    return;
+  }
+  const fade = Math.min(1, roll.remainingMs / 180 + 0.35);
+  const cx = state.player.x;
+  const cy = state.player.y - state.player.radius - 58;
+  gfx.roundRect(cx - 52, cy - 24, 104, 48, 6);
+  gfx.fill({ color: 0x2a_1c_08, alpha: 0.88 * fade });
+  gfx.roundRect(cx - 52, cy - 24, 104, 48, 6);
+  gfx.stroke({ width: 2.2, color: JACKPOT_GOLD_COLOR, alpha: 0.9 * fade });
+  for (let i = 0; i < 3; i += 1) {
+    const rx = cx - 32 + i * 32;
+    gfx.roundRect(rx - 13, cy - 16, 26, 32, 3);
+    gfx.fill({ color: 0x14_10_08, alpha: 0.95 * fade });
+    gfx.roundRect(rx - 13, cy - 16, 26, 32, 3);
+    gfx.stroke({ width: 1.4, color: JACKPOT_AMBER_COLOR, alpha: 0.75 * fade });
+    const symbol = jackpotReelSymbol(roll, i);
+    const offset = jackpotReelStopped(roll, i) ? 0 : jackpotReelOffset(roll, i) - 18;
+    drawJackpotSymbol(gfx, symbol, rx, cy + offset * 0.15, fade);
+  }
+}
+
+function drawJackpotCoins(gfx: Graphics, state: GameState): void {
+  for (const coin of state.jackpotCoins) {
+    const fade = jackpotCoinFade(coin.lifeMs, coin.maxLifeMs);
+    gfx.circle(coin.x, coin.y + 2, 6.4);
+    gfx.fill({ color: JACKPOT_GOLD_COLOR, alpha: 0.22 * fade });
+    gfx.circle(coin.x, coin.y, 4.6);
+    gfx.fill({ color: JACKPOT_AMBER_COLOR, alpha: 0.95 * fade });
+    gfx.circle(coin.x, coin.y, 2);
+    gfx.fill({ color: JACKPOT_CORE_COLOR, alpha: 0.95 * fade });
+  }
+}
+
 function drawPerkGift(
   gfx: Graphics,
-  perkId: "surchargeMoteur" | "cadenceMax" | "bouclier",
+  perkId: PerkId,
   x: number,
   y: number,
   radius: number,
@@ -144,12 +206,13 @@ function drawPerkGift(
 ): void {
   const def = perkDef(perkId);
   const size = radius * (0.72 + 0.28 * fade);
-  gfx.circle(x, y + 3, size + 10);
-  gfx.fill({ color: def.color, alpha: glow * fade });
+  const jackpot = perkId === "jackpot";
+  gfx.circle(x, y + 3, size + (jackpot ? 14 : 10));
+  gfx.fill({ color: def.color, alpha: (jackpot ? glow + 0.08 : glow) * fade });
   gfx.roundRect(x - size, y - size * 0.78, size * 2, size * 1.62, 5);
   gfx.fill({ color: def.color, alpha: 0.96 * fade });
   gfx.roundRect(x - size, y - size * 0.78, size * 2, size * 1.62, 5);
-  gfx.stroke({ width: 2.2, color: def.coreColor, alpha: 0.9 * fade });
+  gfx.stroke({ width: jackpot ? 2.8 : 2.2, color: def.coreColor, alpha: 0.9 * fade });
   gfx.rect(x - 3.2, y - size * 0.78, 6.4, size * 1.62);
   gfx.fill({ color: def.ribbonColor, alpha: 0.95 * fade });
   gfx.rect(x - size, y - 3.2, size * 2, 6.4);
@@ -178,7 +241,7 @@ function drawPerkGift(
     gfx.moveTo(x, y + 2);
     gfx.lineTo(x + 4.6, y + 4.2);
     gfx.stroke({ width: 2, color: def.coreColor, alpha: 0.95 * fade });
-  } else {
+  } else if (perkId === "bouclier") {
     gfx.moveTo(x, y - 7);
     gfx.lineTo(x + 7.5, y - 3);
     gfx.lineTo(x + 6, y + 6);
@@ -187,6 +250,13 @@ function drawPerkGift(
     gfx.lineTo(x - 7.5, y - 3);
     gfx.closePath();
     gfx.stroke({ width: 2.2, color: def.coreColor, alpha: 0.95 * fade });
+  } else {
+    gfx.circle(x, y + 2, 8.4);
+    gfx.fill({ color: def.coreColor, alpha: 0.92 * fade });
+    gfx.circle(x, y + 2, 5.2);
+    gfx.stroke({ width: 1.8, color: def.ribbonColor, alpha: 0.95 * fade });
+    gfx.circle(x, y + 2, 2.1);
+    gfx.fill({ color: def.ribbonColor, alpha: 0.95 * fade });
   }
 
   if (showRing) {
@@ -1625,6 +1695,9 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       label.alpha = 0.55 + 0.45 * visual.fade;
       label.style.fill = def.coreColor;
     }
+
+    drawJackpotCoins(perksGfx, state);
+    drawJackpotSlotMachine(perksGfx, state);
 
     for (const shot of state.projectiles) {
       if (!inView(shot.x, shot.y, shot.radius + 4)) {

@@ -26,7 +26,9 @@ import {
   formatChallengeTimerHud,
   PERKS,
   formatPerkHudTime,
+  jackpotSymbolLabel,
 } from "../data";
+import { jackpotReelStopped, jackpotReelSymbol } from "../engine/jackpot";
 import { perkMoveSpeedFactor } from "../engine/perks";
 import { challengeHudProgress } from "../engine/challengeTerminal";
 import { livingBigBoss } from "../engine/boss";
@@ -104,6 +106,7 @@ export interface UiHandlers {
   onDevJumpNearEnd?: () => void;
   onDevAddScraps?: () => void;
   onDevSpawnPerk?: () => void;
+  onDevForceJackpot?: () => void;
   getAudioSettings?: () => { masterVolume: number; muted: boolean };
   onAudioVolume?: (volume: number) => void;
   onAudioMuteToggle?: () => void;
@@ -252,6 +255,15 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const challengeValue = el("div", "hud-challenge-value", "0.0 s");
   challengeHud.append(challengeTitle, challengeGoal, challengeBar, challengeValue);
   const challengeBanner = el("div", "hud-challenge-banner hidden", "Défi réussi");
+  const jackpotRollHud = el("div", "hud-jackpot-roll hidden");
+  const jackpotReels = el("div", "hud-jackpot-reels");
+  const jackpotReelEls = [0, 1, 2].map(() => {
+    const reel = el("div", "hud-jackpot-reel", "Scraps");
+    jackpotReels.append(reel);
+    return reel;
+  });
+  jackpotRollHud.append(jackpotReels);
+  const jackpotBanner = el("div", "hud-jackpot-banner hidden", "JACKPOT !");
   timerBlock.append(timer, timerBar, miniBossHud, bigBossHud);
   const hudTop = el("div", "hud-top");
   hudTop.append(
@@ -261,6 +273,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     radioChargeHud,
     challengeHud,
     challengeBanner,
+    jackpotRollHud,
+    jackpotBanner,
   );
   const metaHud = el("div", "hud-meta");
   const palierHud = el("div", "hud-palier", "Palier 1");
@@ -284,7 +298,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     const perkBtn = el("button", "dev-spawn interactive", "Spawn Perk");
     perkBtn.type = "button";
     perkBtn.addEventListener("click", () => handlers.onDevSpawnPerk?.());
-    devList.append(miniBossBtn, bigBossBtn, perkBtn);
+    const jackpotBtn = el("button", "dev-spawn interactive", "Forcer JACKPOT");
+    jackpotBtn.type = "button";
+    jackpotBtn.addEventListener("click", () => handlers.onDevForceJackpot?.());
+    devList.append(miniBossBtn, bigBossBtn, perkBtn, jackpotBtn);
     const timeTitle = el("div", "dev-panel-title", "DEV · TEMPS");
     const timeList = el("div", "dev-panel-list");
     const skipTimeBtn = el("button", "dev-spawn interactive", "+2 min");
@@ -863,6 +880,11 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         challengeHudProgress(state)?.detail ?? "",
         state.challengeBanner ?? "",
         state.challengeBannerMs > 0 ? "1" : "0",
+        state.jackpotBanner ?? "",
+        state.jackpotBannerMs > 0 ? "1" : "0",
+        state.jackpotRoll
+          ? `${jackpotReelStopped(state.jackpotRoll, 0) ? "1" : "0"}${jackpotReelStopped(state.jackpotRoll, 1) ? "1" : "0"}${jackpotReelStopped(state.jackpotRoll, 2) ? "1" : "0"}:${state.jackpotRoll.reels.join(",")}`
+          : "",
         state.activePerks
           .map((perk) => `${perk.id}:${perk.remainingMs.toFixed(0)}:${perk.shieldHp.toFixed(1)}`)
           .join(","),
@@ -943,6 +965,25 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       } else {
         challengeBanner.classList.remove("fail");
         setHidden(challengeBanner, true);
+      }
+      if (state.jackpotRoll) {
+        for (let i = 0; i < jackpotReelEls.length; i += 1) {
+          const reel = jackpotReelEls[i];
+          if (reel) {
+            reel.textContent = jackpotReelStopped(state.jackpotRoll, i)
+              ? jackpotSymbolLabel(jackpotReelSymbol(state.jackpotRoll, i))
+              : "···";
+          }
+        }
+        setHidden(jackpotRollHud, false);
+      } else {
+        setHidden(jackpotRollHud, true);
+      }
+      if (state.jackpotBanner && state.jackpotBannerMs > 0) {
+        jackpotBanner.textContent = state.jackpotBanner;
+        setHidden(jackpotBanner, false);
+      } else {
+        setHidden(jackpotBanner, true);
       }
       perkHud.replaceChildren();
       if (state.activePerks.length === 0) {

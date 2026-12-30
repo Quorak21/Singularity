@@ -16,10 +16,6 @@ Slice 0 jouable : exo-squelettes, armes, roster, maîtrise, Hangar, lisibilité 
 
 ## Slice 1 — Map, coffres, boss, events
 
-### PR #37 — Perk Scraps (jackpot)
-
-- Boost Scraps à effet casino
-
 ### PR #38 — Joker
 
 - Drop rare, **non aspiré** par l’aimant à XP

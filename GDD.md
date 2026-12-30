@@ -2,7 +2,7 @@
 
 Document de référence. Court, actionnable, à faire évoluer avec les slices jouables.
 
-Les décisions ci-dessous sont **validées**. Les jalons futurs (Crédits, perk Scraps / Joker, skills 1-2-3, ateliers, casier, compagnon, raretés, onglet Tâches) sont **documentés ici** et découpés dans `ROADMAP.md`. Ils ne sont pas encore implémentés.
+Les décisions ci-dessous sont **validées**. Les jalons futurs (Crédits, Joker, skills 1-2-3, ateliers, casier, compagnon, raretés, onglet Tâches) sont **documentés ici** et découpés dans `ROADMAP.md`. Ils ne sont pas encore implémentés.
 
 ## Vision
 
@@ -279,10 +279,10 @@ Déjà en jeu :
 - **Surcharge moteur** : +40 % de vitesse de marche pendant 10 s
 - **Cadence max** : +50 % de cadence pour toutes les armes pendant 10 s
 - **Bouclier** : absorbe les prochains hits (30 % des PV max) pendant 12 s max
+- **Jackpot** : plus rare que les 3 autres. Au ramassage, 3 rouleaux (Scraps / Rouage / Puce) pendant 1,5 s sans pause. Paliers Petit gain, Gros gain, JACKPOT (~5 %). Gerbe de Scraps au sol, montants liés au prix du coffre et au temps de run. Les Scraps ne despawnent jamais
 
 Jalons suivants :
 
-- Boost Scraps (effet casino / jackpot)
 - **Joker** (rare) — **non aspiré** par l’aimant à XP. Effets possibles :
   - les perks précédents **doublés**, ou
   - **Apocalypse** : spawn décuplé, ou

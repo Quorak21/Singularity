@@ -136,12 +136,24 @@ export {
   perkGroundVisual,
   perkMoveSpeedFactor,
   playerWalkSpeed,
+  forceJackpotNearPlayer,
   spawnPerkDrop,
   spawnPerkNearPlayer,
   tickActivePerks,
   tickGroundPerks,
   tickPerkDropCooldown,
 } from "./perks";
+export {
+  currentJackpotScrapMultiplier,
+  jackpotCoinFade,
+  jackpotReelOffset,
+  jackpotReelStopped,
+  jackpotReelSymbol,
+  jackpotScrapAmount,
+  settleJackpotPayout,
+  startJackpotRoll,
+  tickJackpot,
+} from "./jackpot";
 export {
   createDynamicEventRuntime,
   isEnergyOutageActive,
@@ -218,6 +230,8 @@ export type {
   ChallengeBannerKind,
   PerkDrop,
   ActivePerk,
+  JackpotRoll,
+  JackpotCoin,
   RunStatus,
   RunToast,
   WeaponRuntime,
