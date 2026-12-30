@@ -3,6 +3,7 @@ import {
   CAMERA_SHAKE_MAX_PX,
   CAMERA_SHAKE_MIN_PX,
   CAMERA_SHAKE_MS,
+  CAMERA_SHAKE_STEP_MS,
   DAMAGE_POPUP_DRIFT_PX_PER_SEC,
   DAMAGE_POPUP_LIFE_MS,
   DASH_RIPPLE_LIFE_MS,
@@ -379,16 +380,24 @@ export function playerHitKnockOffset(state: GameState): { x: number; y: number }
   return { x: x * scale, y: y * scale };
 }
 
+function shakeNoise(seed: number): number {
+  const value = Math.sin(seed * 12.9898) * 43_758.5453;
+  return (value - Math.floor(value)) * 2 - 1;
+}
+
 export function cameraShakeOffset(state: GameState): { x: number; y: number } {
   const shake = state.cameraShake;
   if (shake.remainingMs <= 0 || shake.amplitude <= 0) {
     return { x: 0, y: 0 };
   }
-  const t = shake.remainingMs / Math.max(1, shake.durationMs);
+  const duration = Math.max(1, shake.durationMs);
+  const t = shake.remainingMs / duration;
   const decay = t * t * (3 - 2 * t);
   const amp = Math.min(CAMERA_SHAKE_MAX_PX, shake.amplitude) * decay;
-  const x = Math.sin(shake.remainingMs * 0.17) * amp;
-  const y = Math.cos(shake.remainingMs * 0.21) * amp * 0.82;
+  const elapsed = Math.max(0, duration - shake.remainingMs);
+  const bucket = Math.floor(elapsed / CAMERA_SHAKE_STEP_MS);
+  const x = shakeNoise(bucket * 2 + 1.7) * amp;
+  const y = shakeNoise(bucket * 2 + 8.3) * amp;
   const mag = Math.hypot(x, y);
   if (mag <= CAMERA_SHAKE_MAX_PX || mag <= 1e-6) {
     return { x, y };

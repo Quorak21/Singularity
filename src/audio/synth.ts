@@ -73,17 +73,6 @@ export function synthesizeSfx(
   const g = def.gain;
 
   switch (id) {
-    case "pulseShot":
-      tone(ctx, dest, "triangle", 420 * p, start, duration, g);
-      tone(ctx, dest, "sine", 210 * p, start, duration, g * 0.5);
-      break;
-    case "teslaZap":
-      tone(ctx, dest, "sawtooth", 280 * p, start, duration, g * 0.45);
-      noiseBurst(ctx, dest, start, duration, g * 0.7, 900);
-      break;
-    case "droneHit":
-      tone(ctx, dest, "square", 190 * p, start, duration, g * 0.35);
-      break;
     case "enemyHit":
       noiseBurst(ctx, dest, start, duration, g, 700);
       break;
@@ -136,18 +125,6 @@ export function synthesizeSfx(
       break;
     case "lightningStrike":
       noiseBurst(ctx, dest, start, duration, g, 1100);
-      break;
-    case "eliteSpawn":
-      tone(ctx, dest, "triangle", 200 * p, start, duration, g);
-      tone(ctx, dest, "sine", 300 * p, start + 0.07, duration * 0.6, g * 0.5);
-      break;
-    case "miniBossArrive":
-      tone(ctx, dest, "sawtooth", 80 * p, start, duration, g * 0.4);
-      tone(ctx, dest, "sine", 120 * p, start, duration, g);
-      break;
-    case "bigBossArrive":
-      tone(ctx, dest, "sawtooth", 60 * p, start, duration, g * 0.35);
-      tone(ctx, dest, "sine", 95 * p, start + 0.1, duration * 0.8, g);
       break;
     case "sniperCharge":
       tone(ctx, dest, "sine", 260 * p, start, duration, g);

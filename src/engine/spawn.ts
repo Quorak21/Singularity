@@ -41,7 +41,6 @@ import { nextEntityId } from "./ids";
 import { bindBigBossRuntime, livingBigBoss } from "./boss";
 import { bindMiniBossRuntime, livingMiniBoss } from "./miniboss";
 import { isClearOfObstacles, resolveEntityAgainstObstacles } from "./obstacles";
-import { queueSfx } from "./sfx";
 import { isRelayEnemy } from "./support";
 import type { EnemyState, GameState } from "./types";
 
@@ -116,9 +115,6 @@ export function spawnEnemy(
     isElite: asElite,
   };
   state.enemies.push(enemy);
-  if (asElite) {
-    queueSfx(state, "eliteSpawn");
-  }
   clampEntityToArena(enemy);
   resolveEntityAgainstObstacles(state, enemy);
   clampEntityToArena(enemy);
@@ -597,9 +593,6 @@ export function spawnMiniBoss(state: GameState, x: number, y: number): EnemyStat
   }
   const enemy = spawnEnemy(state, MINI_BOSS_ENEMY_ID, x, y, false);
   state.miniBossSpawned = true;
-  if (enemy) {
-    queueSfx(state, "miniBossArrive");
-  }
   return enemy;
 }
 
@@ -640,9 +633,6 @@ export function spawnBigBoss(state: GameState, x: number, y: number): EnemyState
   }
   const enemy = spawnEnemy(state, BIG_BOSS_ENEMY_ID, x, y, false);
   state.bigBossSpawned = true;
-  if (enemy) {
-    queueSfx(state, "bigBossArrive");
-  }
   return enemy;
 }
 

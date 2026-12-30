@@ -42,6 +42,10 @@ body,
   background: var(--bg);
 }
 
+#app {
+  transform: translate3d(0, 0, 0);
+}
+
 #game-mount,
 #ui-mount {
   position: absolute;

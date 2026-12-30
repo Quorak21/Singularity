@@ -25,6 +25,7 @@ import {
   drainSfxCues,
 } from "./engine";
 import type { GameState } from "./engine/types";
+import { cameraShakeOffset } from "./engine/fx";
 import { createAudioPlayer } from "./audio";
 import { createRenderer } from "./render/renderer";
 import {
@@ -44,13 +45,28 @@ import type { GameUi } from "./ui";
 
 const gameMount = document.querySelector<HTMLElement>("#game-mount");
 const uiMount = document.querySelector<HTMLElement>("#ui-mount");
+const screenHost = document.querySelector<HTMLElement>("#app"); // pragma: allowlist secret
 
-if (!gameMount || !uiMount) {
-  throw new Error("Missing #game-mount or #ui-mount");
+if (!gameMount || !uiMount || !screenHost) {
+  throw new Error("Missing game mount, UI mount or screen container");
 }
 
 const mountGame = gameMount;
 const mountUi = uiMount;
+const mountApp = screenHost;
+
+function applyScreenShake(state: GameState | null): void {
+  const frozen =
+    !state ||
+    state.status === "paused" ||
+    state.status === "levelup" ||
+    state.status === "gameover" ||
+    state.status === "victory";
+  const offset = frozen || !state ? { x: 0, y: 0 } : cameraShakeOffset(state);
+  const x = offset.x === 0 ? 0 : offset.x;
+  const y = offset.y === 0 ? 0 : offset.y;
+  mountApp.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+}
 
 async function boot(): Promise<void> {
   let save: SaveData = loadSave();
@@ -434,6 +450,7 @@ async function boot(): Promise<void> {
     },
     () => {
       renderer.draw(game);
+      applyScreenShake(game);
     },
   );
 

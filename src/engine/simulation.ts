@@ -1029,7 +1029,6 @@ function firePulseShot(state: GameState, weapon: WeaponRuntime): boolean {
     owner: "player",
     overclockTier: weapon.overclockTier,
   });
-  queueSfx(state, "pulseShot");
   return true;
 }
 
@@ -1105,7 +1104,6 @@ function fireOneChain(
     color: weapon.color,
     overclockTier: weapon.overclockTier,
   });
-  queueSfx(state, "teslaZap");
   return true;
 }
 
@@ -1265,7 +1263,6 @@ function updateOrbitWeapons(state: GameState, dt: number): void {
         const dealt = enemyDamageTaken(state, enemy, weapon.damage);
         enemy.hp -= dealt;
         noteEnemyHit(state, enemy, dealt);
-        queueSfx(state, "droneHit");
         applyOrbitKnockback(state, enemy, hitX, hitY, weapon.knockback);
         weapon.hitCooldowns.push({
           droneIndex,

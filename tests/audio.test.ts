@@ -36,11 +36,11 @@ describe("audio greybox", () => {
 
   it("applique cooldowns et plafond de voix", () => {
     const gate = createSfxGate();
-    expect(gate.tryAcquire("pulseShot", 0)).toBe(true);
-    expect(gate.tryAcquire("pulseShot", 10)).toBe(false);
-    expect(gate.tryAcquire("pulseShot", SFX.pulseShot.cooldownMs)).toBe(true);
-    gate.release("pulseShot");
-    gate.release("pulseShot");
+    expect(gate.tryAcquire("dash", 0)).toBe(true);
+    expect(gate.tryAcquire("dash", 10)).toBe(false);
+    gate.release("dash");
+    expect(gate.tryAcquire("dash", SFX.dash.cooldownMs)).toBe(true);
+    gate.release("dash");
 
     let acquired = 0;
     for (let i = 0; i < SFX_VOICE_LIMIT + 3; i += 1) {
