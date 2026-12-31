@@ -14,7 +14,7 @@ Le jeu était lançable. La review a trouvé un spawn du Démon collé à l'exo 
 
 Le spawn à 600 px était clampé dans l'arène. Près du bord, Le Démon apparaissait à quelques dizaines de pixels et touchait tout de suite.
 
-Correctif : plusieurs essais, priorité vers le centre, distance minimale 280 px. Contact immédiat impossible au spawn.
+Correctif : plusieurs essais d'angles aléatoires, direction du centre seulement en secours, distance minimale 280 px. Contact immédiat impossible au spawn.
 
 ### Armes aspirées par Le Démon
 
@@ -86,7 +86,7 @@ Correctif : scaling de palier seulement, comme les boss.
 
 - `npm run lint`
 - `npm run typecheck`
-- `npm test` — 402 tests, dont `tests/reviewPr40.test.ts`
+- `npm test` — tests de régression thématiques, Démon, défis, Tempête et plafond Tireur
 - `npm run build`
 - Navigateur `http://127.0.0.1:5173` : titre, Hangar, Jouer, pause `Tab` + **Reprendre**
 
@@ -94,7 +94,7 @@ Correctif : scaling de palier seulement, comme les boss.
 
 À traiter dans les PR suivantes, sans bloquer la slice actuelle :
 
-1. **Relais sans `maxAlive`** — voulu. Apocalypse (plafond 350) accentue la saturation.
+1. **Relais sans `maxAlive`** — voulu. Apocalypse (plafond 350) accentue la saturation. Le Tireur reste plafonné à 22 simultanés.
 2. **Arc Tesla / Drones Orbitaux à travers les obstacles** — voulu depuis la PR #26.
 3. **Placeholders modules** — réservés à la Slice 2.
 4. **Tick de zone Brouilleur** — inchangé depuis PR #20.
@@ -105,7 +105,7 @@ Correctif : scaling de palier seulement, comme les boss.
 
 Moteur : `simulation.ts`, `joker.ts`, `jackpot.ts`, `perks.ts`, `challengeTerminal.ts`, `radioTower.ts`, `chests.ts`, `spawn.ts`, `gravity.ts`, `events.ts`, `scrapBurst.ts`.  
 Data : arène, perks, Joker, notes de version.  
-Tests : `tests/reviewPr40.test.ts`, `tests/releaseNotes.test.ts`.  
+Tests : `tests/jokerDemon.test.ts`, `tests/challengeStability.test.ts`, `tests/endRunRewards.test.ts`, `tests/regression/`, `tests/releaseNotes.test.ts`.  
 Docs : `JOURNAL.md`, ce rapport.
 
 ## Consigne pour la PR #41

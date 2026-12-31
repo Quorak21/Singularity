@@ -456,6 +456,7 @@ function startChallenge(state: GameState, id: ChallengeId): void {
   state.activeChallenge = challenge;
   state.lastChallengeId = id;
   state.forcedChallengeId = null;
+  state.playerStruckThisTick = false;
 
   if (id === "markedHorde") {
     challenge.markedTotal = spawnHorde(state);
@@ -579,10 +580,6 @@ export function tryInteractChallenge(state: GameState, interact: boolean): boole
     activateTerminal(state, terminal);
     return true;
   }
-  if (bestKind === "ephemeral" && chestInRange && state.activeChallenge?.id === "ephemeralChest") {
-    succeedChallenge(state);
-    return true;
-  }
   return false;
 }
 
@@ -633,7 +630,7 @@ function tickActiveChallenge(state: GameState, dt: number): void {
   challenge.remainingMs = Math.max(0, challenge.remainingMs - dtMs);
 
   if (challenge.id === "noDamage") {
-    if (state.playerStruckThisTick || state.playerHpLostThisTick > 0) {
+    if (state.playerStruckThisTick) {
       failChallenge(state);
       return;
     }

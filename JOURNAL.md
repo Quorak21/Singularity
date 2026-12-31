@@ -15,8 +15,12 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 - Tours radio, Terminaux, coffres et coffre éphémère respectent un écart minimal ; la Horde marquée respecte les zones d'exclusion
 - Palier Jackpot / issue Joker forcés `F2` expirés ne fuitent plus sur le drop suivant
 - Contact du Démon : scaling de palier seulement, sans multiplicateur temporel
-- Tireur sans plafond `maxAlive`, comme le Chasseur
+- Tireur plafonné à **22** simultanés ; les plafonds globaux `MAX_ENEMIES` restent inchangés
 - Bouclier : teinte, popup, recul et shake même si les PV ne bougent pas
+- Spawn du Démon : essais d'angles aléatoires d'abord, direction du centre seulement en secours
+- Zéro dégât : un hit reçu avant l'activation sur le même tick n'échoue plus le défi
+- Tempête d'éclairs : gemmes et Scraps ne sont plus attirés deux fois sur le tick d'impact
+- Tests de régression restaurés sous des noms thématiques
 - Code mort retiré (helpers de fondu de perk, cycle d'ID inutilisé, rayon Joker doublon)
 - Rapport : `PR40-REVIEW.md`
 - Version `0.1.25` (`prod.slice.iteration`, itération de Slice 1)

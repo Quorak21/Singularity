@@ -405,7 +405,6 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     orbitalStrikes: [],
     nanorepairDropCooldownMs: 0,
     perkDropCooldownMs: 0,
-    playerHpLostThisTick: 0,
     playerStruckThisTick: false,
     devPerkCycleId: null,
     nextId: 1,
@@ -1643,6 +1642,7 @@ function updateMagnetLoot<T extends { x: number; y: number; radius: number; life
   onPickup: (item: T) => void,
   expireLifeMs?: number,
   attractByWells = false,
+  magnet = true,
 ): Array<T> {
   const remaining: Array<T> = [];
   const magnetRadius = state.player.pickupRadius * GEM_MAGNET_FACTOR;
@@ -1654,11 +1654,11 @@ function updateMagnetLoot<T extends { x: number; y: number; radius: number; life
         continue;
       }
     }
-    if (attractByWells) {
+    if (magnet && attractByWells) {
       applyGravityToLoot(state, item, dt);
     }
     const d2 = distSq(state.player.x, state.player.y, item.x, item.y);
-    if (d2 <= magnetRadius * magnetRadius) {
+    if (magnet && d2 <= magnetRadius * magnetRadius) {
       const dir = normalize(state.player.x - item.x, state.player.y - item.y);
       item.x += dir.x * GEM_MAGNET_SPEED * dt;
       item.y += dir.y * GEM_MAGNET_SPEED * dt;
@@ -1684,7 +1684,7 @@ function updateMagnetLoot<T extends { x: number; y: number; radius: number; life
   return remaining;
 }
 
-function updateGems(state: GameState, dt: number): void {
+function updateGems(state: GameState, dt: number, magnet = true): void {
   state.gems = updateMagnetLoot(
     state,
     state.gems,
@@ -1696,6 +1696,7 @@ function updateGems(state: GameState, dt: number): void {
     },
     undefined,
     true,
+    magnet,
   );
   mergeOldestLoot(state.gems, MAX_GEMS, GEM_RADIUS, GEM_PILE_RADIUS_MAX);
 }
@@ -1716,7 +1717,7 @@ function updateNanorepairs(state: GameState, dt: number): void {
   );
 }
 
-function updateScraps(state: GameState, dt: number): void {
+function updateScraps(state: GameState, dt: number, magnet = true): void {
   state.scrapDrops = updateMagnetLoot(
     state,
     state.scrapDrops,
@@ -1728,6 +1729,7 @@ function updateScraps(state: GameState, dt: number): void {
     },
     undefined,
     true,
+    magnet,
   );
   mergeOldestLoot(state.scrapDrops, MAX_SCRAP_DROPS, SCRAP_RADIUS, SCRAP_PILE_RADIUS_MAX);
 }
@@ -1885,7 +1887,6 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   }
 
   state.timeMs += dt * 1000;
-  state.playerHpLostThisTick = 0;
   state.playerStruckThisTick = false;
   state.player.dashCooldownMs = Math.max(0, state.player.dashCooldownMs - dt * 1000);
   state.nanorepairDropCooldownMs = Math.max(0, state.nanorepairDropCooldownMs - dt * 1000);
@@ -1937,8 +1938,8 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
 
   if (tickLightningStormPhase(state, dt)) {
     resolveDeadEnemies(state);
-    updateGems(state, dt);
-    updateScraps(state, dt);
+    updateGems(state, dt, false);
+    updateScraps(state, dt, false);
   }
   if (haltIfRunStopped(state)) {
     return;

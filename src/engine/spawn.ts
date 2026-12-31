@@ -396,7 +396,7 @@ function clearOfChallengeTerminalZones(state: GameState, x: number, y: number): 
   return true;
 }
 
-function isSafeSpawn(state: GameState, x: number, y: number, radius: number): boolean {
+export function isSafeEnemySpawn(state: GameState, x: number, y: number, radius: number): boolean {
   return (
     insideArena(x, y, radius) &&
     farEnoughFromPlayer(state, x, y, radius) &&
@@ -404,10 +404,6 @@ function isSafeSpawn(state: GameState, x: number, y: number, radius: number): bo
     clearOfRadioTowerZones(state, x, y) &&
     clearOfChallengeTerminalZones(state, x, y)
   );
-}
-
-export function isSafeEnemySpawn(state: GameState, x: number, y: number, radius: number): boolean {
-  return isSafeSpawn(state, x, y, radius);
 }
 
 function farthestSafePoint(state: GameState, radius: number): { x: number; y: number } {
@@ -431,7 +427,7 @@ function farthestSafePoint(state: GameState, radius: number): { x: number; y: nu
     const dx = point.x - state.player.x;
     const dy = point.y - state.player.y;
     const d2 = dx * dx + dy * dy;
-    const safe = isSafeSpawn(state, point.x, point.y, radius);
+    const safe = isSafeEnemySpawn(state, point.x, point.y, radius);
     if (safe && !bestSafe) {
       best = point;
       bestD2 = d2;
@@ -485,7 +481,7 @@ function pickForwardPosition(
     const dist = state.rng.range(minDist, maxDist);
     const x = state.player.x + Math.cos(angle) * dist;
     const y = state.player.y + Math.sin(angle) * dist;
-    if (isSafeSpawn(state, x, y, radius)) {
+    if (isSafeEnemySpawn(state, x, y, radius)) {
       return { x, y };
     }
   }
@@ -511,7 +507,7 @@ function pickSafePosition(
     const dist = state.rng.range(minDist, maxDist);
     const x = state.player.x + Math.cos(angle) * dist;
     const y = state.player.y + Math.sin(angle) * dist;
-    if (isSafeSpawn(state, x, y, radius)) {
+    if (isSafeEnemySpawn(state, x, y, radius)) {
       return { x, y };
     }
   }
@@ -520,7 +516,7 @@ function pickSafePosition(
     const angle = (i / SPAWN_SWEEP) * Math.PI * 2;
     const x = state.player.x + Math.cos(angle) * minDist;
     const y = state.player.y + Math.sin(angle) * minDist;
-    if (isSafeSpawn(state, x, y, radius)) {
+    if (isSafeEnemySpawn(state, x, y, radius)) {
       return { x, y };
     }
   }
@@ -537,7 +533,7 @@ function pickSafePositionOrNull(
   biasForward = false,
 ): { x: number; y: number } | null {
   const point = pickSafePosition(state, radius, minDist, maxDist, biasForward);
-  if (!isSafeSpawn(state, point.x, point.y, radius)) {
+  if (!isSafeEnemySpawn(state, point.x, point.y, radius)) {
     return null;
   }
   return point;
@@ -574,7 +570,7 @@ function placeRelay(state: GameState): EnemyState | null {
     const dist = state.rng.range(minDist, maxDist);
     const x = state.player.x + Math.cos(angle) * dist;
     const y = state.player.y + Math.sin(angle) * dist;
-    if (!isSafeSpawn(state, x, y, def.radius)) {
+    if (!isSafeEnemySpawn(state, x, y, def.radius)) {
       continue;
     }
 
@@ -600,7 +596,7 @@ function placeRelay(state: GameState): EnemyState | null {
     }
   }
 
-  if (!isSafeSpawn(state, fallbackX, fallbackY, def.radius)) {
+  if (!isSafeEnemySpawn(state, fallbackX, fallbackY, def.radius)) {
     const safe = pickSafePositionOrNull(state, def.radius, minDist, maxDist);
     if (!safe) {
       return null;
@@ -680,7 +676,7 @@ export function spawnMiniBossNearPlayer(state: GameState): EnemyState | null {
     return spawnMiniBoss(state, point.x, point.y);
   }
   const fallback = farthestSafePoint(state, radius);
-  if (!isSafeSpawn(state, fallback.x, fallback.y, radius)) {
+  if (!isSafeEnemySpawn(state, fallback.x, fallback.y, radius)) {
     return null;
   }
   return spawnMiniBoss(state, fallback.x, fallback.y);
@@ -720,7 +716,7 @@ export function spawnBigBossNearPlayer(state: GameState): EnemyState | null {
     return spawnBigBoss(state, point.x, point.y);
   }
   const fallback = farthestSafePoint(state, radius);
-  if (!isSafeSpawn(state, fallback.x, fallback.y, radius)) {
+  if (!isSafeEnemySpawn(state, fallback.x, fallback.y, radius)) {
     return null;
   }
   return spawnBigBoss(state, fallback.x, fallback.y);
@@ -749,7 +745,7 @@ export function spawnEliteNearPlayer(state: GameState, enemyId: string): EnemySt
     return placed;
   }
   const fallback = farthestSafePoint(state, radius);
-  if (!isSafeSpawn(state, fallback.x, fallback.y, radius)) {
+  if (!isSafeEnemySpawn(state, fallback.x, fallback.y, radius)) {
     return null;
   }
   return spawnEnemy(state, enemyId, fallback.x, fallback.y, true);
@@ -923,7 +919,7 @@ function pickFormation(state: GameState, director: SpawnDirectorDef): FormationD
 
 function trySpawnSafeEnemy(state: GameState, enemyId: string, x: number, y: number): boolean {
   const def = requireEnemy(enemyId);
-  if (!isSafeSpawn(state, x, y, def.radius)) {
+  if (!isSafeEnemySpawn(state, x, y, def.radius)) {
     return false;
   }
   spawnEnemy(state, enemyId, x, y);

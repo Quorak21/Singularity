@@ -465,4 +465,43 @@ describe("événements dynamiques", () => {
     expect(seen.has("energyOutage")).toBe(true);
     expect(seen.has("gravityShift")).toBe(true);
   }, 20_000);
+
+  it("n'attire les gemmes et les Scraps qu'une fois pendant la Tempête d'éclairs", () => {
+    const calm = createGame({ seed: 4030, autoSpawn: false });
+    isolate(calm);
+    calm.obstacles = [];
+    calm.player.pickupRadius = 25;
+    calm.gems.push({ id: 1, x: 32, y: 0, value: 4, radius: 6 });
+    calm.scrapDrops.push({ id: 2, x: 32, y: 8, value: 3, radius: 7 });
+    stepGame(calm, idle(), FIXED_DT);
+    const calmGemDist = Math.hypot((calm.gems[0]?.x ?? 0) - calm.player.x, (calm.gems[0]?.y ?? 0) - calm.player.y);
+    const calmScrapDist = Math.hypot(
+      (calm.scrapDrops[0]?.x ?? 0) - calm.player.x,
+      (calm.scrapDrops[0]?.y ?? 0) - calm.player.y,
+    );
+
+    const storm = createGame({ seed: 4030, autoSpawn: false });
+    isolate(storm);
+    storm.obstacles = [];
+    storm.player.pickupRadius = 25;
+    expect(startDynamicEvent(storm, "lightningStorm")).toBe(true);
+    storm.lightningStrikes = [];
+    storm.nextLightningStrikeMs = 60_000;
+    storm.gems.push({ id: 1, x: 32, y: 0, value: 4, radius: 6 });
+    storm.scrapDrops.push({ id: 2, x: 32, y: 8, value: 3, radius: 7 });
+    stepGame(storm, idle(), FIXED_DT);
+    expect(storm.gems).toHaveLength(1);
+    expect(storm.scrapDrops).toHaveLength(1);
+    const stormGemDist = Math.hypot(
+      (storm.gems[0]?.x ?? 0) - storm.player.x,
+      (storm.gems[0]?.y ?? 0) - storm.player.y,
+    );
+    const stormScrapDist = Math.hypot(
+      (storm.scrapDrops[0]?.x ?? 0) - storm.player.x,
+      (storm.scrapDrops[0]?.y ?? 0) - storm.player.y,
+    );
+    expect(stormGemDist).toBeCloseTo(calmGemDist, 5);
+    expect(stormScrapDist).toBeCloseTo(calmScrapDist, 5);
+    expect(32 - stormGemDist).toBeLessThan(8);
+  });
 });

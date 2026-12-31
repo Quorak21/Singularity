@@ -117,17 +117,17 @@ describe("directeur de spawn hybride", () => {
     expect(countAlive(game, "scrapDrone") + countAlive(game, "shooter")).toBeGreaterThan(0);
   });
 
-  it("laisse le Tireur sans plafond maxAlive, comme le Chasseur", () => {
+  it("plafonne le Tireur à 22 simultanés", () => {
     const shooterType = SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "shooter");
-    expect(shooterType?.maxAlive).toBeUndefined();
+    expect(shooterType?.maxAlive).toBe(22);
 
     const director: SpawnDirectorDef = {
       ...SPAWN_DIRECTOR,
-      startingBudget: 80,
-      maxBankedBudget: 80,
+      startingBudget: 120,
+      maxBankedBudget: 120,
       budgetCurve: [],
-      budgetPerSecondStart: 36,
-      budgetPerSecondEnd: 36,
+      budgetPerSecondStart: 48,
+      budgetPerSecondEnd: 48,
       formationFirstMs: 999_000,
       types: [
         {
@@ -136,6 +136,7 @@ describe("directeur de spawn hybride", () => {
           unlockTimeMs: 0,
           spawnWeight: 1,
           spawnClass: "mass",
+          maxAlive: 22,
         },
       ],
     };
@@ -144,9 +145,10 @@ describe("directeur de spawn hybride", () => {
     survive(game);
     game.spawnBudget = director.startingBudget;
     game.timeMs = 40_000;
-    for (let i = 0; i < 50; i += 1) {
+    for (let i = 0; i < 80; i += 1) {
       tickSpawnDirector(game, FIXED_DT, director);
     }
+    expect(countAlive(game, "shooter")).toBe(22);
     expect(countAlive(game, "shooter")).toBeGreaterThan(10);
   });
 
@@ -756,7 +758,7 @@ describe("formations 20 min", () => {
       SPAWN_DIRECTOR.budgetCurve.at(-1)?.massPerSecond ?? 0,
     );
     expect(SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "shooter")?.unlockTimeMs).toBe(35_000);
-    expect(SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "shooter")?.maxAlive).toBeUndefined();
+    expect(SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "shooter")?.maxAlive).toBe(22);
     expect(SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "sniper")?.unlockTimeMs).toBe(58_000);
     expect(SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "relay")?.unlockTimeMs).toBe(75_000);
     expect(SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "jammer")?.unlockTimeMs).toBe(90_000);

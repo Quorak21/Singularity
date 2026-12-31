@@ -81,9 +81,6 @@ export function applyPlayerDamage(state: GameState, rawDamage: number): number {
   const before = state.player.hp;
   state.player.hp = Math.max(0, before - leftover);
   const lost = before - state.player.hp;
-  if (lost > 0) {
-    state.playerHpLostThisTick += lost;
-  }
   pruneExpiredPerks(state);
   return absorbed + lost;
 }

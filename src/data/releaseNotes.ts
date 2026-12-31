@@ -13,7 +13,7 @@ export interface ReleaseNoteEntry {
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
   {
     title: "Review et stabilisation",
-    detail: "Le Démon apparaît à distance même près du bord et n'attire plus les tirs. Jackpot et Scraps au sol sont crédités en fin de run. Zéro dégât échoue dès qu'un hit arrive. La Tour radio se charge seulement en ligne de vue. Le Tireur n'a plus de plafond maxAlive. Le Bouclier affiche le feedback de hit même si les PV ne bougent pas.",
+    detail: "Le Démon apparaît à distance même près du bord, varie son point d'apparition et n'attire plus les tirs. Survivre à sa chasse est récompensé. Jackpot et Scraps au sol sont crédités en fin de run. Zéro dégât échoue dès qu'un hit arrive après activation. La Tour radio se charge seulement en ligne de vue. Le Tireur est plafonné à 22 simultanés. Le Bouclier affiche le feedback de hit même si les PV ne bougent pas.",
   },
   {
     title: "Retrait barre doublon",

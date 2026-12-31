@@ -292,4 +292,33 @@ describe("Tour radio", () => {
     expect(spawnRadioTowerNearPlayer(game)).toBeNull();
     expect(spawnRadioTower(game)).toBeNull();
   });
+
+  it("empêche de charger une Tour radio à travers un obstacle et remet la charge à 0", () => {
+    const game = createGame({ seed: 4015, autoSpawn: false });
+    isolate(game);
+    const tower = spawnRadioTowerNearPlayer(game);
+    expect(tower).not.toBeNull();
+    if (!tower) {
+      return;
+    }
+    standInTower(game, tower);
+    stepMs(game, 900);
+    expect(tower.chargeMs).toBeGreaterThan(500);
+
+    game.obstacles = [
+      {
+        id: 77,
+        kind: "wall",
+        x: tower.x + 50,
+        y: tower.y,
+        halfWidth: 12,
+        halfHeight: 80,
+      },
+    ];
+    game.player.x = tower.x + 100;
+    game.player.y = tower.y;
+    stepMs(game, 200);
+    expect(tower.chargeMs).toBe(0);
+    expect(tower.charging).toBe(false);
+  });
 });

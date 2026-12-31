@@ -173,11 +173,8 @@ function spawnDemon(state: GameState): EnemyState {
   const minDist = demonMinSpawnDist(state);
   let best: { x: number; y: number; dist: number } | null = null;
   const towardCenter = Math.atan2(-state.player.y, -state.player.x);
-  const angles = [towardCenter];
   for (let attempt = 0; attempt < DEMON_PLACE_ATTEMPTS; attempt += 1) {
-    angles.push(state.rng.range(0, Math.PI * 2));
-  }
-  for (const angle of angles) {
+    const angle = state.rng.range(0, Math.PI * 2);
     const candidate =
       demonCandidate(state, angle, DEMON_SPAWN_DIST) ?? demonCandidate(state, angle, minDist);
     if (!candidate) {
@@ -193,7 +190,9 @@ function spawnDemon(state: GameState): EnemyState {
   }
   if (!best) {
     const fallbackAngle = Number.isFinite(towardCenter) ? towardCenter : 0;
-    const fallback = demonCandidate(state, fallbackAngle, minDist);
+    const fallback =
+      demonCandidate(state, fallbackAngle, DEMON_SPAWN_DIST) ??
+      demonCandidate(state, fallbackAngle, minDist);
     best = fallback ?? {
       x: state.player.x + Math.cos(fallbackAngle) * minDist,
       y: state.player.y + Math.sin(fallbackAngle) * minDist,
