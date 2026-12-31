@@ -181,6 +181,8 @@ describe("compatibilité des sauvegardes historiques", () => {
     expect(loaded.chassis.volt).toEqual(SAVES.v029.chassis.volt);
     expect(loaded.account.highestUnlockedTier).toBe(2);
     expect(loaded.account.selectedTier).toBe(2);
+    expect(loaded.schemaVersion).toBe(2);
+    expect(loaded.account.credits).toBe(0);
   });
 
   it("écrit une backup avant de persister une save migrée", () => {

@@ -674,6 +674,14 @@ body,
   color: var(--amber);
 }
 
+.hud-credits {
+  color: var(--cyan);
+}
+
+.credits-gain {
+  color: var(--cyan);
+}
+
 .audio-settings {
   display: flex;
   align-items: center;
@@ -888,6 +896,11 @@ button.secondary:hover {
   margin-bottom: 8px;
   color: var(--muted);
   font-size: 14px;
+}
+
+.hangar-credits {
+  margin: 6px 0 0;
+  color: var(--cyan);
 }
 
 button.reset-save {

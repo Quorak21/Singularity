@@ -29,9 +29,10 @@ function memoryStorage(initial?: Record<string, string>): StorageLike {
 }
 
 describe("sauvegarde JSON versionnée", () => {
-  it("crée une save v1 avec la structure meta prête", () => {
+  it("crée une save v2 avec la structure meta prête", () => {
     const save = createDefaultSave();
     expect(save.schemaVersion).toBe(SAVE_SCHEMA_VERSION);
+    expect(save.account.credits).toBe(0);
     expect(save.stats).toEqual({ runs: 0, kills: 0, bestTimeMs: 0 });
     expect(save.weapons.pulse).toEqual({ xp: 0, level: 1, overclockXp: 0 });
     expect(save.weapons.teslaArc).toEqual({ xp: 0, level: 1, overclockXp: 0 });
@@ -49,7 +50,7 @@ describe("sauvegarde JSON versionnée", () => {
     const storage = memoryStorage();
     const save = applyRunResult(createDefaultSave(), { kills: 12, timeMs: 45_000 });
     writeSave(save, storage);
-    expect(storage.getItem(SAVE_STORAGE_KEY)).toContain('"schemaVersion":1');
+    expect(storage.getItem(SAVE_STORAGE_KEY)).toContain('"schemaVersion":2');
     expect(loadSave(storage)).toEqual(save);
   });
 
@@ -87,17 +88,19 @@ describe("sauvegarde JSON versionnée", () => {
       schemaVersion: "1",
       stats: { runs: 4, kills: 11, bestTimeMs: 1500 },
     });
-    expect(migrated.schemaVersion).toBe(1);
+    expect(migrated.schemaVersion).toBe(2);
     expect(migrated.stats.runs).toBe(4);
     expect(migrated.stats.kills).toBe(11);
+    expect(migrated.account.credits).toBe(0);
   });
 
-  it("migre une save sans schemaVersion vers la v1", () => {
+  it("migre une save sans schemaVersion vers la v2", () => {
     const migrated = migrateSave({
       stats: { runs: 2, kills: 4, bestTimeMs: 1200 },
     });
-    expect(migrated.schemaVersion).toBe(1);
+    expect(migrated.schemaVersion).toBe(2);
     expect(migrated.stats.bestTimeMs).toBe(1200);
+    expect(migrated.account.credits).toBe(0);
   });
 
   it("n'interrompt pas la run si l'écriture locale échoue", () => {

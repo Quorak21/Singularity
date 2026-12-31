@@ -2,6 +2,15 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #41 — Crédits persistants
+
+- **Crédits** : monnaie persistante. Les Élites ont **30 %** de lâcher **1 Crédit**. Mini-boss et Gros Boss : **1 Crédit garanti** au premier kill d’un palier, puis taux standard **30 %**
+- Pickup cyan / teal, décalé de **16 px** des gemmes et des Scraps, jamais de despawn, attiré comme le reste du loot
+- Les Crédits ramassés (et ceux encore au sol en fin de run) s’ajoutent au solde à la mort comme à la victoire, sans double compte
+- Save `schemaVersion: 2` : migration depuis la v1 avec Crédits à **0**, progression intacte, clé `singularity.save` et backup inchangées
+- HUD de run, Hangar / titre, écran de fin (`+N Crédits`). `F2` : **+10 Crédits**
+- Version `0.2.01` (`prod.slice.iteration`, première itération de Slice 2)
+
 ## PR #40 — Review et stabilisation
 
 - Review du code jouable après gravité, sauvegarde protégée, feedback de hit, Tour radio, Terminaux de défi, perks au sol, Jackpot et Joker
@@ -22,7 +31,6 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 - Tempête d'éclairs : gemmes et Scraps ne sont plus attirés deux fois sur le tick d'impact
 - Tests de régression restaurés sous des noms thématiques
 - Code mort retiré (helpers de fondu de perk, cycle d'ID inutilisé, rayon Joker doublon)
-- Rapport : `PR40-REVIEW.md`
 - Version `0.1.25` (`prod.slice.iteration`, itération de Slice 1)
 
 ## PR #39 — Retrait barre doublon

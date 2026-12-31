@@ -2,7 +2,7 @@
 
 Document de référence. Court, actionnable, à faire évoluer avec les slices jouables.
 
-Les décisions ci-dessous sont **validées**. Les jalons futurs (Crédits, skills 1-2-3, ateliers, casier, compagnon, raretés, onglet Tâches) sont **documentés ici** et découpés dans `ROADMAP.md`. Ils ne sont pas encore implémentés.
+Les décisions ci-dessous sont **validées**. Les jalons futurs (skills 1-2-3, ateliers, casier, compagnon, raretés, onglet Tâches) sont **documentés ici** et découpés dans `ROADMAP.md`. Ils ne sont pas encore implémentés. Les **Crédits persistants** sont en place.
 
 ## Vision
 

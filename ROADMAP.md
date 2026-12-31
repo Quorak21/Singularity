@@ -20,13 +20,6 @@ Slice 1 jouable : obstacles, boss, événements dynamiques, Tour radio, Terminau
 
 ## Slice 2 — Méta, tâches, ateliers, casier
 
-### PR #41 — Crédits persistants
-
-- Élites : ~30 % de lâcher 1 Crédit
-- Mini-boss et Gros Boss : 1 Crédit garanti au premier kill d’un palier, puis taux standard
-- Save : solde de Crédits
-- Mort : Crédits, XP persistante et mods de la run restent acquis
-
 ### PR #42 — Raretés Blanc → Vert
 
 - Objets Blanc / Vert, coût de déblocage croissant
@@ -96,35 +89,35 @@ Slice 1 jouable : obstacles, boss, événements dynamiques, Tour radio, Terminau
 - Skill signature de l'exo-squelette joué
 - Au niveau 100 de l'exo-squelette : signature utilisable par les autres exo-squelettes
 
-### PR #56 — Review et stabilisation
-
-- Review du code jouable après Tâches, ateliers, casier, 3ᵉ palier et skills
-- Correctifs : erreurs, failles de gameplay, code redondant ou mort, perf
-- Run toujours lançable en 1 clic dans le navigateur
-
-### PR #57 — Premier Objet Unique
+### PR #56 — Premier Objet Unique
 
 - 1 Unique late-game, condition d’obtention exigeante
 - **1 Unique max par run**
 
-### PR #58 — Pool d’Uniques (~10)
+### PR #57 — Pool d’Uniques (~10)
 
 - Compléter la dizaine d’Uniques, effets déjantés, conditions absurdes
 
-### PR #59 — Compagnon (socle)
+### PR #58 — Compagnon (socle)
 
 - Achat méta Compagnon, présence en run, comportement simple
 - Feature dédiée : le détail du kit compagnon se découpe ensuite
 
-### PR #60 — Packaging desktop (préparation Steam)
+### PR #59 — Packaging desktop (préparation Steam)
 
 - Shell Electron ou Tauri
 - Save JSON inchangée, prête pour Steam Cloud
 - Branchement `steamworks.js` en stub local d’abord
 
-### PR #61 — Review et stabilisation v1
+### PR #60 — Review et stabilisation
 
-- Review du code jouable de la v1 après Uniques, Compagnon et packaging
+- Review du code jouable après casier, 3ᵉ palier, skills, Uniques, Compagnon et packaging
+- Correctifs : erreurs, failles de gameplay, code redondant ou mort, perf
+- Run toujours lançable en 1 clic dans le navigateur
+
+### PR #70 — Review et stabilisation
+
+- Review du code jouable après la v1
 - Correctifs : erreurs, failles de gameplay, code redondant ou mort, perf
 - Run toujours lançable en 1 clic dans le navigateur
 

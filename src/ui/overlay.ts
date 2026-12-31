@@ -49,6 +49,8 @@ import {
   formatMiniBossHpHud,
   formatRunTimerHud,
   formatRunXpHud,
+  formatCreditsGain,
+  formatCreditsHud,
   formatScrapsHud,
   formatTime,
   formatUiNumber,
@@ -111,6 +113,7 @@ export interface UiHandlers {
   onDevSkipRunTime?: () => void;
   onDevJumpNearEnd?: () => void;
   onDevAddScraps?: () => void;
+  onDevAddCredits?: () => void;
   onDevSpawnPerk?: () => void;
   onDevForceJackpot?: () => void;
   onDevSpawnJoker?: () => void;
@@ -295,7 +298,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const palierHud = el("div", "hud-palier", "Palier 1");
   const kills = el("div", "hud-kills", "Kills 0");
   const scraps = el("div", "hud-scraps", "Scraps 0");
-  metaHud.append(palierHud, kills, scraps);
+  const creditsHud = el("div", "hud-credits", "Crédits 0");
+  metaHud.append(palierHud, kills, scraps, creditsHud);
   const invincibleBadge = el("div", "dev-badge hidden", "DEV · INVINCIBLE");
   const hudPauseHint = el("div", "hud-hint", "Tab · Pause");
   hud.append(hudLeft, hudTop, jokerHud, metaHud, invincibleBadge, hudPauseHint);
@@ -341,7 +345,10 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     const scrapBtn = el("button", "dev-spawn interactive", "+200 Scraps");
     scrapBtn.type = "button";
     scrapBtn.addEventListener("click", () => handlers.onDevAddScraps?.());
-    scrapList.append(scrapBtn);
+    const creditBtn = el("button", "dev-spawn interactive", "+10 Crédits");
+    creditBtn.type = "button";
+    creditBtn.addEventListener("click", () => handlers.onDevAddCredits?.());
+    scrapList.append(scrapBtn, creditBtn);
     devPanel.append(devTitle, devList, timeTitle, timeList, scrapTitle, scrapList);
   }
 
@@ -429,7 +436,12 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const metaScreen = el("div", "overlay interactive hidden");
   const metaPanel = el("div", "panel panel-meta");
   const metaHeader = el("div", "meta-header");
-  metaHeader.append(el("h2", "", "Hangar"), el("p", "", "Maîtrises persistantes, paliers et bonus partagés."));
+  const metaCredits = el("p", "hangar-credits", "Crédits 0");
+  metaHeader.append(
+    el("h2", "", "Hangar"),
+    el("p", "", "Maîtrises persistantes, paliers et bonus partagés."),
+    metaCredits,
+  );
   const metaTabs = el("div", "meta-tabs");
   const weaponsTabBtn = el("button", "meta-tab interactive", "Armes");
   const chassisTabBtn = el("button", "meta-tab interactive", "Exo-squelettes");
@@ -646,6 +658,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       el("div", "", `Runs ${save.stats.runs}`),
       el("div", "", `Kills ${save.stats.kills}`),
       el("div", "", `Meilleur ${formatTime(save.stats.bestTimeMs)}`),
+      el("div", "credits-gain", formatCreditsHud(save.account.credits)),
     );
     renderAudioSettings(titleAudio);
   };
@@ -668,6 +681,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     setHidden(devPanel, true);
     setHidden(invincibleBadge, true);
     setMetaTab(metaTab);
+    metaCredits.textContent = formatCreditsHud(save.account.credits);
     metaBody.replaceChildren();
 
     if (metaTab === "weapons") {
@@ -781,6 +795,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       el("div", "", `Temps ${formatTime(state.timeMs)}`),
       el("div", "", `Kills ${state.kills}`),
       el("div", "", formatScrapsHud(state.scraps)),
+      el("div", "credits-gain", formatCreditsGain(state.credits)),
       el("div", "", `Niveau ${state.level}`),
     );
     if (victory && unlockedTier2) {
@@ -797,7 +812,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     for (const line of gameOverMasteryLines(state)) {
       overMastery.append(el("div", "mastery-line", line));
     }
-    overPersist.textContent = `Compte — Runs ${save.stats.runs} · Kills ${save.stats.kills} · Meilleur ${formatTime(save.stats.bestTimeMs)}`;
+    overPersist.textContent = `Compte — Runs ${save.stats.runs} · Kills ${save.stats.kills} · Meilleur ${formatTime(save.stats.bestTimeMs)} · ${formatCreditsHud(save.account.credits)}`;
   };
 
   return {
@@ -836,6 +851,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       const palierText = formatDifficultyTierName(state.tier);
       const killsText = `Kills ${state.kills}`;
       const scrapsText = formatScrapsHud(state.scraps);
+      const creditsText = formatCreditsHud(state.credits);
       const dashMax = Math.max(1, state.player.dashCooldownMaxMs);
       const dashReady = !state.player.dashing && state.player.dashCooldownMs <= 0;
       const dashCharge = dashReady ? 1 : 1 - clamp01(state.player.dashCooldownMs / dashMax);
@@ -880,6 +896,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         palierText,
         killsText,
         scrapsText,
+        creditsText,
         dashCharge.toFixed(3),
         dashReady ? "1" : "0",
         state.player.dashing ? "1" : "0",
@@ -935,6 +952,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       palierHud.textContent = palierText;
       kills.textContent = killsText;
       scraps.textContent = scrapsText;
+      creditsHud.textContent = creditsText;
       dashFill.style.width = `${dashCharge * 100}%`;
       dashBar.classList.toggle("ready", dashReady);
       dashBar.classList.toggle("active", state.player.dashing);
@@ -1116,6 +1134,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         el("div", "pause-stat", formatDifficultyTierName(state.tier)),
         el("div", "pause-stat", `PV ${Math.ceil(state.player.hp)} / ${Math.ceil(state.player.maxHp)}`),
         el("div", "pause-stat", formatScrapsHud(state.scraps)),
+        el("div", "pause-stat", formatCreditsHud(state.credits)),
         el(
           "div",
           "pause-stat",

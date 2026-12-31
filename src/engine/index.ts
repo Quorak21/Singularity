@@ -103,6 +103,7 @@ export {
   spawnNanorepairFx,
   spawnRunToast,
   spawnScrapAbsorb,
+  spawnCreditAbsorb,
   updateCombatFx,
 } from "./fx";
 export { drainSfxCues, queueSfx } from "./sfx";
@@ -120,6 +121,8 @@ export {
   resolveDashDirection,
   skipRunTime,
   spawnEnemy,
+  addDevCredits,
+  collectGroundCredits,
   spawnMiniBoss,
   spawnMiniBossNearPlayer,
   spawnBigBoss,
@@ -250,6 +253,7 @@ export type {
   ActiveChallenge,
   ChallengeBannerKind,
   PerkDrop,
+  CreditDrop,
   ActivePerk,
   JackpotRoll,
   JackpotCoin,
