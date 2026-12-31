@@ -3,7 +3,7 @@ import { CHANGELOG, GAME_VERSION, ROADMAP_MILESTONES } from "../src/data";
 
 describe("notes de version", () => {
   it("expose une version, un changelog et une roadmap non vides", () => {
-    expect(GAME_VERSION).toBe("0.0.38");
+    expect(GAME_VERSION).toBe("0.0.39");
     expect(CHANGELOG.length).toBeGreaterThanOrEqual(5);
     expect(ROADMAP_MILESTONES.length).toBeGreaterThanOrEqual(3);
     for (const entry of [...CHANGELOG, ...ROADMAP_MILESTONES]) {

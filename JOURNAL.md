@@ -2,6 +2,12 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #39 — Retrait barre doublon
+
+- La **Tour radio** n’affiche plus la barre de charge ambre sous le sprite : l’anneau de charge épais reste l’indicateur dans le monde
+- Barre HUD **Tour radio** et temps chargé inchangés
+- Version `0.0.39`
+
 ## PR #38 — Joker
 
 - **Joker** : 5ᵉ perk au sol, très rare (~4 % des drops de perk). Même plafond de **3** cadeaux, **30 s** max au sol, ramassage au contact. **Non aspiré** par l’aimant à XP. Visuel : gros cadeau violet sombre, symbole `?`, halo doux
