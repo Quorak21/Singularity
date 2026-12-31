@@ -11,6 +11,7 @@ import {
 import { startDynamicEvent } from "../src/engine/events";
 import { playerHitFade } from "../src/engine/fx";
 import { applyJammerZoneDamage, dropJammerZone } from "../src/engine/jammer";
+import { activateTimedPerk } from "../src/engine/perks";
 import { FIXED_DT } from "../src/engine/loop";
 import {
   createGame,
@@ -189,6 +190,20 @@ describe("feedback de hit joueur", () => {
     }
     expect(storm.player.hp).toBeCloseTo(100 - lightningPlayerDamage(storm.tier));
     expectHitFeedback(storm, 100 - storm.player.hp);
+  });
+
+  it("signale un hit absorbé par le Bouclier, sans baisser les PV", () => {
+    const game = createGame({ seed: 815, autoSpawn: false });
+    game.weapons = [];
+    game.autoSpawn = false;
+    activateTimedPerk(game, "bouclier");
+    spawnEnemy(game, "scrapDrone", 0, 0);
+    const hp = game.player.hp;
+    const shieldHp = game.activePerks[0]?.shieldHp ?? 0;
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.player.hp).toBe(hp);
+    expect(game.activePerks[0]?.shieldHp ?? 0).toBeLessThan(shieldHp);
+    expectHitFeedback(game, hp - game.player.hp + (shieldHp - (game.activePerks[0]?.shieldHp ?? 0)));
   });
 
   it("n'affiche aucun feedback pendant le dash ou l'invincibilité F1", () => {

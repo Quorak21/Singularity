@@ -16,13 +16,14 @@ import {
   RADIO_TOWER_SPAWN_MIN_DIST,
   RADIO_TOWER_TOAST_LIFE_MS,
   RADIO_TOWER_WALL_MARGIN,
+  MAP_STRUCTURE_CLEARANCE,
   nextRadioTowerBossWindowResumeMs,
   radioTowerOverlapsBossWindow,
 } from "../data";
 import { grantRunObject } from "./chests";
 import { spawnChestOpenFx } from "./fx";
 import { nextEntityId } from "./ids";
-import { isClearOfObstacles } from "./obstacles";
+import { hasClearObstaclePath, isClearOfObstacles } from "./obstacles";
 import { queueSfx } from "./sfx";
 import type { GameState, RadioTower } from "./types";
 
@@ -57,15 +58,39 @@ export function isPlayerInRadioTowerRange(state: GameState, tower: RadioTower): 
   const dx = state.player.x - tower.x;
   const dy = state.player.y - tower.y;
   const radius = tower.chargeRadius;
-  return dx * dx + dy * dy <= radius * radius;
+  if (dx * dx + dy * dy > radius * radius) {
+    return false;
+  }
+  return hasClearObstaclePath(state.obstacles, state.player.x, state.player.y, tower.x, tower.y);
 }
 
 function farEnoughFromTowers(state: GameState, x: number, y: number): boolean {
   const minSq = RADIO_TOWER_MIN_SEPARATION * RADIO_TOWER_MIN_SEPARATION;
   for (const tower of state.radioTowers) {
+    if (tower.fadeOutMs > 0) {
+      continue;
+    }
     const dx = x - tower.x;
     const dy = y - tower.y;
     if (dx * dx + dy * dy < minSq) {
+      return false;
+    }
+  }
+  const clearSq = MAP_STRUCTURE_CLEARANCE * MAP_STRUCTURE_CLEARANCE;
+  for (const terminal of state.challengeTerminals) {
+    if (terminal.activated || terminal.fadeOutMs > 0) {
+      continue;
+    }
+    const dx = x - terminal.x;
+    const dy = y - terminal.y;
+    if (dx * dx + dy * dy < clearSq) {
+      return false;
+    }
+  }
+  for (const chest of state.chests) {
+    const dx = x - chest.x;
+    const dy = y - chest.y;
+    if (dx * dx + dy * dy < clearSq) {
       return false;
     }
   }
@@ -239,7 +264,7 @@ function tickTowerCharge(state: GameState, dt: number): void {
       tower.fadeOutMs = Math.max(0, tower.fadeOutMs - dtMs);
       continue;
     }
-    const inside = isPlayerInRadioTowerRange(state, tower);
+    const inside = state.player.hp > 0 && isPlayerInRadioTowerRange(state, tower);
     if (inside) {
       tower.charging = true;
       tower.chargeMs = Math.min(RADIO_TOWER_CHARGE_MS, tower.chargeMs + dtMs);

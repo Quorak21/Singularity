@@ -2,6 +2,29 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #40 — Review et stabilisation
+
+- Review du code jouable après gravité, sauvegarde protégée, feedback de hit, Tour radio, Terminaux de défi, perks au sol, Jackpot et Joker
+- Le Démon ne se clamp plus sur l'exo près du bord ; spawn minimal respecté ; armes et projectiles l'ignorent
+- Victoire : Le Démon et les issues Joker sont retirés ; survie du Démon récompensée ; Scraps au sol et Jackpot encore en cours sont crédités
+- Zéro dégât : un hit fait échouer le défi, y compris s'il est absorbé par le Bouclier ou masqué par une Nanoréparation
+- Tour radio : la charge exige une ligne de vue, comme les coffres et les terminaux
+- Coffre éphémère : **E** l'ouvre en priorité pendant ce défi
+- Mob doré et Horde marquée hors plafond d'ennemis du directeur
+- Scraps de défi / Jackpot / Démon restent dans l'arène et hors obstacles
+- Tours radio, Terminaux, coffres et coffre éphémère respectent un écart minimal ; la Horde marquée respecte les zones d'exclusion
+- Palier Jackpot / issue Joker forcés `F2` expirés ne fuitent plus sur le drop suivant
+- Contact du Démon : scaling de palier seulement, sans multiplicateur temporel
+- Tireur plafonné à **22** simultanés ; les plafonds globaux `MAX_ENEMIES` restent inchangés
+- Bouclier : teinte, popup, recul et shake même si les PV ne bougent pas
+- Spawn du Démon : essais d'angles aléatoires d'abord, direction du centre seulement en secours
+- Zéro dégât : un hit reçu avant l'activation sur le même tick n'échoue plus le défi
+- Tempête d'éclairs : gemmes et Scraps ne sont plus attirés deux fois sur le tick d'impact
+- Tests de régression restaurés sous des noms thématiques
+- Code mort retiré (helpers de fondu de perk, cycle d'ID inutilisé, rayon Joker doublon)
+- Rapport : `PR40-REVIEW.md`
+- Version `0.1.25` (`prod.slice.iteration`, itération de Slice 1)
+
 ## PR #39 — Retrait barre doublon
 
 - La **Tour radio** n’affiche plus la barre de charge ambre sous le sprite : l’anneau de charge épais reste l’indicateur dans le monde
@@ -96,7 +119,6 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 - Save : IDs connus seulement, XP de maîtrise plafonnée au palier courant, `highestUnlockedTier` borné, stats bornées à `MAX_SAFE_INTEGER`
 - Titre : actions Jouer / Hangar / reset visibles sur petit écran ; double-clic ne confirme plus la remise à zéro
 - Code mort retiré (exports d'événements, agrégat Élite, couleurs de barres boss inutilisées)
-- Rapport : `PR30-REVIEW.md`
 - Version `0.0.30`
 
 ## PR #29 — Événement dynamique : Panne énergétique
@@ -195,7 +217,6 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 - Plafonds loot / zones Brouilleur, grille d’arène statique, pause / coffres / Game Over toujours lançables en 1 clic
 - Dash : i-frames sur toute la durée, dernière frame comprise ; contact pendant le dash pose le cooldown sans dégâts
 - Victoire à 20:00 dès 72 000 ticks ; Game Over gèle les FX ; ennemis empilés se séparent ; `schemaVersion: "1"` conservé
-- Rapport : `PR20-REVIEW.md`
 
 ## PR #19 — Coffres à Scraps
 

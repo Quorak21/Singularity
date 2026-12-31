@@ -1,4 +1,4 @@
-export { ARENA, CONTACT_COOLDOWN_MS, CONTACT_SEPARATION, MAX_ENEMIES } from "./arena";
+export { ARENA, CONTACT_COOLDOWN_MS, CONTACT_SEPARATION, MAP_STRUCTURE_CLEARANCE, MAX_ENEMIES } from "./arena";
 export {
   OBSTACLE_BEVEL_COLOR,
   OBSTACLE_BODY_COLOR,
@@ -422,7 +422,14 @@ export {
   nextChallengeTerminalBossWindowResumeMs,
 } from "./challengeTerminal";
 export type { ChallengeDef, ChallengeId } from "./challengeTerminal";
-export { CHANGELOG, GAME_VERSION, ROADMAP_MILESTONES } from "./releaseNotes";
+export {
+  CHANGELOG,
+  GAME_VERSION,
+  GAME_VERSION_ITERATION,
+  GAME_VERSION_PROD,
+  GAME_VERSION_SLICE,
+  ROADMAP_MILESTONES,
+} from "./releaseNotes";
 export type { ReleaseNoteEntry } from "./releaseNotes";
 export {
   DEFAULT_DIFFICULTY_TIER,
@@ -546,14 +553,11 @@ export {
   jackpotSymbolLabel,
   jackpotTierDef,
   jackpotTierFromRoll,
-  nextPerkId,
   perkDef,
   perkDropChance,
   perkDropRadius,
-  perkGroundFade,
   perkIdFromRoll,
   perkShieldHp,
-  perkTimerRingRatio,
 } from "./perks";
 export type { JackpotSymbolId, JackpotTierDef, JackpotTierId, PerkDef, PerkId, TimedPerkId } from "./perks";
 export {
@@ -575,6 +579,7 @@ export {
   DEMON_REWARD_CHESTS,
   DEMON_REWARD_PACKETS,
   DEMON_SPAWN_DIST,
+  DEMON_SPAWN_MIN_DIST,
   DEMON_SPEED_RATIO,
   JOKER_BANNER_FADE_MS,
   JOKER_BANNER_HOLD_MS,
@@ -585,7 +590,6 @@ export {
   JOKER_GLOW_COLOR,
   JOKER_OUTCOME_IDS,
   JOKER_OUTCOMES,
-  JOKER_PERK_RADIUS,
   MEDOC_HUE_DEG,
   MEDOC_HUE_PERIOD_MS,
   MEDOC_SATURATE,

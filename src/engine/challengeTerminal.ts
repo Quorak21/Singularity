@@ -30,8 +30,8 @@ import {
   CHALLENGE_TERMINAL_ZONE_RADIUS,
   CHALLENGE_BANNER_MS,
   GOLDEN_MOB_ENEMY_ID,
+  MAP_STRUCTURE_CLEARANCE,
   SCRAP_DRONE_ENEMY_ID,
-  SCRAP_RADIUS,
   challengeDef,
   enemyScrapMultiplier,
   nextChallengeId,
@@ -47,7 +47,8 @@ import { nextEntityId } from "./ids";
 import { distSq } from "./math";
 import { hasClearObstaclePath, isClearOfObstacles } from "./obstacles";
 import { queueSfx } from "./sfx";
-import { spawnEnemy } from "./spawn";
+import { spawnScrapBurst } from "./scrapBurst";
+import { isSafeEnemySpawn, spawnEnemy } from "./spawn";
 import type {
   ActiveChallenge,
   ChallengeTerminal,
@@ -146,6 +147,14 @@ function farEnoughFromTerminals(state: GameState, x: number, y: number): boolean
     const dx = x - tower.x;
     const dy = y - tower.y;
     if (dx * dx + dy * dy < minSq) {
+      return false;
+    }
+  }
+  const clearSq = MAP_STRUCTURE_CLEARANCE * MAP_STRUCTURE_CLEARANCE;
+  for (const chest of state.chests) {
+    const dx = x - chest.x;
+    const dy = y - chest.y;
+    if (dx * dx + dy * dy < clearSq) {
       return false;
     }
   }
@@ -284,19 +293,7 @@ function pickChallengeRewardId(state: GameState): string | null {
 function grantChallengeScraps(state: GameState): void {
   const multiplier = enemyScrapMultiplier(state.tier, state.timeMs, false);
   const total = scaledScrapAmount(CHALLENGE_SCRAP_BASE, multiplier);
-  const packets = Math.max(1, CHALLENGE_SCRAP_PACKETS);
-  const perPacket = Math.max(1, Math.round(total / packets));
-  for (let i = 0; i < packets; i += 1) {
-    const angle = (i * Math.PI * 2) / packets;
-    const dist = 22 + (i % 2) * 8;
-    state.scrapDrops.push({
-      id: nextEntityId(state),
-      x: state.player.x + Math.cos(angle) * dist,
-      y: state.player.y + Math.sin(angle) * dist,
-      value: perPacket,
-      radius: SCRAP_RADIUS,
-    });
-  }
+  spawnScrapBurst(state, total, CHALLENGE_SCRAP_PACKETS, 22, 8, 2);
 }
 
 function showChallengeBanner(state: GameState, kind: "success" | "fail"): void {
@@ -350,7 +347,7 @@ function spawnHorde(state: GameState): number {
       state,
       CHALLENGE_HORDE_SPAWN_MIN_DIST,
       CHALLENGE_HORDE_SPAWN_MAX_DIST,
-      (x, y) => isClearOfObstacles(state, x, y, 12),
+      (x, y) => isSafeEnemySpawn(state, x, y, 12),
     );
     const x = position?.x ?? state.player.x + CHALLENGE_HORDE_SPAWN_MIN_DIST;
     const y = position?.y ?? state.player.y;
@@ -366,7 +363,7 @@ function spawnGoldenMob(state: GameState): EnemyState | null {
     state,
     CHALLENGE_GOLDEN_SPAWN_MIN_DIST,
     CHALLENGE_GOLDEN_SPAWN_MAX_DIST,
-    (x, y) => isClearOfObstacles(state, x, y, 14),
+    (x, y) => isSafeEnemySpawn(state, x, y, 14),
   );
   const x = position?.x ?? state.player.x + CHALLENGE_GOLDEN_SPAWN_MIN_DIST;
   const y = position?.y ?? state.player.y;
@@ -382,6 +379,31 @@ function ephemeralChestPlacementValid(state: GameState, x: number, y: number): b
   }
   if (!isClearOfObstacles(state, x, y, CHALLENGE_CHEST_RADIUS)) {
     return false;
+  }
+  const clearSq = MAP_STRUCTURE_CLEARANCE * MAP_STRUCTURE_CLEARANCE;
+  for (const chest of state.chests) {
+    const dx = x - chest.x;
+    const dy = y - chest.y;
+    if (dx * dx + dy * dy < clearSq) {
+      return false;
+    }
+  }
+  for (const tower of state.radioTowers) {
+    if (tower.fadeOutMs > 0) {
+      continue;
+    }
+    const dx = x - tower.x;
+    const dy = y - tower.y;
+    if (dx * dx + dy * dy < clearSq) {
+      return false;
+    }
+  }
+  for (const terminal of state.challengeTerminals) {
+    const dx = x - terminal.x;
+    const dy = y - terminal.y;
+    if (dx * dx + dy * dy < clearSq) {
+      return false;
+    }
   }
   const dist = Math.hypot(x - state.player.x, y - state.player.y);
   return dist >= CHALLENGE_CHEST_SPAWN_MIN_DIST && dist <= CHALLENGE_CHEST_SPAWN_MAX_DIST;
@@ -434,6 +456,7 @@ function startChallenge(state: GameState, id: ChallengeId): void {
   state.activeChallenge = challenge;
   state.lastChallengeId = id;
   state.forcedChallengeId = null;
+  state.playerStruckThisTick = false;
 
   if (id === "markedHorde") {
     challenge.markedTotal = spawnHorde(state);
@@ -527,6 +550,10 @@ export function tryInteractChallenge(state: GameState, interact: boolean): boole
   const terminal = findNearestTerminalInRange(state);
   const chest = state.ephemeralChest;
   const chestInRange = chest && isPlayerInEphemeralChestRange(state, chest) ? chest : null;
+  if (state.activeChallenge?.id === "ephemeralChest" && chestInRange) {
+    succeedChallenge(state);
+    return true;
+  }
   const scrap = findNearestChestInRange(state);
 
   let bestKind: "terminal" | "ephemeral" | "scrap" | null = null;
@@ -551,10 +578,6 @@ export function tryInteractChallenge(state: GameState, interact: boolean): boole
 
   if (bestKind === "terminal" && terminal) {
     activateTerminal(state, terminal);
-    return true;
-  }
-  if (bestKind === "ephemeral" && chestInRange && state.activeChallenge?.id === "ephemeralChest") {
-    succeedChallenge(state);
     return true;
   }
   return false;
@@ -607,7 +630,7 @@ function tickActiveChallenge(state: GameState, dt: number): void {
   challenge.remainingMs = Math.max(0, challenge.remainingMs - dtMs);
 
   if (challenge.id === "noDamage") {
-    if (state.player.hp + 1e-6 < challenge.lastHp) {
+    if (state.playerStruckThisTick) {
       failChallenge(state);
       return;
     }

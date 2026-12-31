@@ -156,6 +156,7 @@ import {
   tickPerkDropCooldown,
 } from "./perks";
 import { settleJackpotPayout, tickJackpot } from "./jackpot";
+import { collectGroundScraps } from "./scrapBurst";
 import {
   clearJokerOnRunEnd,
   invertMoveIfMedoc,
@@ -165,6 +166,7 @@ import {
   jokerRunXpFactor,
   surpuissanceDamageFactor,
   surpuissanceSizeFactor,
+  settleDemonOnVictory,
   tickJoker,
 } from "./joker";
 import { pulseTravelLifeSeconds } from "./weaponRuntime";
@@ -403,6 +405,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     orbitalStrikes: [],
     nanorepairDropCooldownMs: 0,
     perkDropCooldownMs: 0,
+    playerStruckThisTick: false,
     devPerkCycleId: null,
     nextId: 1,
     autoSpawn: options.autoSpawn ?? true,
@@ -460,8 +463,15 @@ function resetCameraShake(state: GameState): void {
   state.playerKnock.amplitude = 0;
 }
 
-function completeVictory(state: GameState): void {
+function finalizeRunEnd(state: GameState): void {
   settleJackpotPayout(state);
+  collectGroundScraps(state);
+  clearJokerOnRunEnd(state);
+}
+
+function completeVictory(state: GameState): void {
+  settleDemonOnVictory(state);
+  finalizeRunEnd(state);
   state.status = "victory";
   queueSfx(state, "victory");
   resetCameraShake(state);
@@ -494,6 +504,7 @@ export function skipRunTime(state: GameState, deltaMs = DEV_RUN_TIME_SKIP_MS): b
     if (state.player.hp <= 0) {
       state.timeMs = Math.min(state.timeMs, RUN_DURATION_MS);
       state.status = "gameover";
+      finalizeRunEnd(state);
       queueSfx(state, "gameOver");
       resetCameraShake(state);
       return true;
@@ -526,13 +537,13 @@ export function jumpRunTimeToMiniBossNear(state: GameState): boolean {
 
 function resolveRunClock(state: GameState): void {
   if (state.status === "victory") {
-    settleJackpotPayout(state);
+    finalizeRunEnd(state);
     return;
   }
   if (state.player.hp <= 0 || state.status === "gameover") {
-    settleJackpotPayout(state);
-    queueSfx(state, "gameOver");
     state.status = "gameover";
+    finalizeRunEnd(state);
+    queueSfx(state, "gameOver");
     resetCameraShake(state);
     return;
   }
@@ -551,8 +562,7 @@ function haltIfRunStopped(state: GameState): boolean {
   if (state.status === "playing") {
     return false;
   }
-  settleJackpotPayout(state);
-  clearJokerOnRunEnd(state);
+  finalizeRunEnd(state);
   resolveRunClock(state);
   return true;
 }
@@ -1051,7 +1061,7 @@ function findNearestEnemy(
     if (enemy.hp <= 0) {
       continue;
     }
-    if (excludeIds?.has(enemy.id)) {
+    if (excludeIds?.has(enemy.id) || isDemonEnemy(enemy)) {
       continue;
     }
     const d2 = distSq(originX, originY, enemy.x, enemy.y);
@@ -1300,7 +1310,7 @@ function updateOrbitWeapons(state: GameState, dt: number): void {
     for (let droneIndex = 0; droneIndex < droneCount; droneIndex += 1) {
       for (let enemyIndex = 0; enemyIndex < nearby.length; enemyIndex += 1) {
         const enemy = nearby[enemyIndex];
-        if (!enemy || enemy.hp <= 0 || orbitHitOnCooldown(weapon, droneIndex, enemy.id)) {
+        if (!enemy || enemy.hp <= 0 || isDemonEnemy(enemy) || orbitHitOnCooldown(weapon, droneIndex, enemy.id)) {
           continue;
         }
 
@@ -1579,7 +1589,7 @@ function updateProjectiles(state: GameState, dt: number): void {
       enemyQueryRadius(projectile.radius),
     );
     for (const enemy of nearby) {
-      if (enemy.hp <= 0 || projectile.hitIds.includes(enemy.id)) {
+      if (enemy.hp <= 0 || isDemonEnemy(enemy) || projectile.hitIds.includes(enemy.id)) {
         continue;
       }
       if (
@@ -1632,6 +1642,7 @@ function updateMagnetLoot<T extends { x: number; y: number; radius: number; life
   onPickup: (item: T) => void,
   expireLifeMs?: number,
   attractByWells = false,
+  magnet = true,
 ): Array<T> {
   const remaining: Array<T> = [];
   const magnetRadius = state.player.pickupRadius * GEM_MAGNET_FACTOR;
@@ -1643,11 +1654,11 @@ function updateMagnetLoot<T extends { x: number; y: number; radius: number; life
         continue;
       }
     }
-    if (attractByWells) {
+    if (magnet && attractByWells) {
       applyGravityToLoot(state, item, dt);
     }
     const d2 = distSq(state.player.x, state.player.y, item.x, item.y);
-    if (d2 <= magnetRadius * magnetRadius) {
+    if (magnet && d2 <= magnetRadius * magnetRadius) {
       const dir = normalize(state.player.x - item.x, state.player.y - item.y);
       item.x += dir.x * GEM_MAGNET_SPEED * dt;
       item.y += dir.y * GEM_MAGNET_SPEED * dt;
@@ -1673,7 +1684,7 @@ function updateMagnetLoot<T extends { x: number; y: number; radius: number; life
   return remaining;
 }
 
-function updateGems(state: GameState, dt: number): void {
+function updateGems(state: GameState, dt: number, magnet = true): void {
   state.gems = updateMagnetLoot(
     state,
     state.gems,
@@ -1685,6 +1696,7 @@ function updateGems(state: GameState, dt: number): void {
     },
     undefined,
     true,
+    magnet,
   );
   mergeOldestLoot(state.gems, MAX_GEMS, GEM_RADIUS, GEM_PILE_RADIUS_MAX);
 }
@@ -1705,7 +1717,7 @@ function updateNanorepairs(state: GameState, dt: number): void {
   );
 }
 
-function updateScraps(state: GameState, dt: number): void {
+function updateScraps(state: GameState, dt: number, magnet = true): void {
   state.scrapDrops = updateMagnetLoot(
     state,
     state.scrapDrops,
@@ -1717,6 +1729,7 @@ function updateScraps(state: GameState, dt: number): void {
     },
     undefined,
     true,
+    magnet,
   );
   mergeOldestLoot(state.scrapDrops, MAX_SCRAP_DROPS, SCRAP_RADIUS, SCRAP_PILE_RADIUS_MAX);
 }
@@ -1874,6 +1887,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   }
 
   state.timeMs += dt * 1000;
+  state.playerStruckThisTick = false;
   state.player.dashCooldownMs = Math.max(0, state.player.dashCooldownMs - dt * 1000);
   state.nanorepairDropCooldownMs = Math.max(0, state.nanorepairDropCooldownMs - dt * 1000);
   tickPerkDropCooldown(state, dt);
@@ -1924,6 +1938,8 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
 
   if (tickLightningStormPhase(state, dt)) {
     resolveDeadEnemies(state);
+    updateGems(state, dt, false);
+    updateScraps(state, dt, false);
   }
   if (haltIfRunStopped(state)) {
     return;

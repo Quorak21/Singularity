@@ -251,8 +251,8 @@ describe("Perks au sol", () => {
     const shieldHp = game.activePerks[0]?.shieldHp ?? 0;
     expect(shieldHp).toBeCloseTo(game.player.maxHp * 0.3);
 
-    const lost = applyPlayerDamage(game, 10);
-    expect(lost).toBe(0);
+    const resolved = applyPlayerDamage(game, 10);
+    expect(resolved).toBe(10);
     expect(game.player.hp).toBe(hp);
     expect(game.activePerks[0]?.shieldHp ?? 0).toBeLessThan(shieldHp);
 

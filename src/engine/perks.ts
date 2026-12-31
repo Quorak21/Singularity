@@ -59,10 +59,12 @@ export function applyPlayerDamage(state: GameState, rawDamage: number): number {
     return 0;
   }
 
+  state.playerStruckThisTick = true;
   let leftover = incoming;
+  let absorbed = 0;
   const shield = activePerk(state, "bouclier");
   if (shield && shield.shieldHp > 0) {
-    const absorbed = Math.min(shield.shieldHp, leftover);
+    absorbed = Math.min(shield.shieldHp, leftover);
     shield.shieldHp -= absorbed;
     leftover -= absorbed;
     if (shield.shieldHp <= 0) {
@@ -73,13 +75,14 @@ export function applyPlayerDamage(state: GameState, rawDamage: number): number {
 
   if (leftover <= 0) {
     pruneExpiredPerks(state);
-    return 0;
+    return absorbed;
   }
 
   const before = state.player.hp;
   state.player.hp = Math.max(0, before - leftover);
+  const lost = before - state.player.hp;
   pruneExpiredPerks(state);
-  return before - state.player.hp;
+  return absorbed + lost;
 }
 
 function pruneExpiredPerks(state: GameState): void {
@@ -296,6 +299,12 @@ export function tickGroundPerks(state: GameState, dt: number): void {
     remaining.push(drop);
   }
   state.perks = remaining;
+  if (!state.perks.some((drop) => drop.perkId === "jackpot") && !state.jackpotRoll) {
+    state.forcedJackpotTier = null;
+  }
+  if (!state.perks.some((drop) => drop.perkId === "joker")) {
+    state.forcedJokerOutcome = null;
+  }
 }
 
 export function tickActivePerks(state: GameState, dt: number): void {

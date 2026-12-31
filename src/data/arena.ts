@@ -13,3 +13,5 @@ export const ARENA: ArenaDef = {
 export const MAX_ENEMIES = 220;
 export const CONTACT_COOLDOWN_MS = 650;
 export const CONTACT_SEPARATION = 0.85;
+/** Écart minimal entre coffres, Tours radio et Terminaux de défi. */
+export const MAP_STRUCTURE_CLEARANCE = 96;

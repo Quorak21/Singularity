@@ -3,27 +3,19 @@ import {
   BIG_BOSS_ORBITAL_RADIUS,
   BIG_BOSS_ORBITAL_TELEGRAPH_MS,
   DASH,
-  ENEMIES,
   LIGHTNING_STRIKE_RADIUS,
   LIGHTNING_TELEGRAPH_MS,
-  SCRAP_CHEST_INTERACT_RADIUS,
-  masteryXpRequiredForLevel,
-} from "../src/data";
-import { segmentAabbEntryT } from "../src/engine/collision";
-import { startDynamicEvent } from "../src/engine/events";
-import { FIXED_DT } from "../src/engine/loop";
-import { clipSegmentAgainstObstacles, hasClearObstaclePath } from "../src/engine/obstacles";
-import {
-  createGame,
-  spawnBigBoss,
-  spawnEnemy,
-  stepGame,
-} from "../src/engine/simulation";
-import { migrateSave } from "../src/save/storage";
-import type { GameState, ObstacleState } from "../src/engine/types";
+} from "../../src/data";
+import { segmentAabbEntryT } from "../../src/engine/collision";
+import { startDynamicEvent } from "../../src/engine/events";
+import { FIXED_DT } from "../../src/engine/loop";
+import { clipSegmentAgainstObstacles, hasClearObstaclePath } from "../../src/engine/obstacles";
+import { createGame, spawnBigBoss, spawnEnemy, stepGame } from "../../src/engine/simulation";
+import { tickSpawnDirector } from "../../src/engine/spawn";
+import type { GameState, ObstacleState } from "../../src/engine/types";
 
-function idle(dash = false, interact = false) {
-  return { x: 0, y: 0, dash, interact };
+function idle(dash = false) {
+  return { x: 0, y: 0, dash };
 }
 
 function wall(x: number, y: number, halfWidth = 22, halfHeight = 80): ObstacleState {
@@ -38,7 +30,91 @@ function isolate(game: GameState): void {
   game.player.maxHp = 10_000;
 }
 
-describe("PR 30 — review et stabilisation", () => {
+describe("combat et obstacles", () => {
+  it("touche au contact et au projectile un ennemi plus large près d'une frontière de cellule", () => {
+    const contact = createGame({ seed: 2004, autoSpawn: false });
+    contact.weapons = [];
+    contact.player.x = 40;
+    contact.player.y = 0;
+    const brute = spawnEnemy(contact, "scrapDrone", 65, 0);
+    brute.radius = 24;
+    const hp = contact.player.hp;
+    stepGame(contact, idle(), FIXED_DT);
+    expect(contact.player.hp).toBe(hp - brute.contactDamage);
+
+    const shot = createGame({ seed: 2005, autoSpawn: false });
+    shot.weapons = [];
+    const target = spawnEnemy(shot, "scrapDrone", 65, 0);
+    target.radius = 24;
+    target.hp = 80;
+    target.maxHp = 80;
+    shot.projectiles.push({
+      id: 77,
+      x: 40,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      damage: 10,
+      radius: 4,
+      lifeMs: 400,
+      color: 0xff_ff_ff,
+      pierceRemaining: 0,
+      hitIds: [],
+      owner: "player",
+    });
+    stepGame(shot, idle(), FIXED_DT);
+    expect(shot.enemies[0]?.hp).toBe(70);
+  });
+
+  it("ne lance pas une formation avant son déblocage", () => {
+    const game = createGame({ seed: 2006, autoSpawn: false });
+    game.weapons = [];
+    game.timeMs = 1000;
+    game.nextFormationMs = 0;
+    game.spawnBudget = 0;
+    game.specialistBudget = 0;
+    tickSpawnDirector(game, FIXED_DT);
+    expect(game.formationCount).toBe(0);
+    expect(game.enemies).toHaveLength(0);
+  });
+
+  it("garde les i-frames pendant toute la durée du dash, dernière frame comprise", () => {
+    const game = createGame({ seed: 2008, autoSpawn: false });
+    game.weapons = [];
+    const enemy = spawnEnemy(game, "scrapDrone", 0, 0);
+    const hp = game.player.hp;
+    stepGame(game, { x: 1, y: 0, dash: true }, FIXED_DT);
+    expect(game.player.dashing).toBe(true);
+
+    let guard = 0;
+    while (game.player.dashing && game.player.dashMs > 0 && guard < 20) {
+      enemy.x = game.player.x;
+      enemy.y = game.player.y;
+      enemy.contactCooldownMs = 0;
+      stepGame(game, idle(), FIXED_DT);
+      expect(game.player.hp).toBe(hp);
+      guard += 1;
+    }
+
+    expect(game.player.dashMs).toBe(0);
+    expect(game.player.dashing).toBe(true);
+    enemy.x = game.player.x;
+    enemy.y = game.player.y;
+    enemy.contactCooldownMs = 0;
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.player.dashing).toBe(false);
+    expect(game.player.hp).toBeLessThan(hp);
+  });
+
+  it("sépare deux ennemis empilés au même point", () => {
+    const game = createGame({ seed: 2010, autoSpawn: false });
+    game.weapons = [];
+    const a = spawnEnemy(game, "scrapDrone", 80, 0);
+    const b = spawnEnemy(game, "scrapDrone", 80, 0);
+    stepGame(game, idle(), FIXED_DT);
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(0);
+  });
+
   it("détecte l'entrée d'un segment dans un AABB et coupe le laser au mur", () => {
     expect(segmentAabbEntryT(-40, 0, 40, 0, -10, -20, 10, 20)).toBeCloseTo(0.375);
     const clipped = clipSegmentAgainstObstacles([wall(0, 0)], -80, 0, 80, 0, 0);
@@ -70,25 +146,6 @@ describe("PR 30 — review et stabilisation", () => {
     expect(beam.x2).toBeGreaterThan(90);
   });
 
-  it("n'ouvre pas un coffre à Scraps à travers un obstacle", () => {
-    const game = createGame({ seed: 3002, autoSpawn: false });
-    isolate(game);
-    const chest = game.chests[0];
-    expect(chest).toBeDefined();
-    if (!chest) {
-      return;
-    }
-    game.player.x = chest.x - 40;
-    game.player.y = chest.y;
-    game.obstacles = [wall(chest.x - 20, chest.y, 8, 36)];
-    game.scraps = 25;
-    const reach = game.player.radius + SCRAP_CHEST_INTERACT_RADIUS + chest.radius;
-    expect(Math.hypot(game.player.x - chest.x, game.player.y - chest.y)).toBeLessThan(reach);
-    stepGame(game, idle(false, true), FIXED_DT);
-    expect(game.chestsOpened).toBe(0);
-    expect(game.scraps).toBe(25);
-  });
-
   it("respecte le dash dès la frame d'appui quand une frappe orbitale détone", () => {
     const game = createGame({ seed: 3003, autoSpawn: false });
     isolate(game);
@@ -111,36 +168,6 @@ describe("PR 30 — review et stabilisation", () => {
     expect(game.player.dashing).toBe(true);
     expect(game.player.hp).toBe(hp);
     expect(DASH.durationMs).toBeGreaterThan(0);
-  });
-
-  it("privilégie la défaite si l'exo-squelette tombe à 0 PV sur le tick de mort du Noyau Oméga", () => {
-    const game = createGame({ seed: 3004, autoSpawn: false });
-    isolate(game);
-    game.player.hp = 4;
-    game.player.maxHp = 100;
-    const boss = spawnBigBoss(game, 260, 0);
-    expect(boss).not.toBeNull();
-    if (!boss) {
-      return;
-    }
-    boss.hp = 0;
-    spawnEnemy(game, "scrapDrone", 0, 0);
-    stepGame(game, idle(), FIXED_DT);
-    expect(game.player.hp).toBe(0);
-    expect(game.status).toBe("gameover");
-  });
-
-  it("déclenche la victoire à la mort du Noyau Oméga si l'exo-squelette survit", () => {
-    const game = createGame({ seed: 3005, autoSpawn: false });
-    isolate(game);
-    const boss = spawnBigBoss(game, 260, 0);
-    expect(boss).not.toBeNull();
-    if (!boss) {
-      return;
-    }
-    boss.hp = 0;
-    stepGame(game, idle(), FIXED_DT);
-    expect(game.status).toBe("victory");
   });
 
   it("n'accorde plus de kills après la mort de l'exo-squelette sur le même tick", () => {
@@ -189,37 +216,5 @@ describe("PR 30 — review et stabilisation", () => {
     game.player.y = 0;
     stepGame(game, idle(), FIXED_DT);
     expect(game.player.hp).toBe(100);
-  });
-
-  it("durcit la sauvegarde : IDs connus, XP plafonnée, palier borné", () => {
-    const loaded = migrateSave({
-      schemaVersion: 1,
-      stats: { runs: 1e20, kills: 4, bestTimeMs: 1200 },
-      weapons: {
-        pulse: { xp: 1e15, level: 1, overclockXp: 0 },
-        junkWeapon: { xp: 9, level: 9, overclockXp: 9 },
-        constructor: { xp: 3, level: 3, overclockXp: 0 },
-      },
-      chassis: {
-        prototype: { xp: 1e15, level: 1 },
-        unknownChassis: { xp: 8, level: 8 },
-      },
-      account: { highestUnlockedTier: 999, selectedTier: 2 },
-    });
-    expect(loaded.stats.runs).toBe(Number.MAX_SAFE_INTEGER);
-    expect(loaded.weapons.pulse).toEqual({
-      xp: masteryXpRequiredForLevel(1) - 1,
-      level: 1,
-      overclockXp: 0,
-    });
-    expect(loaded.weapons.junkWeapon).toBeUndefined();
-    expect(Object.hasOwn(loaded.weapons, "constructor")).toBe(false);
-    expect(Object.hasOwn(loaded.weapons, "junkWeapon")).toBe(false);
-    expect(loaded.chassis.prototype?.xp).toBe(masteryXpRequiredForLevel(1) - 1);
-    expect(loaded.chassis.unknownChassis).toBeUndefined();
-    expect(loaded.account.highestUnlockedTier).toBe(2);
-    expect(loaded.account.selectedTier).toBe(2);
-    expect(Object.getPrototypeOf(loaded.weapons)).toBe(Object.prototype);
-    expect(ENEMIES.sniper?.laser?.beamDamage).toBeGreaterThan(0);
   });
 });

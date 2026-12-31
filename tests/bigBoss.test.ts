@@ -22,14 +22,12 @@ import {
   BIG_BOSS_TOAST,
   BIG_BOSS_XP,
   ENEMIES,
-  GEM_RADIUS,
   MAX_ENEMIES,
   MAX_ENEMY_RADIUS,
   MINI_BOSS_ENEMY_ID,
   MINI_BOSS_TIME_MS,
   RUN_DURATION_MS,
   SCRAP_DRONE_ENEMY_ID,
-  SCRAP_RADIUS,
   SPAWN_DIRECTOR,
   bigBossArenaTravelPx,
   masteryXpForEnemy,
@@ -442,17 +440,8 @@ describe("Gros Boss Noyau Oméga", () => {
     expect(game.gems[0]?.value).toBe(BIG_BOSS_XP);
     expect(game.masteryXpGained.pulse).toBe(BIG_BOSS_MASTERY_XP);
     expect(game.chassisMasteryXpGained).toBe(BIG_BOSS_MASTERY_XP);
-    expect(game.scrapDrops).toHaveLength(BIG_BOSS_SCRAP_PACKETS);
-    expect(game.scrapDrops.every((scrap) => scrap.value === BIG_BOSS_SCRAPS_PER_PACKET)).toBe(true);
-    const gem = game.gems[0];
-    expect(gem).toBeDefined();
-    if (!gem) {
-      return;
-    }
-    for (const scrap of game.scrapDrops) {
-      const dist = Math.hypot(scrap.x - gem.x, scrap.y - gem.y);
-      expect(dist).toBeGreaterThanOrEqual(GEM_RADIUS + SCRAP_RADIUS);
-    }
+    expect(game.scrapDrops).toHaveLength(0);
+    expect(game.scraps).toBe(BIG_BOSS_SCRAP_PACKETS * BIG_BOSS_SCRAPS_PER_PACKET);
     expect(game.toasts.some((toast) => toast.text === BIG_BOSS_TOAST)).toBe(true);
     expect(maxAliveEnemyRadius(game.enemies)).toBeLessThan(BIG_BOSS_RADIUS);
   });

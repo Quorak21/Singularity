@@ -16,16 +16,7 @@ Slice 0 jouable : exo-squelettes, armes, roster, maîtrise, Hangar, lisibilité 
 
 ## Slice 1 — Map, coffres, boss, events
 
-### PR #39 — Retrait barre doublon
-
-- Tour radio : retirer la barre de charge sous le sprite ; l’anneau reste l’indicateur
-- HUD inchangé
-
-### PR #40 — Review et stabilisation
-
-- Review du code jouable après perks au sol, perk Scraps et Joker
-- Correctifs : erreurs, failles de gameplay, code redondant ou mort, perf
-- Run toujours lançable en 1 clic dans le navigateur
+Slice 1 jouable : obstacles, boss, événements dynamiques, Tour radio, Terminaux de défi, perks au sol, Jackpot et Joker.
 
 ## Slice 2 — Méta, tâches, ateliers, casier
 
@@ -53,30 +44,30 @@ Slice 0 jouable : exo-squelettes, armes, roster, maîtrise, Hangar, lisibilité 
 
 - Plafond de **2 modules** en run au départ
 
-### PR #46 — Review et stabilisation
-
-- Review du code jouable après perks, Joker, Crédits, raretés et premiers modules
-- Correctifs : erreurs, failles de gameplay, code redondant ou mort, perf
-- Run toujours lançable en 1 clic dans le navigateur
-
-### PR #47 — Onglet Tâches (guide visuel)
+### PR #46 — Onglet Tâches (guide visuel)
 
 - Affiche 3 objectifs atteignables (Arme / Module / Objet `???`) avec barre de progression
 - **Jamais un verrou** : toutes les conditions sont suivies en arrière-plan et débloquent même si l’entrée n’est pas dans les 3 tâches
 - Achat en Crédits une fois les conditions remplies
 
-### PR #48 — Atelier d’armes (achat méta)
+### PR #47 — Atelier d’armes (achat méta)
 
 - Gros achat méta, premier slot de mod
 - Drop de mod sur boss selon armes débloquées
 
-### PR #49 — Atelier d’armes : upgrades internes
+### PR #48 — Atelier d’armes : upgrades internes
 
 - Slots / capacité supplémentaires
 
-### PR #50 — Atelier de modules
+### PR #49 — Atelier de modules
 
 - Même boucle que l’atelier d’armes, pour les modules
+
+### PR #50 — Review et stabilisation
+
+- Review du code jouable après Crédits, raretés, modules, Tâches et ateliers
+- Correctifs : erreurs, failles de gameplay, code redondant ou mort, perf
+- Run toujours lançable en 1 clic dans le navigateur
 
 ### PR #51 — Casier (ban de pool)
 

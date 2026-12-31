@@ -35,7 +35,7 @@ Une run dure **20 minutes maximum**. Tout ce qui est looté en run (**Crédits**
 
 Le directeur de spawn combine trois couches, configurables dans `src/data/` :
 
-- **Flux de fond par budget** : le budget de **masse** s’accumule chaque seconde et augmente avec le temps de run. Chaque type de masse a un **coût budget** (Chasseur `1`, Tireur `3`). Les spécialistes rares ont un budget séparé et un coût lourd (Sniper `8`, Relais `8`, Brouilleur `8`), pour ne jamais bloquer le flux de masse.
+- **Flux de fond par budget** : le budget de **masse** s’accumule chaque seconde et augmente avec le temps de run. Chaque type de masse a un **coût budget** (Chasseur `1`, Tireur `3`). Le Chasseur n’a pas de plafond `maxAlive`. Le Tireur est plafonné à **22** simultanés. Les spécialistes rares ont un budget séparé et un coût lourd (Sniper `8`, Relais `8`, Brouilleur `8`), pour ne jamais bloquer le flux de masse.
 - **Arrivée rapide des types** : le Tireur entre dès ~30–40 s pour que le mix Chasseur + Tireur soit lisible tout de suite. Le Sniper entre vers ~1 min. Le Relais entre vers ~1 min 15. Le Brouilleur entre vers ~1 min 30.
 - **Formations ponctuelles** : essaim, encerclement, escouade, à intervalles réguliers, pour casser la monotonie du flux.
 
@@ -46,7 +46,7 @@ Les spécialistes rares ont un **budget lourd**. Sniper, Relais et Brouilleur n�
 **Masse** (budget léger) — seuls types pouvant apparaître en **Élite** :
 
 - **Chasseur** — pression de masse, poursuite au contact.
-- **Tireur** — mi-distance, télégraphe court, projectile lent esquivable.
+- **Tireur** — mi-distance, télégraphe court, projectile lent esquivable. Plafond de **22** Tireurs simultanés.
 
 **Spécialistes rares** (budget lourd, jamais en Élite) :
 
@@ -283,7 +283,7 @@ Déjà en jeu :
 - **Joker** : très rare (~4 % des drops de perk), **non aspiré** par l’aimant à XP. Au ramassage, une issue, bannière calme :
   - **Surpuissance** : 20 s, dégâts d’armes ×2, projectiles / Arc Tesla / Drones Orbitaux plus larges
   - **Apocalypse** : 20 s, spawn ×10, plafond d’ennemis relevé, kills ×3 XP et ×3 Scraps ; les fenêtres boss restent inchangées
-  - **Le Démon** : 45 s, chasseur invincible ; survie = Scraps et un objet ; mort = Game Over normal
+  - **Le Démon** : 45 s, chasseur invincible. Survivre à la chasse est récompensé : Scraps et un objet, y compris si le Noyau Oméga tombe pendant la chasse. Mort = Game Over normal
   - **Médoc mystère** : 60 s, contrôles inversés, teinte lente, balancement doux, XP ×2
 - Un second Joker tire une issue **pas encore active** et les issues **s’empilent**. Si les 4 sont déjà actives, celle au temps restant le plus court est prolongée. Chaque issue a son chrono HUD ; les bannières se suivent (~5 s chacune). Les événements dynamiques continuent ; Le Démon ignore recul, gravité et panne énergétique
 
@@ -307,7 +307,7 @@ Cadence : premier événement à **02:00**, puis toutes les **187 s** (départ �
 ## Map vivante, tours radio et Terminaux de défi
 
 - Map post-apo avec **obstacles** utilisables pour kiter / se sauver. Ils **gênent aussi** le joueur.
-- **Tours radio** : structure fixe. Première apparition vers **03:00**, puis environ toutes les **4 min**, tant qu’il y a moins de **3** tours inachevées. Pas de spawn dans les **20 s** autour de **10:00** et **20:00** (report). Position hors obstacles, dans l’arène, à environ **500–900 px** de l’exo-squelette. Une tour inutilisée ou inachevée reste jusqu’à la fin de la run. Rester vivant dans un rayon d’environ **180 px** pendant **7 s** charge la tour et donne un objet aléatoire de sa pool (aujourd’hui le **Condensateur**). Sortir du rayon **remet la charge à 0**. Une tour terminée disparaît en fondu court, sans flash ; sa flèche hors champ et sa barre HUD disparaissent aussi. Elle ne compte plus dans le plafond de **3**. La charge n’ajoute aucun spawn extra : seuls les ennemis du directeur normal restent. Aucun ennemi ne spawn dans le rayon de charge plus **120 px**, ni dans la distance de sécurité de l’exo-squelette. La progression est lisible : anneau de charge épais, remplissage du cercle au sol, anneau de zone plus lumineux dans le rayon, barre HUD **Tour radio** avec le temps chargé. La tour reste active pendant les événements dynamiques ; l’Anomalie gravitationnelle ne la déplace pas.
+- **Tours radio** : structure fixe. Première apparition vers **03:00**, puis environ toutes les **4 min**, tant qu’il y a moins de **3** tours inachevées. Pas de spawn dans les **20 s** autour de **10:00** et **20:00** (report). Position hors obstacles, dans l’arène, à environ **500–900 px** de l’exo-squelette. Une tour inutilisée ou inachevée reste jusqu’à la fin de la run. Rester vivant dans un rayon d’environ **180 px** pendant **7 s**, avec une **ligne de vue** vers la tour, charge la tour et donne un objet aléatoire de sa pool (aujourd’hui le **Condensateur**). Sortir du rayon, ou perdre la ligne de vue, **remet la charge à 0**. Une tour terminée disparaît en fondu court, sans flash ; sa flèche hors champ et sa barre HUD disparaissent aussi. Elle ne compte plus dans le plafond de **3**. La charge n’ajoute aucun spawn extra : seuls les ennemis du directeur normal restent. Aucun ennemi ne spawn dans le rayon de charge plus **120 px**, ni dans la distance de sécurité de l’exo-squelette. La progression est lisible : anneau de charge épais, remplissage du cercle au sol, anneau de zone plus lumineux dans le rayon, barre HUD **Tour radio** avec le temps chargé. La tour reste active pendant les événements dynamiques ; l’Anomalie gravitationnelle ne la déplace pas.
 - **Terminaux de défi** — distincts des coffres à Scraps et des Tours radio. Première apparition vers **05:00**, puis environ toutes les **4 min**, tant qu’il y a moins de **3** terminaux inutilisés. Pas de spawn dans les **20 s** autour de **10:00** et **20:00** (report). Position hors obstacles, à environ **500–900 px** de l’exo-squelette. Comme les Tours radio, pas de flèche hors champ ni de notice HUD à l’apparition. Aucun ennemi ne spawn dans le rayon du terminal plus **120 px**. Un terminal inutilisé reste jusqu’à activation ou fin de run. Activation volontaire avec **E** à proximité. Le terminal disparaît en fondu, que le défi réussisse ou échoue. Un seul défi actif, sans répétition immédiate du même type. Barre HUD : nom, objectif, chrono / progression.
   - **Horde marquée** : ~12–15 Chasseurs marqués, à éliminer en **25 s**.
   - **Zéro dégât** : ne subir aucun dégât pendant **15 s**.

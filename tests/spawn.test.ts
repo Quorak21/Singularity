@@ -117,6 +117,41 @@ describe("directeur de spawn hybride", () => {
     expect(countAlive(game, "scrapDrone") + countAlive(game, "shooter")).toBeGreaterThan(0);
   });
 
+  it("plafonne le Tireur à 22 simultanés", () => {
+    const shooterType = SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "shooter");
+    expect(shooterType?.maxAlive).toBe(22);
+
+    const director: SpawnDirectorDef = {
+      ...SPAWN_DIRECTOR,
+      startingBudget: 120,
+      maxBankedBudget: 120,
+      budgetCurve: [],
+      budgetPerSecondStart: 48,
+      budgetPerSecondEnd: 48,
+      formationFirstMs: 999_000,
+      types: [
+        {
+          enemyId: "shooter",
+          budgetCost: 3,
+          unlockTimeMs: 0,
+          spawnWeight: 1,
+          spawnClass: "mass",
+          maxAlive: 22,
+        },
+      ],
+    };
+
+    const game = createGame({ seed: 76, autoSpawn: false });
+    survive(game);
+    game.spawnBudget = director.startingBudget;
+    game.timeMs = 40_000;
+    for (let i = 0; i < 80; i += 1) {
+      tickSpawnDirector(game, FIXED_DT, director);
+    }
+    expect(countAlive(game, "shooter")).toBe(22);
+    expect(countAlive(game, "shooter")).toBeGreaterThan(10);
+  });
+
   it("déclenche une formation ponctuelle groupée d'un même côté", () => {
     const game = createGame({ seed: 75, autoSpawn: false });
     survive(game);
@@ -723,6 +758,7 @@ describe("formations 20 min", () => {
       SPAWN_DIRECTOR.budgetCurve.at(-1)?.massPerSecond ?? 0,
     );
     expect(SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "shooter")?.unlockTimeMs).toBe(35_000);
+    expect(SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "shooter")?.maxAlive).toBe(22);
     expect(SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "sniper")?.unlockTimeMs).toBe(58_000);
     expect(SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "relay")?.unlockTimeMs).toBe(75_000);
     expect(SPAWN_DIRECTOR.types.find((entry) => entry.enemyId === "jammer")?.unlockTimeMs).toBe(90_000);

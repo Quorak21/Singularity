@@ -56,7 +56,8 @@ export const JOKER_OUTCOMES: Record<JokerOutcomeId, JokerOutcomeDef> = {
 /** Part des drops de perk qui sont un Joker. Très rare. */
 export const PERK_JOKER_DROP_WEIGHT = 0.04;
 
-export const JOKER_PERK_RADIUS = 32;
+export const JOKER_DROP_RADIUS = 32;
+export const DEMON_SPAWN_MIN_DIST = 280;
 export const JOKER_BANNER_HOLD_MS = 5000;
 export const JOKER_BANNER_FADE_MS = 700;
 export const JOKER_BANNER_MS = JOKER_BANNER_HOLD_MS + JOKER_BANNER_FADE_MS;
