@@ -84,6 +84,9 @@ import {
   CHALLENGE_TERMINAL_BODY_COLOR,
   CHALLENGE_TERMINAL_CORE_COLOR,
   CHALLENGE_TERMINAL_FRAME_COLOR,
+  DEMON_ACCENT_COLOR,
+  DEMON_CORE_COLOR,
+  DEMON_ENEMY_ID,
   GOLDEN_MOB_ENEMY_ID,
   challengeTerminalVisualFade,
   formatChallengeInteractPrompt,
@@ -207,12 +210,14 @@ function drawPerkGift(
   const def = perkDef(perkId);
   const size = radius * (0.72 + 0.28 * fade);
   const jackpot = perkId === "jackpot";
-  gfx.circle(x, y + 3, size + (jackpot ? 14 : 10));
-  gfx.fill({ color: def.color, alpha: (jackpot ? glow + 0.08 : glow) * fade });
+  const joker = perkId === "joker";
+  const large = jackpot || joker;
+  gfx.circle(x, y + 3, size + (large ? 16 : 10));
+  gfx.fill({ color: def.color, alpha: (large ? glow + 0.1 : glow) * fade });
   gfx.roundRect(x - size, y - size * 0.78, size * 2, size * 1.62, 5);
   gfx.fill({ color: def.color, alpha: 0.96 * fade });
   gfx.roundRect(x - size, y - size * 0.78, size * 2, size * 1.62, 5);
-  gfx.stroke({ width: jackpot ? 2.8 : 2.2, color: def.coreColor, alpha: 0.9 * fade });
+  gfx.stroke({ width: large ? 2.8 : 2.2, color: def.coreColor, alpha: 0.9 * fade });
   gfx.rect(x - 3.2, y - size * 0.78, 6.4, size * 1.62);
   gfx.fill({ color: def.ribbonColor, alpha: 0.95 * fade });
   gfx.rect(x - size, y - 3.2, size * 2, 6.4);
@@ -250,6 +255,14 @@ function drawPerkGift(
     gfx.lineTo(x - 7.5, y - 3);
     gfx.closePath();
     gfx.stroke({ width: 2.2, color: def.coreColor, alpha: 0.95 * fade });
+  } else if (perkId === "joker") {
+    gfx.arc(x, y - 1.5, 6.4, Math.PI * 1.05, Math.PI * 2.15);
+    gfx.stroke({ width: 2.4, color: def.coreColor, alpha: 0.96 * fade });
+    gfx.moveTo(x + 5.4, y + 1.2);
+    gfx.lineTo(x, y + 5.2);
+    gfx.stroke({ width: 2.4, color: def.coreColor, alpha: 0.96 * fade });
+    gfx.circle(x, y + 9.2, 1.7);
+    gfx.fill({ color: def.coreColor, alpha: 0.96 * fade });
   } else {
     gfx.circle(x, y + 2, 8.4);
     gfx.fill({ color: def.coreColor, alpha: 0.92 * fade });
@@ -1856,7 +1869,51 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         enemiesGfx.fill({ color: CHALLENGE_GOLDEN_CORE_COLOR, alpha: 0.95 });
       }
 
-      if (def?.shape === "omega") {
+      if (def?.shape === "demon" || enemy.defId === DEMON_ENEMY_ID) {
+        enemiesGfx.circle(enemy.x, enemy.y, enemy.radius + 10);
+        enemiesGfx.fill({ color: DEMON_ACCENT_COLOR, alpha: 0.16 });
+        enemiesGfx.poly([
+          enemy.x,
+          enemy.y - enemy.radius * 1.12,
+          enemy.x + enemy.radius * 0.92,
+          enemy.y - enemy.radius * 0.18,
+          enemy.x + enemy.radius * 0.62,
+          enemy.y + enemy.radius * 0.92,
+          enemy.x - enemy.radius * 0.62,
+          enemy.y + enemy.radius * 0.92,
+          enemy.x - enemy.radius * 0.92,
+          enemy.y - enemy.radius * 0.18,
+        ]);
+        enemiesGfx.fill({ color, alpha: 0.97 });
+        enemiesGfx.poly([
+          enemy.x - enemy.radius * 0.42,
+          enemy.y - enemy.radius * 0.08,
+          enemy.x - enemy.radius * 0.18,
+          enemy.y + enemy.radius * 0.12,
+          enemy.x - enemy.radius * 0.5,
+          enemy.y + enemy.radius * 0.18,
+        ]);
+        enemiesGfx.fill({ color: DEMON_CORE_COLOR, alpha: 0.95 });
+        enemiesGfx.poly([
+          enemy.x + enemy.radius * 0.42,
+          enemy.y - enemy.radius * 0.08,
+          enemy.x + enemy.radius * 0.18,
+          enemy.y + enemy.radius * 0.12,
+          enemy.x + enemy.radius * 0.5,
+          enemy.y + enemy.radius * 0.18,
+        ]);
+        enemiesGfx.fill({ color: DEMON_CORE_COLOR, alpha: 0.95 });
+        enemiesGfx.moveTo(enemy.x - enemy.radius * 0.38, enemy.y - enemy.radius * 0.72);
+        enemiesGfx.lineTo(enemy.x - enemy.radius * 0.18, enemy.y - enemy.radius * 1.18);
+        enemiesGfx.lineTo(enemy.x - enemy.radius * 0.02, enemy.y - enemy.radius * 0.62);
+        enemiesGfx.fill({ color: DEMON_ACCENT_COLOR, alpha: 0.95 });
+        enemiesGfx.moveTo(enemy.x + enemy.radius * 0.38, enemy.y - enemy.radius * 0.72);
+        enemiesGfx.lineTo(enemy.x + enemy.radius * 0.18, enemy.y - enemy.radius * 1.18);
+        enemiesGfx.lineTo(enemy.x + enemy.radius * 0.02, enemy.y - enemy.radius * 0.62);
+        enemiesGfx.fill({ color: DEMON_ACCENT_COLOR, alpha: 0.95 });
+        enemiesGfx.circle(enemy.x, enemy.y + enemy.radius * 0.28, enemy.radius * 0.16);
+        enemiesGfx.fill({ color: 0x1a_04_08, alpha: 0.95 });
+      } else if (def?.shape === "omega") {
         const phase2 = enemy.maxHp > 0 && enemy.hp / enemy.maxHp < 0.5;
         const body = phase2 ? BIG_BOSS_PHASE2_COLOR : color;
         const accent = phase2 ? BIG_BOSS_PHASE2_ACCENT : BIG_BOSS_ACCENT_COLOR;

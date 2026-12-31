@@ -2,7 +2,7 @@
 
 Document de référence. Court, actionnable, à faire évoluer avec les slices jouables.
 
-Les décisions ci-dessous sont **validées**. Les jalons futurs (Crédits, Joker, skills 1-2-3, ateliers, casier, compagnon, raretés, onglet Tâches) sont **documentés ici** et découpés dans `ROADMAP.md`. Ils ne sont pas encore implémentés.
+Les décisions ci-dessous sont **validées**. Les jalons futurs (Crédits, skills 1-2-3, ateliers, casier, compagnon, raretés, onglet Tâches) sont **documentés ici** et découpés dans `ROADMAP.md`. Ils ne sont pas encore implémentés.
 
 ## Vision
 
@@ -280,14 +280,12 @@ Déjà en jeu :
 - **Cadence max** : +50 % de cadence pour toutes les armes pendant 10 s
 - **Bouclier** : absorbe les prochains hits (30 % des PV max) pendant 12 s max
 - **Jackpot** : plus rare que les 3 autres. Au ramassage, 3 rouleaux (Scraps / Rouage / Puce) pendant 1,5 s sans pause. Le résultat (symboles, palier, montant) reste 3 s, puis disparaît en fondu. Paliers Petit gain, Gros gain, JACKPOT (~5 %). Gerbe de Scraps au sol dès l'arrêt des rouleaux, montants liés au prix du coffre et au temps de run. Les Scraps ne despawnent jamais
-
-Jalons suivants :
-
-- **Joker** (rare) — **non aspiré** par l’aimant à XP. Effets possibles :
-  - les perks précédents **doublés**, ou
-  - **Apocalypse** : spawn décuplé, ou
-  - **Le Démon** : boss invincible, ou
-  - **Médoc mystère** : effet psychédélique + contrôles modifiés + tremblements pendant 1 min.
+- **Joker** : très rare (~4 % des drops de perk), **non aspiré** par l’aimant à XP. Au ramassage, une issue, bannière calme :
+  - **Effets doublés** : 20 s, perks actifs rafraîchis et doublés, plus un perk de base aléatoire doublé
+  - **Apocalypse** : 20 s, spawn ×10, plafond d’ennemis relevé, kills ×3 XP et ×3 Scraps ; les fenêtres boss restent inchangées
+  - **Le Démon** : 60 s, chasseur invincible ; survie = Scraps et un objet ; mort = Game Over normal
+  - **Médoc mystère** : 60 s, contrôles inversés, teinte lente, balancement doux, XP ×2
+- Une seule issue Joker à la fois. Un second Joker **prolonge** l’issue en cours. Les événements dynamiques continuent ; Le Démon ignore recul, gravité et panne énergétique
 
 ## Événements temporaires dynamiques en run
 

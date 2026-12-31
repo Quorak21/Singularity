@@ -6,6 +6,7 @@ import type { LevelUpChoice, ObstacleKind, WeaponKind } from "../data/types";
 import type { SfxId } from "../data/sfx";
 import type { ChallengeId } from "../data/challengeTerminal";
 import type { JackpotSymbolId, JackpotTierId, PerkId } from "../data/perks";
+import type { JokerOutcomeId } from "../data/joker";
 import type { Rng } from "./rng";
 
 export type RunStatus = "playing" | "paused" | "levelup" | "gameover" | "victory";
@@ -173,6 +174,15 @@ export interface JackpotRoll {
   amount: number;
   reels: [JackpotSymbolId, JackpotSymbolId, JackpotSymbolId];
   payoutDone: boolean;
+}
+
+export interface ActiveJoker {
+  id: JokerOutcomeId;
+  remainingMs: number;
+  durationMs: number;
+  elapsedMs: number;
+  visualFadeMs: number;
+  demonEnemyId: number | null;
 }
 
 export interface JackpotCoin {
@@ -479,6 +489,12 @@ export interface GameState {
   jackpotBanner: string | null;
   jackpotBannerMs: number;
   forcedJackpotTier: JackpotTierId | null;
+  activeJoker: ActiveJoker | null;
+  jokerBanner: string | null;
+  jokerBannerDetail: string | null;
+  jokerBannerMs: number;
+  forcedJokerOutcome: JokerOutcomeId | null;
+  devJokerOutcome: JokerOutcomeId | null;
   spawnBudget: number;
   specialistBudget: number;
   pendingSpawnId: string | null;

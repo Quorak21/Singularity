@@ -12,6 +12,10 @@ import {
   FORWARD_SPAWN_CHANCE,
   FORWARD_SPAWN_CONE_HALF_ANGLE,
   HUNTER_SPEED_VARIANCE,
+  APOCALYPSE_MAX_ENEMIES,
+  APOCALYPSE_MAX_PURCHASES_PER_TICK,
+  APOCALYPSE_SPAWN_MULT,
+  DEMON_ENEMY_ID,
   MAX_ENEMIES,
   MINI_BOSS_ENEMY_ID,
   MINI_BOSS_RADIUS,
@@ -266,13 +270,35 @@ function underAliveCap(state: GameState, entry: SpawnTypeDef): boolean {
   return countAlive(state, entry.enemyId) < entry.maxAlive;
 }
 
+function apocalypseActive(state: GameState): boolean {
+  return state.activeJoker?.id === "apocalypse" && state.activeJoker.remainingMs > 0;
+}
+
+export function currentEnemyCap(state: GameState): number {
+  return apocalypseActive(state) ? APOCALYPSE_MAX_ENEMIES : MAX_ENEMIES;
+}
+
+function capEnemyCount(state: GameState): number {
+  let count = 0;
+  for (const enemy of state.enemies) {
+    if (enemy.defId !== DEMON_ENEMY_ID) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+function spawnPurchasesPerTick(state: GameState, director: SpawnDirectorDef): number {
+  return apocalypseActive(state) ? APOCALYPSE_MAX_PURCHASES_PER_TICK : director.maxPurchasesPerTick;
+}
+
 function canPlaceEnemy(state: GameState, enemyId: string, director: SpawnDirectorDef): boolean {
-  if (state.enemies.length >= MAX_ENEMIES) {
+  if (capEnemyCount(state) >= currentEnemyCap(state)) {
     return false;
   }
   const entry = director.types.find((type) => type.enemyId === enemyId);
   if (!entry) {
-    return countAlive(state, enemyId) < MAX_ENEMIES;
+    return countAlive(state, enemyId) < currentEnemyCap(state);
   }
   return underAliveCap(state, entry);
 }
@@ -740,7 +766,7 @@ function eligibleEliteIds(state: GameState, director: SpawnDirectorDef): Array<s
 }
 
 function trySpawnPeriodicElite(state: GameState, director: SpawnDirectorDef): boolean {
-  if (state.enemies.length >= MAX_ENEMIES) {
+  if (capEnemyCount(state) >= currentEnemyCap(state)) {
     return false;
   }
   const eligible = eligibleEliteIds(state, director);
@@ -787,7 +813,7 @@ function placePickedEnemy(state: GameState, director: SpawnDirectorDef, enemyId:
 
 function buyMassEnemies(state: GameState, director: SpawnDirectorDef): void {
   let purchases = 0;
-  while (purchases < director.maxPurchasesPerTick && state.enemies.length < MAX_ENEMIES) {
+  while (purchases < spawnPurchasesPerTick(state, director) && capEnemyCount(state) < currentEnemyCap(state)) {
     if (state.pendingSpawnId) {
       const pending = typeById(director, state.pendingSpawnId);
       if (
@@ -848,7 +874,7 @@ function buyMassEnemies(state: GameState, director: SpawnDirectorDef): void {
 
 function buySpecialists(state: GameState, director: SpawnDirectorDef): void {
   let purchases = 0;
-  while (purchases < director.maxPurchasesPerTick && state.enemies.length < MAX_ENEMIES) {
+  while (purchases < spawnPurchasesPerTick(state, director) && capEnemyCount(state) < currentEnemyCap(state)) {
     const picked = pickWeightedType(
       state,
       affordableTypes(eligibleTypes(state, director, "specialist"), state.specialistBudget),
@@ -1081,13 +1107,14 @@ export function tickSpawnDirector(
   dt: number,
   director: SpawnDirectorDef = SPAWN_DIRECTOR,
 ): void {
+  const spawnFactor = apocalypseActive(state) ? APOCALYPSE_SPAWN_MULT : 1;
   state.spawnBudget = Math.min(
-    director.maxBankedBudget,
-    state.spawnBudget + budgetPerSecond(state.timeMs, director) * dt,
+    director.maxBankedBudget * spawnFactor,
+    state.spawnBudget + budgetPerSecond(state.timeMs, director) * spawnFactor * dt,
   );
   state.specialistBudget = Math.min(
-    director.maxBankedSpecialistBudget,
-    state.specialistBudget + specialistBudgetPerSecond(state.timeMs, director) * dt,
+    director.maxBankedSpecialistBudget * spawnFactor,
+    state.specialistBudget + specialistBudgetPerSecond(state.timeMs, director) * spawnFactor * dt,
   );
   buyBackgroundEnemies(state, director);
   maybeSpawnFormation(state, director);

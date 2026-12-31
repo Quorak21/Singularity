@@ -47,6 +47,7 @@ import {
   DEV_RUN_TIME_SKIP_MS,
   RUN_DURATION_MS,
   RUN_TIME_CAP_BUFFER_MS,
+  DEMON_SPEED_RATIO,
   SPAWN_DIRECTOR,
   WEAPONS,
   DYNAMIC_EVENT_FIRST_MS,
@@ -155,6 +156,15 @@ import {
   tickPerkDropCooldown,
 } from "./perks";
 import { settleJackpotPayout, tickJackpot } from "./jackpot";
+import {
+  clearJokerOnRunEnd,
+  invertMoveIfMedoc,
+  isDemonEnemy,
+  jokerKillScrapFactor,
+  jokerKillXpFactor,
+  jokerRunXpFactor,
+  tickJoker,
+} from "./joker";
 import { pulseTravelLifeSeconds } from "./weaponRuntime";
 import { applyRunXp } from "./xp";
 import {
@@ -369,6 +379,12 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     jackpotBanner: null,
     jackpotBannerMs: 0,
     forcedJackpotTier: null,
+    activeJoker: null,
+    jokerBanner: null,
+    jokerBannerDetail: null,
+    jokerBannerMs: 0,
+    forcedJokerOutcome: null,
+    devJokerOutcome: null,
     spawnBudget: SPAWN_DIRECTOR.startingBudget,
     specialistBudget: SPAWN_DIRECTOR.startingSpecialistBudget,
     pendingSpawnId: null,
@@ -533,6 +549,7 @@ function haltIfRunStopped(state: GameState): boolean {
     return false;
   }
   settleJackpotPayout(state);
+  clearJokerOnRunEnd(state);
   resolveRunClock(state);
   return true;
 }
@@ -937,6 +954,11 @@ function moveEnemies(state: GameState, dt: number): void {
       const speed = enemyMoveSpeed(state, enemy);
       enemy.x += dir.x * speed * dt;
       enemy.y += dir.y * speed * dt;
+    } else if (def.behavior === "demon") {
+      const dir = normalize(state.player.x - enemy.x, state.player.y - enemy.y);
+      const speed = playerWalkSpeed(state, playerJammerSlowFactor(state)) * DEMON_SPEED_RATIO;
+      enemy.x += dir.x * speed * dt;
+      enemy.y += dir.y * speed * dt;
     } else if (def.behavior !== "support" && def.behavior !== "miniboss" && def.behavior !== "boss") {
       const dir = normalize(state.player.x - enemy.x, state.player.y - enemy.y);
       const speed = enemyMoveSpeed(state, enemy);
@@ -1224,7 +1246,7 @@ function applyOrbitKnockback(
   droneY: number,
   amount: number,
 ): void {
-  if (amount <= 0 || enemy.hp <= 0 || isStationaryEnemy(enemy)) {
+  if (amount <= 0 || enemy.hp <= 0 || isStationaryEnemy(enemy) || isDemonEnemy(enemy)) {
     return;
   }
   const knockback = isMiniBossEnemy(enemy)
@@ -1379,7 +1401,9 @@ function maybeDropNanorepair(state: GameState, x: number, y: number): void {
 }
 
 function scrapDropMultiplier(state: GameState, enemy: EnemyState): number {
-  return enemyScrapMultiplier(state.tier, state.timeMs, isBossEnemyId(enemy.defId));
+  return (
+    enemyScrapMultiplier(state.tier, state.timeMs, isBossEnemyId(enemy.defId)) * jokerKillScrapFactor(state)
+  );
 }
 
 function dropScrapPickup(
@@ -1445,7 +1469,7 @@ function killEnemy(state: GameState, enemy: EnemyState): void {
     id: nextEntityId(state),
     x: enemy.x,
     y: enemy.y,
-    value: enemy.xp,
+    value: enemy.xp * jokerKillXpFactor(state),
     radius: GEM_RADIUS,
   });
   mergeOldestLoot(state.gems, MAX_GEMS, GEM_RADIUS, GEM_PILE_RADIUS_MAX);
@@ -1467,6 +1491,11 @@ function killEnemy(state: GameState, enemy: EnemyState): void {
 function resolveDeadEnemies(state: GameState): void {
   const survivors: Array<EnemyState> = [];
   for (const enemy of state.enemies) {
+    if (isDemonEnemy(enemy)) {
+      enemy.hp = enemy.maxHp;
+      survivors.push(enemy);
+      continue;
+    }
     if (enemy.hp <= 0) {
       killEnemy(state, enemy);
     } else {
@@ -1583,7 +1612,7 @@ function updateProjectiles(state: GameState, dt: number): void {
 }
 
 function grantXp(state: GameState, amount: number): void {
-  const result = applyRunXp(state.level, state.xp, amount * state.runXpFactor);
+  const result = applyRunXp(state.level, state.xp, amount * state.runXpFactor * jokerRunXpFactor(state));
   state.level = result.level;
   state.xp = result.xp;
   state.xpToNext = result.xpToNext;
@@ -1846,11 +1875,13 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   state.nanorepairDropCooldownMs = Math.max(0, state.nanorepairDropCooldownMs - dt * 1000);
   tickPerkDropCooldown(state, dt);
   tickActivePerks(state, dt);
+  tickJoker(state, dt);
   if (state.player.dashing && state.player.dashMs <= 0) {
     state.player.dashing = false;
   }
-  tryStartDash(state, input);
-  movePlayer(state, input, dt);
+  const playInput = invertMoveIfMedoc(state, input);
+  tryStartDash(state, playInput);
+  movePlayer(state, playInput, dt);
   updateOrbitalStrikes(state, dt);
   if (haltIfRunStopped(state)) {
     return;

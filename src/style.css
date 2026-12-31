@@ -592,6 +592,49 @@ body,
   text-align: center;
 }
 
+.hud-joker-banner {
+  min-width: 240px;
+  max-width: 420px;
+  padding: 10px 18px 11px;
+  background: var(--panel);
+  border: 1px solid rgba(168, 120, 255, 0.62);
+  text-align: center;
+}
+
+.hud-joker-banner-title {
+  color: #e4d4ff;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.hud-joker-banner-detail {
+  margin-top: 4px;
+  color: #c8b8e8;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.hud-joker {
+  min-width: 180px;
+  padding: 6px 12px 7px;
+  background: var(--panel);
+  border: 1px solid rgba(168, 120, 255, 0.45);
+  text-align: center;
+}
+
+.hud-joker-name {
+  color: #e4d4ff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.hud-joker-time {
+  color: var(--muted);
+  font-size: 12px;
+}
+
 @keyframes hud-event-pulse {
   0%,
   100% {

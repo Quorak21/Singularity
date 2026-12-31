@@ -241,15 +241,16 @@ export function grantKillMasteryXp(state: GameState, enemy: EnemyState): void {
       isBossEnemyId(enemy.defId),
     ),
   );
-  if (gained <= 0) {
+  const scaled = gained * (state.activeJoker?.id === "medoc" && state.activeJoker.remainingMs > 0 ? 2 : 1);
+  if (scaled <= 0) {
     return;
   }
 
   for (const weapon of state.weapons) {
     const current = state.weaponMastery[weapon.id] ?? createDefaultWeaponMastery();
-    const result = applyMasteryXp(current, gained);
+    const result = applyMasteryXp(current, scaled);
     state.weaponMastery[weapon.id] = result.progress;
-    const masteryGained = gained - result.overclockXpGained;
+    const masteryGained = scaled - result.overclockXpGained;
     if (masteryGained > 0) {
       state.masteryXpGained[weapon.id] = (state.masteryXpGained[weapon.id] ?? 0) + masteryGained;
     }
@@ -263,10 +264,10 @@ export function grantKillMasteryXp(state: GameState, enemy: EnemyState): void {
   if (chassisCurrent.level >= CHASSIS_MASTERY_MAX_LEVEL) {
     return;
   }
-  const chassisResult = applyChassisMasteryXp(chassisCurrent, gained);
+  const chassisResult = applyChassisMasteryXp(chassisCurrent, scaled);
   state.chassisMastery[state.chassisId] = chassisResult.progress;
-  const overflow = chassisOverflowXp(chassisCurrent, gained);
-  const chassisGained = Math.max(0, gained - overflow);
+  const overflow = chassisOverflowXp(chassisCurrent, scaled);
+  const chassisGained = Math.max(0, scaled - overflow);
   if (chassisGained > 0) {
     state.chassisMasteryXpGained += chassisGained;
   }

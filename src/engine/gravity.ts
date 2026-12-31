@@ -251,7 +251,7 @@ export function applyGravityToEnemies(state: GameState, dt: number): void {
     return;
   }
   for (const enemy of state.enemies) {
-    if (enemy.hp <= 0 || isStationaryEnemy(enemy)) {
+    if (enemy.hp <= 0 || isStationaryEnemy(enemy) || enemy.defId === "demon") {
       continue;
     }
     const factor = isBossEnemyId(enemy.defId) ? GRAVITY_BOSS_PULL_FACTOR : 1;

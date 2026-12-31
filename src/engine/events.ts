@@ -135,7 +135,7 @@ function detonateLightningStrike(state: GameState, strike: LightningStrike): voi
   }
 
   for (const enemy of state.enemies) {
-    if (enemy.hp <= 0) {
+    if (enemy.hp <= 0 || enemy.defId === "demon") {
       continue;
     }
     if (

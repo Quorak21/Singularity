@@ -29,6 +29,10 @@ import {
   jackpotSymbolLabel,
   formatJackpotResultLine,
   jackpotTierDef,
+  formatJokerHudTime,
+  formatForcedJokerLabel,
+  jokerBannerFade,
+  jokerOutcomeDef,
 } from "../data";
 import { jackpotDisplayFade, jackpotReelStopped, jackpotReelSymbol, jackpotResultVisible } from "../engine/jackpot";
 import { perkMoveSpeedFactor } from "../engine/perks";
@@ -109,6 +113,8 @@ export interface UiHandlers {
   onDevAddScraps?: () => void;
   onDevSpawnPerk?: () => void;
   onDevForceJackpot?: () => void;
+  onDevSpawnJoker?: () => void;
+  onDevCycleJoker?: () => void;
   getAudioSettings?: () => { masterVolume: number; muted: boolean };
   onAudioVolume?: (volume: number) => void;
   onAudioMuteToggle?: () => void;
@@ -267,6 +273,14 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const jackpotResult = el("div", "hud-jackpot-result hidden", "");
   jackpotRollHud.append(jackpotReels, jackpotResult);
   const jackpotBanner = el("div", "hud-jackpot-banner hidden", "JACKPOT !");
+  const jokerBanner = el("div", "hud-joker-banner hidden");
+  const jokerBannerTitle = el("div", "hud-joker-banner-title", "Joker");
+  const jokerBannerDetail = el("div", "hud-joker-banner-detail", "");
+  jokerBanner.append(jokerBannerTitle, jokerBannerDetail);
+  const jokerHud = el("div", "hud-joker hidden");
+  const jokerHudName = el("div", "hud-joker-name", "Le Démon");
+  const jokerHudTime = el("div", "hud-joker-time", "0.0 s");
+  jokerHud.append(jokerHudName, jokerHudTime);
   timerBlock.append(timer, timerBar, miniBossHud, bigBossHud);
   const hudTop = el("div", "hud-top");
   hudTop.append(
@@ -278,6 +292,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     challengeBanner,
     jackpotRollHud,
     jackpotBanner,
+    jokerBanner,
+    jokerHud,
   );
   const metaHud = el("div", "hud-meta");
   const palierHud = el("div", "hud-palier", "Palier 1");
@@ -289,6 +305,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   hud.append(hudLeft, hudTop, metaHud, invincibleBadge, hudPauseHint);
 
   const devPanel = el("div", "dev-panel hidden");
+  let jokerCycleBtn: HTMLButtonElement | null = null;
   if (import.meta.env.DEV) {
     const devTitle = el("div", "dev-panel-title", "DEV · SPAWN");
     const devList = el("div", "dev-panel-list");
@@ -304,7 +321,13 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     const jackpotBtn = el("button", "dev-spawn interactive", "Forcer JACKPOT");
     jackpotBtn.type = "button";
     jackpotBtn.addEventListener("click", () => handlers.onDevForceJackpot?.());
-    devList.append(miniBossBtn, bigBossBtn, perkBtn, jackpotBtn);
+    const jokerBtn = el("button", "dev-spawn interactive", "Spawn Joker");
+    jokerBtn.type = "button";
+    jokerBtn.addEventListener("click", () => handlers.onDevSpawnJoker?.());
+    jokerCycleBtn = el("button", "dev-spawn interactive", "Joker : aléatoire");
+    jokerCycleBtn.type = "button";
+    jokerCycleBtn.addEventListener("click", () => handlers.onDevCycleJoker?.());
+    devList.append(miniBossBtn, bigBossBtn, perkBtn, jackpotBtn, jokerBtn, jokerCycleBtn);
     const timeTitle = el("div", "dev-panel-title", "DEV · TEMPS");
     const timeList = el("div", "dev-panel-list");
     const skipTimeBtn = el("button", "dev-spawn interactive", "+2 min");
@@ -885,6 +908,11 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         state.challengeBannerMs > 0 ? "1" : "0",
         state.jackpotBanner ?? "",
         state.jackpotBannerMs > 0 ? "1" : "0",
+        state.jokerBanner ?? "",
+        state.jokerBannerDetail ?? "",
+        state.jokerBannerMs.toFixed(0),
+        state.activeJoker ? `${state.activeJoker.id}:${state.activeJoker.remainingMs.toFixed(0)}` : "",
+        state.devJokerOutcome ?? "",
         state.jackpotRoll
           ? `${jackpotReelStopped(state.jackpotRoll, 0) ? "1" : "0"}${jackpotReelStopped(state.jackpotRoll, 1) ? "1" : "0"}${jackpotReelStopped(state.jackpotRoll, 2) ? "1" : "0"}:${state.jackpotRoll.reels.join(",")}:${jackpotDisplayFade(state.jackpotRoll).toFixed(2)}:${jackpotResultVisible(state.jackpotRoll) ? "1" : "0"}`
           : "",
@@ -1002,6 +1030,26 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       } else {
         jackpotBanner.style.opacity = "1";
         setHidden(jackpotBanner, true);
+      }
+      if (state.jokerBanner && state.jokerBannerMs > 0) {
+        jokerBannerTitle.textContent = state.jokerBanner;
+        jokerBannerDetail.textContent = state.jokerBannerDetail ?? "";
+        jokerBanner.style.opacity = `${jokerBannerFade(state.jokerBannerMs)}`;
+        setHidden(jokerBanner, false);
+      } else {
+        jokerBanner.style.opacity = "1";
+        setHidden(jokerBanner, true);
+      }
+      if (state.activeJoker && state.activeJoker.remainingMs > 0) {
+        const outcome = jokerOutcomeDef(state.activeJoker.id);
+        jokerHudName.textContent = outcome.id === "apocalypse" ? "APOCALYPSE" : outcome.name;
+        jokerHudTime.textContent = formatJokerHudTime(state.activeJoker.remainingMs);
+        setHidden(jokerHud, false);
+      } else {
+        setHidden(jokerHud, true);
+      }
+      if (jokerCycleBtn) {
+        jokerCycleBtn.textContent = formatForcedJokerLabel(state.devJokerOutcome);
       }
       perkHud.replaceChildren();
       if (state.activePerks.length === 0) {

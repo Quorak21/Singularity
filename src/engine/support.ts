@@ -1,4 +1,6 @@
 import {
+  DEMON_ENEMY_ID,
+  DEMON_SPEED_RATIO,
   ENEMIES,
   GOLDEN_MOB_ENEMY_ID,
   RELAY_ENEMY_ID,
@@ -73,6 +75,9 @@ export function refreshSupportAuras(state: GameState): void {
 }
 
 export function enemyDamageTaken(state: GameState, enemy: EnemyState, rawDamage: number): number {
+  if (enemy.defId === DEMON_ENEMY_ID) {
+    return 0;
+  }
   const support = relaySupportDef();
   if (!support || enemy.hp <= 0 || isRelayEnemy(enemy)) {
     return rawDamage;
@@ -86,6 +91,9 @@ export function enemyDamageTaken(state: GameState, enemy: EnemyState, rawDamage:
 export function enemyMoveSpeed(state: GameState, enemy: EnemyState): number {
   if (enemy.defId === GOLDEN_MOB_ENEMY_ID) {
     return goldenFleeSpeed(state);
+  }
+  if (enemy.defId === DEMON_ENEMY_ID) {
+    return state.player.moveSpeed * DEMON_SPEED_RATIO;
   }
   const timed = isBossEnemyId(enemy.defId)
     ? enemy.moveSpeed

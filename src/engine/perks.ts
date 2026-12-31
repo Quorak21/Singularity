@@ -29,6 +29,7 @@ import { nextEntityId } from "./ids";
 import { incomingPlayerDamage } from "./mastery";
 import { distSq } from "./math";
 import { startJackpotRoll } from "./jackpot";
+import { pickupJoker } from "./joker";
 import { isClearOfObstacles, placeClearOfObstacles } from "./obstacles";
 import type { ActivePerk, EnemyState, GameState, PerkDrop } from "./types";
 
@@ -40,12 +41,16 @@ export function activePerk(state: GameState, id: PerkId): ActivePerk | undefined
   return state.activePerks.find((perk) => perk.id === id && perk.remainingMs > 0);
 }
 
+export function perkEffectScale(state: GameState): number {
+  return state.activeJoker?.id === "effetsDoubles" && state.activeJoker.remainingMs > 0 ? 2 : 1;
+}
+
 export function perkMoveSpeedFactor(state: GameState): number {
-  return hasActivePerk(state, "surchargeMoteur") ? 1 + PERK_SPEED_BONUS : 1;
+  return hasActivePerk(state, "surchargeMoteur") ? 1 + PERK_SPEED_BONUS * perkEffectScale(state) : 1;
 }
 
 export function perkFireRateFactor(state: GameState): number {
-  return hasActivePerk(state, "cadenceMax") ? 1 + PERK_CADENCE_BONUS : 1;
+  return hasActivePerk(state, "cadenceMax") ? 1 + PERK_CADENCE_BONUS * perkEffectScale(state) : 1;
 }
 
 export function playerWalkSpeed(state: GameState, jammerFactor: number): number {
@@ -211,10 +216,13 @@ function nextCycle(current: PerkId): PerkId {
   return PERK_IDS[(index + 1) % PERK_IDS.length] ?? "surchargeMoteur";
 }
 
-function activatePerk(state: GameState, id: PerkId): void {
+export function activateTimedPerk(state: GameState, id: PerkId): void {
+  if (id === "jackpot" || id === "joker") {
+    return;
+  }
   const def = perkDef(id);
   const existing = state.activePerks.find((perk) => perk.id === id);
-  const shieldHp = id === "bouclier" ? perkShieldHp(state.player.maxHp) : 0;
+  const shieldHp = id === "bouclier" ? perkShieldHp(state.player.maxHp, perkEffectScale(state)) : 0;
   if (existing) {
     existing.remainingMs = def.durationMs;
     existing.durationMs = def.durationMs;
@@ -231,12 +239,32 @@ function activatePerk(state: GameState, id: PerkId): void {
   });
 }
 
+export function refreshActiveTimedPerks(state: GameState): void {
+  for (const perk of state.activePerks) {
+    if (perk.remainingMs <= 0) {
+      continue;
+    }
+    const def = perkDef(perk.id);
+    perk.remainingMs = def.durationMs;
+    perk.durationMs = def.durationMs;
+    if (perk.id === "bouclier") {
+      const shieldHp = perkShieldHp(state.player.maxHp, perkEffectScale(state));
+      perk.shieldHp = shieldHp;
+      perk.shieldMaxHp = shieldHp;
+    }
+  }
+}
+
 function pickupPerk(state: GameState, drop: PerkDrop): void {
   if (drop.perkId === "jackpot") {
     startJackpotRoll(state);
     return;
   }
-  activatePerk(state, drop.perkId);
+  if (drop.perkId === "joker") {
+    pickupJoker(state);
+    return;
+  }
+  activateTimedPerk(state, drop.perkId);
   spawnRunToast(
     state,
     state.player.x,
@@ -252,6 +280,16 @@ export function forceJackpotNearPlayer(state: GameState): PerkDrop | null {
   }
   state.forcedJackpotTier = "jackpot";
   return spawnPerkNearPlayer(state, "jackpot");
+}
+
+export function spawnJokerNearPlayer(state: GameState): PerkDrop | null {
+  if (state.status !== "playing") {
+    return null;
+  }
+  if (state.devJokerOutcome) {
+    state.forcedJokerOutcome = state.devJokerOutcome;
+  }
+  return spawnPerkNearPlayer(state, "joker");
 }
 
 export function tickGroundPerks(state: GameState, dt: number): void {
@@ -298,7 +336,8 @@ export function perkGroundVisual(
 ): { bobY: number; glow: number; fade: number; ringRatio: number; showRing: boolean } {
   const fade = drop.lifeMs >= PERK_FADE_MS ? 1 : Math.max(0, drop.lifeMs / PERK_FADE_MS);
   const bobY = Math.sin(timeMs / 420 + drop.id * 0.7) * 3.4;
-  const glow = 0.26 + 0.08 * Math.sin(timeMs / 560 + drop.id);
+  const glowPeriod = drop.perkId === "joker" ? 920 : 560;
+  const glow = 0.26 + 0.08 * Math.sin(timeMs / glowPeriod + drop.id);
   return {
     bobY,
     glow,

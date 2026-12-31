@@ -1,6 +1,14 @@
 import { ARENA } from "./arena";
 import { BIG_BOSS_DEF, BIG_BOSS_ENEMY_ID } from "./boss";
 import { ELITE_RADIUS_MULTIPLIER } from "./elites";
+import {
+  DEMON_COLOR,
+  DEMON_CONTACT_DAMAGE,
+  DEMON_ENEMY_ID,
+  DEMON_MAX_HP,
+  DEMON_NAME,
+  DEMON_RADIUS,
+} from "./joker";
 import { MINI_BOSS_DEF, MINI_BOSS_ENEMY_ID } from "./miniboss";
 import type { EnemyDef } from "./types";
 
@@ -147,6 +155,19 @@ export const ENEMIES: Record<string, EnemyDef> = {
     shape: "diamond",
     canBeElite: false,
   },
+  [DEMON_ENEMY_ID]: {
+    id: DEMON_ENEMY_ID,
+    name: DEMON_NAME,
+    maxHp: DEMON_MAX_HP,
+    moveSpeed: 0,
+    contactDamage: DEMON_CONTACT_DAMAGE,
+    radius: DEMON_RADIUS,
+    xp: 0,
+    color: DEMON_COLOR,
+    behavior: "demon",
+    shape: "demon",
+    canBeElite: false,
+  },
   [MINI_BOSS_ENEMY_ID]: MINI_BOSS_DEF,
   [BIG_BOSS_ENEMY_ID]: BIG_BOSS_DEF,
 };
@@ -157,6 +178,7 @@ export const SNIPER_ENEMY_ID = "sniper";
 export const RELAY_ENEMY_ID = "relay";
 export const JAMMER_ENEMY_ID = "jammer";
 export const GOLDEN_MOB_ENEMY_ID = "goldenMob";
+export { DEMON_ENEMY_ID };
 export const MAX_JAMMER_ZONES = 48;
 
 export const MAX_ENEMY_RADIUS = Math.max(

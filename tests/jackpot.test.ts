@@ -59,9 +59,10 @@ describe("Perk Scraps jackpot", () => {
     expect(PERK_IDS).toContain("jackpot");
     expect(PERK_JACKPOT_DROP_WEIGHT).toBeCloseTo(0.15);
     expect(perkIdFromRoll(0)).toBe("surchargeMoteur");
-    expect(perkIdFromRoll(0.84)).not.toBe("jackpot");
-    expect(perkIdFromRoll(0.86)).toBe("jackpot");
-    expect(perkIdFromRoll(0.99)).toBe("jackpot");
+    expect(perkIdFromRoll(0.8)).not.toBe("jackpot");
+    expect(perkIdFromRoll(0.82)).toBe("jackpot");
+    expect(perkIdFromRoll(0.95)).toBe("jackpot");
+    expect(perkIdFromRoll(0.97)).toBe("joker");
 
     let jackpotHits = 0;
     const samples = 1000;
@@ -72,6 +73,7 @@ describe("Perk Scraps jackpot", () => {
     }
     expect(jackpotHits / samples).toBeGreaterThan(0.12);
     expect(jackpotHits / samples).toBeLessThan(0.18);
+    expect(perkIdFromRoll(0.99)).toBe("joker");
 
     expect(JACKPOT_TIERS.petit.weight).toBeGreaterThan(JACKPOT_TIERS.gros.weight);
     expect(JACKPOT_TIERS.gros.weight).toBeGreaterThan(JACKPOT_TIERS.jackpot.weight);
