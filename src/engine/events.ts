@@ -26,6 +26,7 @@ import { nextEntityId } from "./ids";
 import { playerIgnoresDamage } from "./jammer";
 import { applyPlayerDamage } from "./perks";
 import { circleHitsAnyObstacle, hasClearObstaclePath } from "./obstacles";
+import { isDemonEnemy } from "./joker";
 import { enemyDamageTaken } from "./support";
 import type { DynamicEventRuntime, GameState, LightningStrike } from "./types";
 
@@ -135,7 +136,7 @@ function detonateLightningStrike(state: GameState, strike: LightningStrike): voi
   }
 
   for (const enemy of state.enemies) {
-    if (enemy.hp <= 0 || enemy.defId === "demon") {
+    if (enemy.hp <= 0 || isDemonEnemy(enemy)) {
       continue;
     }
     if (

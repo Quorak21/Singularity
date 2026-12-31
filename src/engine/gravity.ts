@@ -26,6 +26,7 @@ import { nextEntityId } from "./ids";
 import { playerJammerSlowFactor } from "./jammer";
 import { playerWalkSpeed } from "./perks";
 import { circleHitsAnyObstacle, resolveEntityAgainstObstacles } from "./obstacles";
+import { isDemonEnemy } from "./joker";
 import { isStationaryEnemy } from "./support";
 import type { GameState, GravityWell } from "./types";
 
@@ -251,7 +252,7 @@ export function applyGravityToEnemies(state: GameState, dt: number): void {
     return;
   }
   for (const enemy of state.enemies) {
-    if (enemy.hp <= 0 || isStationaryEnemy(enemy) || enemy.defId === "demon") {
+    if (enemy.hp <= 0 || isStationaryEnemy(enemy) || isDemonEnemy(enemy)) {
       continue;
     }
     const factor = isBossEnemyId(enemy.defId) ? GRAVITY_BOSS_PULL_FACTOR : 1;

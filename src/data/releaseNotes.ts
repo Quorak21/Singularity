@@ -1,4 +1,4 @@
-export const GAME_VERSION = "0.0.39";
+export const GAME_VERSION = "0.0.40";
 
 export interface ReleaseNoteEntry {
   title: string;
@@ -7,6 +7,10 @@ export interface ReleaseNoteEntry {
 
 /** Changelog rapide des évolutions jouables récentes. */
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "Review et stabilisation",
+    detail: "Le Démon apparaît à distance même près du bord et n'attire plus les tirs. Jackpot et Scraps au sol sont crédités en fin de run. Zéro dégât échoue dès qu'un hit retire des PV. Tours, terminaux, coffres et hordes se placent sans se superposer.",
+  },
   {
     title: "Retrait barre doublon",
     detail: "La Tour radio n'affiche plus la barre de charge sous le sprite. L'anneau de charge reste l'indicateur dans le monde ; la barre HUD Tour radio est inchangée.",

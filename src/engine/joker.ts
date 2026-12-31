@@ -8,11 +8,11 @@ import {
   DEMON_REWARD_CHESTS,
   DEMON_REWARD_PACKETS,
   DEMON_SPAWN_DIST,
+  DEMON_SPAWN_MIN_DIST,
   JOKER_BANNER_MS,
   JOKER_OUTCOME_IDS,
   MEDOC_VISUAL_FADE_MS,
   MEDOC_XP_MULT,
-  SCRAP_RADIUS,
   SURPUISSANCE_DAMAGE_MULT,
   SURPUISSANCE_SIZE_MULT,
   enemyScrapMultiplier,
@@ -26,8 +26,9 @@ import {
 import type { JokerOutcomeId } from "../data/joker";
 import { clampPointToArena } from "./arenaClamp";
 import { grantRunObject } from "./chests";
-import { nextEntityId } from "./ids";
-import { placeClearOfObstacles } from "./obstacles";
+import { distSq } from "./math";
+import { isClearOfObstacles, placeClearOfObstacles } from "./obstacles";
+import { spawnScrapBurst } from "./scrapBurst";
 import { spawnEnemy } from "./spawn";
 import type { ActiveJoker, EnemyState, GameState } from "./types";
 
@@ -142,49 +143,73 @@ function pickOutcome(state: GameState, pool: ReadonlyArray<JokerOutcomeId>): Jok
   return jokerOutcomeFromRollAmong(state.rng.next(), pool);
 }
 
-function spawnDemon(state: GameState): EnemyState {
-  const radius = DEMON_RADIUS;
-  for (let attempt = 0; attempt < DEMON_PLACE_ATTEMPTS; attempt += 1) {
-    const angle = state.rng.range(0, Math.PI * 2);
-    const clamped = clampPointToArena(
-      state.player.x + Math.cos(angle) * DEMON_SPAWN_DIST,
-      state.player.y + Math.sin(angle) * DEMON_SPAWN_DIST,
-      radius,
-    );
-    const placed = placeClearOfObstacles(state, clamped.x, clamped.y, radius);
-    const demon = spawnEnemy(state, DEMON_ENEMY_ID, placed.x, placed.y);
-    demon.hp = demon.maxHp;
-    return demon;
-  }
-  const fallback = clampPointToArena(state.player.x + DEMON_SPAWN_DIST, state.player.y, radius);
-  const placed = placeClearOfObstacles(state, fallback.x, fallback.y, radius);
-  return spawnEnemy(state, DEMON_ENEMY_ID, placed.x, placed.y);
+function demonMinSpawnDist(state: GameState): number {
+  return Math.max(DEMON_SPAWN_MIN_DIST, state.player.radius + DEMON_RADIUS + 96);
 }
 
-function spawnRewardScraps(state: GameState, amount: number, packets: number): void {
-  const safePackets = Math.max(1, packets);
-  const base = Math.max(1, Math.floor(amount / safePackets));
-  let remaining = Math.max(1, amount);
-  for (let i = 0; i < safePackets; i += 1) {
-    const leftoverSlots = safePackets - i;
-    const value = i === safePackets - 1 ? remaining : Math.min(remaining - (leftoverSlots - 1), base);
-    remaining -= value;
-    const angle = (i * Math.PI * 2) / safePackets - Math.PI / 2;
-    const dist = 32 + (i % 3) * 10;
-    const clamped = clampPointToArena(
-      state.player.x + Math.cos(angle) * dist,
-      state.player.y + Math.sin(angle) * dist,
-      SCRAP_RADIUS,
-    );
-    const placed = placeClearOfObstacles(state, clamped.x, clamped.y, SCRAP_RADIUS);
-    state.scrapDrops.push({
-      id: nextEntityId(state),
-      x: placed.x,
-      y: placed.y,
-      value: Math.max(1, value),
-      radius: SCRAP_RADIUS,
-    });
+function demonCandidate(
+  state: GameState,
+  angle: number,
+  dist: number,
+): { x: number; y: number; dist: number } | null {
+  const radius = DEMON_RADIUS;
+  const clamped = clampPointToArena(
+    state.player.x + Math.cos(angle) * dist,
+    state.player.y + Math.sin(angle) * dist,
+    radius,
+  );
+  const placed = placeClearOfObstacles(state, clamped.x, clamped.y, radius);
+  if (!isClearOfObstacles(state, placed.x, placed.y, radius)) {
+    return null;
   }
+  const placedDist = Math.hypot(placed.x - state.player.x, placed.y - state.player.y);
+  if (placedDist < demonMinSpawnDist(state)) {
+    return null;
+  }
+  return { x: placed.x, y: placed.y, dist: placedDist };
+}
+
+function spawnDemon(state: GameState): EnemyState {
+  const minDist = demonMinSpawnDist(state);
+  let best: { x: number; y: number; dist: number } | null = null;
+  const towardCenter = Math.atan2(-state.player.y, -state.player.x);
+  const angles = [towardCenter];
+  for (let attempt = 0; attempt < DEMON_PLACE_ATTEMPTS; attempt += 1) {
+    angles.push(state.rng.range(0, Math.PI * 2));
+  }
+  for (const angle of angles) {
+    const candidate =
+      demonCandidate(state, angle, DEMON_SPAWN_DIST) ?? demonCandidate(state, angle, minDist);
+    if (!candidate) {
+      continue;
+    }
+    if (!best || candidate.dist > best.dist) {
+      best = candidate;
+    }
+    if (candidate.dist >= DEMON_SPAWN_DIST - 40) {
+      best = candidate;
+      break;
+    }
+  }
+  if (!best) {
+    const fallbackAngle = Number.isFinite(towardCenter) ? towardCenter : 0;
+    const fallback = demonCandidate(state, fallbackAngle, minDist);
+    best = fallback ?? {
+      x: state.player.x + Math.cos(fallbackAngle) * minDist,
+      y: state.player.y + Math.sin(fallbackAngle) * minDist,
+      dist: minDist,
+    };
+  }
+  const demon = spawnEnemy(state, DEMON_ENEMY_ID, best.x, best.y);
+  demon.hp = demon.maxHp;
+  if (distSq(demon.x, demon.y, state.player.x, state.player.y) < minDist * minDist) {
+    const placed = demonCandidate(state, towardCenter, minDist);
+    if (placed) {
+      demon.x = placed.x;
+      demon.y = placed.y;
+    }
+  }
+  return demon;
 }
 
 export function demonSurvivalScrapAmount(state: GameState): number {
@@ -194,7 +219,7 @@ export function demonSurvivalScrapAmount(state: GameState): number {
 }
 
 function grantDemonSurvivalReward(state: GameState): void {
-  spawnRewardScraps(state, demonSurvivalScrapAmount(state), DEMON_REWARD_PACKETS);
+  spawnScrapBurst(state, demonSurvivalScrapAmount(state), DEMON_REWARD_PACKETS, 32);
   const pool = DEMON_OBJECT_POOL;
   const objectId = pool[Math.floor(state.rng.next() * pool.length)] ?? pool[0];
   if (objectId) {

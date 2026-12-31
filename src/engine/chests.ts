@@ -12,6 +12,7 @@ import {
   SCRAP_CHEST_RADIUS,
   SCRAP_CHEST_RING_LIFE_MS,
   SCRAP_CHEST_TOAST_LIFE_MS,
+  MAP_STRUCTURE_CLEARANCE,
   SCRAP_CHEST_WALL_MARGIN,
   formatObjectPickupToast,
   getScrapChestCost,
@@ -61,6 +62,22 @@ export function isSafeChestPosition(
       continue;
     }
     if (!farEnough(x, y, chest.x, chest.y, SCRAP_CHEST_MIN_SEPARATION)) {
+      return false;
+    }
+  }
+  for (const tower of state.radioTowers) {
+    if (tower.fadeOutMs > 0) {
+      continue;
+    }
+    if (!farEnough(x, y, tower.x, tower.y, MAP_STRUCTURE_CLEARANCE)) {
+      return false;
+    }
+  }
+  for (const terminal of state.challengeTerminals) {
+    if (terminal.activated || terminal.fadeOutMs > 0) {
+      continue;
+    }
+    if (!farEnough(x, y, terminal.x, terminal.y, MAP_STRUCTURE_CLEARANCE)) {
       return false;
     }
   }

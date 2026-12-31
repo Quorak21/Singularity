@@ -2,6 +2,20 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #40 — Review et stabilisation
+
+- Review du code jouable après gravité, sauvegarde protégée, feedback de hit, Tour radio, Terminaux de défi, perks au sol, Jackpot et Joker
+- Le Démon ne se clamp plus sur l'exo près du bord ; spawn minimal respecté ; armes et projectiles l'ignorent
+- Victoire : Le Démon et les issues Joker sont retirés ; Scraps au sol et Jackpot encore en cours sont crédités
+- Zéro dégât : un hit qui retire des PV fait échouer le défi même si une Nanoréparation soigne sur le même tick
+- Scraps de défi / Jackpot / Démon restent dans l'arène et hors obstacles
+- Tours radio, Terminaux, coffres et coffre éphémère respectent un écart minimal ; la Horde marquée respecte les zones d'exclusion
+- Palier Jackpot / issue Joker forcés `F2` expirés ne fuitent plus sur le drop suivant
+- Contact du Démon : scaling de palier seulement, sans multiplicateur temporel
+- Code mort retiré (helpers de fondu de perk, cycle d'ID inutilisé, rayon Joker doublon)
+- Rapport : `PR40-REVIEW.md`
+- Version `0.0.40`
+
 ## PR #39 — Retrait barre doublon
 
 - La **Tour radio** n’affiche plus la barre de charge ambre sous le sprite : l’anneau de charge épais reste l’indicateur dans le monde

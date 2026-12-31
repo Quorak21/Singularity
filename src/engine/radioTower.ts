@@ -16,6 +16,7 @@ import {
   RADIO_TOWER_SPAWN_MIN_DIST,
   RADIO_TOWER_TOAST_LIFE_MS,
   RADIO_TOWER_WALL_MARGIN,
+  MAP_STRUCTURE_CLEARANCE,
   nextRadioTowerBossWindowResumeMs,
   radioTowerOverlapsBossWindow,
 } from "../data";
@@ -63,9 +64,30 @@ export function isPlayerInRadioTowerRange(state: GameState, tower: RadioTower): 
 function farEnoughFromTowers(state: GameState, x: number, y: number): boolean {
   const minSq = RADIO_TOWER_MIN_SEPARATION * RADIO_TOWER_MIN_SEPARATION;
   for (const tower of state.radioTowers) {
+    if (tower.fadeOutMs > 0) {
+      continue;
+    }
     const dx = x - tower.x;
     const dy = y - tower.y;
     if (dx * dx + dy * dy < minSq) {
+      return false;
+    }
+  }
+  const clearSq = MAP_STRUCTURE_CLEARANCE * MAP_STRUCTURE_CLEARANCE;
+  for (const terminal of state.challengeTerminals) {
+    if (terminal.activated || terminal.fadeOutMs > 0) {
+      continue;
+    }
+    const dx = x - terminal.x;
+    const dy = y - terminal.y;
+    if (dx * dx + dy * dy < clearSq) {
+      return false;
+    }
+  }
+  for (const chest of state.chests) {
+    const dx = x - chest.x;
+    const dy = y - chest.y;
+    if (dx * dx + dy * dy < clearSq) {
       return false;
     }
   }

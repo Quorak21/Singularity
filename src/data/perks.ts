@@ -1,4 +1,4 @@
-import { PERK_JOKER_DROP_WEIGHT } from "./joker";
+import { JOKER_DROP_RADIUS, PERK_JOKER_DROP_WEIGHT } from "./joker";
 
 export type PerkId = "surchargeMoteur" | "cadenceMax" | "bouclier" | "jackpot" | "joker";
 
@@ -90,7 +90,7 @@ export const PERK_LIFE_MS = 30_000;
 export const PERK_FADE_MS = 5000;
 export const PERK_RADIUS = 22;
 export const JACKPOT_PERK_RADIUS = 28;
-export const JOKER_DROP_RADIUS = 32;
+export { JOKER_DROP_RADIUS } from "./joker";
 export const PERK_PICKUP_PAD = 2;
 export const PERK_DROP_SPREAD_PX = 38;
 export const PERK_DROP_ANGLE = Math.PI / 2;
@@ -252,26 +252,6 @@ export function perkShieldHp(maxHp: number): number {
   return Math.max(1, maxHp * PERK_SHIELD_HP_RATIO);
 }
 
-export function perkGroundFade(lifeMs: number): number {
-  if (lifeMs >= PERK_FADE_MS) {
-    return 1;
-  }
-  if (lifeMs <= 0) {
-    return 0;
-  }
-  return lifeMs / PERK_FADE_MS;
-}
-
-export function perkTimerRingRatio(lifeMs: number): number {
-  if (lifeMs >= PERK_FADE_MS) {
-    return 1;
-  }
-  if (lifeMs <= 0) {
-    return 0;
-  }
-  return lifeMs / PERK_FADE_MS;
-}
-
 export function formatPerkPickupToast(id: PerkId): string {
   return perkDef(id).name;
 }
@@ -286,13 +266,4 @@ export function formatJackpotResultLine(tierBanner: string, amount: number): str
 
 export function formatPerkHudTime(remainingMs: number): string {
   return `${Math.max(0, remainingMs / 1000).toFixed(1)} s`;
-}
-
-export function nextPerkId(current: PerkId | null): PerkId {
-  if (current === null) {
-    return PERK_IDS[0] ?? "surchargeMoteur";
-  }
-  const index = PERK_IDS.indexOf(current);
-  const next = PERK_IDS[(index + 1) % PERK_IDS.length];
-  return next ?? "surchargeMoteur";
 }

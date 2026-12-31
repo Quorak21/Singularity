@@ -78,8 +78,12 @@ export function applyPlayerDamage(state: GameState, rawDamage: number): number {
 
   const before = state.player.hp;
   state.player.hp = Math.max(0, before - leftover);
+  const lost = before - state.player.hp;
+  if (lost > 0) {
+    state.playerHpLostThisTick += lost;
+  }
   pruneExpiredPerks(state);
-  return before - state.player.hp;
+  return lost;
 }
 
 function pruneExpiredPerks(state: GameState): void {
@@ -296,6 +300,12 @@ export function tickGroundPerks(state: GameState, dt: number): void {
     remaining.push(drop);
   }
   state.perks = remaining;
+  if (!state.perks.some((drop) => drop.perkId === "jackpot") && !state.jackpotRoll) {
+    state.forcedJackpotTier = null;
+  }
+  if (!state.perks.some((drop) => drop.perkId === "joker")) {
+    state.forcedJokerOutcome = null;
+  }
 }
 
 export function tickActivePerks(state: GameState, dt: number): void {

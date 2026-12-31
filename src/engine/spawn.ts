@@ -90,7 +90,7 @@ export function spawnEnemy(
 ): EnemyState {
   const def = requireEnemy(defId);
   const asElite = elite && def.canBeElite;
-  const boss = isBossEnemyId(def.id);
+  const boss = isBossEnemyId(def.id) || def.id === DEMON_ENEMY_ID;
   const hpScale = enemyHpMultiplier(state.tier, state.timeMs, boss);
   const damageScale = enemyDamageMultiplier(state.tier, state.timeMs, boss);
   const runXpScale = enemyRunXpMultiplier(state.timeMs, boss);
@@ -403,6 +403,10 @@ function isSafeSpawn(state: GameState, x: number, y: number, radius: number): bo
     clearOfRadioTowerZones(state, x, y) &&
     clearOfChallengeTerminalZones(state, x, y)
   );
+}
+
+export function isSafeEnemySpawn(state: GameState, x: number, y: number, radius: number): boolean {
+  return isSafeSpawn(state, x, y, radius);
 }
 
 function farthestSafePoint(state: GameState, radius: number): { x: number; y: number } {

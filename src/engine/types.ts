@@ -511,6 +511,7 @@ export interface GameState {
   orbitalStrikes: Array<OrbitalStrike>;
   nanorepairDropCooldownMs: number;
   perkDropCooldownMs: number;
+  playerHpLostThisTick: number;
   devPerkCycleId: PerkId | null;
   nextId: number;
   autoSpawn: boolean;
