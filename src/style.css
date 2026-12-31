@@ -571,6 +571,15 @@ body,
   text-align: center;
 }
 
+.hud-jackpot-result {
+  margin-top: 8px;
+  color: #ffe7a0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
 .hud-jackpot-banner {
   min-width: 200px;
   padding: 8px 16px 9px;

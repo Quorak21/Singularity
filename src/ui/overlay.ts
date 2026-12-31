@@ -27,8 +27,10 @@ import {
   PERKS,
   formatPerkHudTime,
   jackpotSymbolLabel,
+  formatJackpotResultLine,
+  jackpotTierDef,
 } from "../data";
-import { jackpotReelStopped, jackpotReelSymbol } from "../engine/jackpot";
+import { jackpotDisplayFade, jackpotReelStopped, jackpotReelSymbol, jackpotResultVisible } from "../engine/jackpot";
 import { perkMoveSpeedFactor } from "../engine/perks";
 import { challengeHudProgress } from "../engine/challengeTerminal";
 import { livingBigBoss } from "../engine/boss";
@@ -262,7 +264,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     jackpotReels.append(reel);
     return reel;
   });
-  jackpotRollHud.append(jackpotReels);
+  const jackpotResult = el("div", "hud-jackpot-result hidden", "");
+  jackpotRollHud.append(jackpotReels, jackpotResult);
   const jackpotBanner = el("div", "hud-jackpot-banner hidden", "JACKPOT !");
   timerBlock.append(timer, timerBar, miniBossHud, bigBossHud);
   const hudTop = el("div", "hud-top");
@@ -883,7 +886,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         state.jackpotBanner ?? "",
         state.jackpotBannerMs > 0 ? "1" : "0",
         state.jackpotRoll
-          ? `${jackpotReelStopped(state.jackpotRoll, 0) ? "1" : "0"}${jackpotReelStopped(state.jackpotRoll, 1) ? "1" : "0"}${jackpotReelStopped(state.jackpotRoll, 2) ? "1" : "0"}:${state.jackpotRoll.reels.join(",")}`
+          ? `${jackpotReelStopped(state.jackpotRoll, 0) ? "1" : "0"}${jackpotReelStopped(state.jackpotRoll, 1) ? "1" : "0"}${jackpotReelStopped(state.jackpotRoll, 2) ? "1" : "0"}:${state.jackpotRoll.reels.join(",")}:${jackpotDisplayFade(state.jackpotRoll).toFixed(2)}:${jackpotResultVisible(state.jackpotRoll) ? "1" : "0"}`
           : "",
         state.activePerks
           .map((perk) => `${perk.id}:${perk.remainingMs.toFixed(0)}:${perk.shieldHp.toFixed(1)}`)
@@ -967,6 +970,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         setHidden(challengeBanner, true);
       }
       if (state.jackpotRoll) {
+        const fade = jackpotDisplayFade(state.jackpotRoll);
         for (let i = 0; i < jackpotReelEls.length; i += 1) {
           const reel = jackpotReelEls[i];
           if (reel) {
@@ -975,14 +979,28 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
               : "···";
           }
         }
+        if (jackpotResultVisible(state.jackpotRoll)) {
+          jackpotResult.textContent = formatJackpotResultLine(
+            jackpotTierDef(state.jackpotRoll.tier).banner,
+            state.jackpotRoll.amount,
+          );
+          setHidden(jackpotResult, false);
+        } else {
+          setHidden(jackpotResult, true);
+        }
+        jackpotRollHud.style.opacity = `${fade}`;
         setHidden(jackpotRollHud, false);
       } else {
+        jackpotRollHud.style.opacity = "1";
+        setHidden(jackpotResult, true);
         setHidden(jackpotRollHud, true);
       }
       if (state.jackpotBanner && state.jackpotBannerMs > 0) {
         jackpotBanner.textContent = state.jackpotBanner;
+        jackpotBanner.style.opacity = state.jackpotRoll ? `${jackpotDisplayFade(state.jackpotRoll)}` : "1";
         setHidden(jackpotBanner, false);
       } else {
+        jackpotBanner.style.opacity = "1";
         setHidden(jackpotBanner, true);
       }
       perkHud.replaceChildren();

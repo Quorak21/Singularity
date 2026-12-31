@@ -94,7 +94,12 @@ export const PERK_SHIELD_BUBBLE_CORE = 0xd8_ee_ff;
 
 export const JACKPOT_ROLL_MS = 1500;
 export const JACKPOT_REEL_STOP_MS: ReadonlyArray<number> = [720, 1080, 1380];
-export const JACKPOT_BANNER_MS = 1600;
+/** Durée d'affichage du résultat après l'arrêt des rouleaux. */
+export const JACKPOT_RESULT_HOLD_MS = 3000;
+/** Fondu calme après le maintien du résultat. */
+export const JACKPOT_RESULT_FADE_MS = 700;
+export const JACKPOT_DISPLAY_MS = JACKPOT_ROLL_MS + JACKPOT_RESULT_HOLD_MS + JACKPOT_RESULT_FADE_MS;
+export const JACKPOT_BANNER_MS = JACKPOT_RESULT_HOLD_MS + JACKPOT_RESULT_FADE_MS;
 export const JACKPOT_TOAST_LIFE_MS = 1500;
 export const JACKPOT_COIN_LIFE_MS = 920;
 export const JACKPOT_COIN_GRAVITY = 980;
@@ -248,6 +253,10 @@ export function formatPerkPickupToast(id: PerkId): string {
 
 export function formatJackpotScrapToast(amount: number): string {
   return `+${Math.max(0, Math.floor(amount))} Scraps`;
+}
+
+export function formatJackpotResultLine(tierBanner: string, amount: number): string {
+  return `${tierBanner} · ${formatJackpotScrapToast(amount)}`;
 }
 
 export function formatPerkHudTime(remainingMs: number): string {

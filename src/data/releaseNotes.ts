@@ -9,7 +9,7 @@ export interface ReleaseNoteEntry {
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
   {
     title: "Perk Scraps jackpot",
-    detail: "Le Jackpot rejoint les perks au sol, plus rare. Au ramassage, 3 rouleaux tournent 1,5 s sans pause, puis une gerbe de Scraps tombe au sol. Petit gain, Gros gain ou JACKPOT, montants liés au prix du coffre et au temps de run.",
+    detail: "Le Jackpot rejoint les perks au sol, plus rare. Au ramassage, 3 rouleaux tournent 1,5 s sans pause, puis une gerbe de Scraps tombe au sol. Le résultat reste 3 s, puis disparaît en fondu. Petit gain, Gros gain ou JACKPOT, montants liés au prix du coffre et au temps de run.",
   },
   {
     title: "Perks au sol",

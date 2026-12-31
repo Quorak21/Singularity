@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  JACKPOT_RESULT_FADE_MS,
+  JACKPOT_RESULT_HOLD_MS,
   JACKPOT_ROLL_MS,
   JACKPOT_TIERS,
   MAX_GROUND_PERKS,
@@ -14,7 +16,7 @@ import {
 } from "../src/data";
 import { FIXED_DT } from "../src/engine/loop";
 import { forceJackpotNearPlayer, spawnPerkDrop, spawnPerkNearPlayer } from "../src/engine/perks";
-import { jackpotScrapAmount } from "../src/engine/jackpot";
+import { jackpotDisplayFade, jackpotResultVisible, jackpotScrapAmount } from "../src/engine/jackpot";
 import { createGame, stepGame, togglePause } from "../src/engine/simulation";
 import type { GameState } from "../src/engine/types";
 import type { PerkId } from "../src/data/perks";
@@ -123,12 +125,25 @@ describe("Perk Scraps jackpot", () => {
 
     stepMs(game, JACKPOT_ROLL_MS + 40);
     expect(game.status).toBe("playing");
-    expect(game.jackpotRoll).toBeNull();
+    expect(game.jackpotRoll).not.toBeNull();
+    expect(game.jackpotRoll?.payoutDone).toBe(true);
+    expect(game.jackpotRoll ? jackpotResultVisible(game.jackpotRoll) : false).toBe(true);
+    expect(game.jackpotRoll ? jackpotDisplayFade(game.jackpotRoll) : 0).toBe(1);
     expect(game.scrapDrops.length).toBeGreaterThan(1);
     expect(scrapTotal(game)).toBe(expected);
     expect(game.toasts.some((toast) => toast.text === `+${expected} Scraps`)).toBe(true);
     expect(game.jackpotBanner).toBe("JACKPOT !");
     expect(game.jackpotCoins.length).toBeGreaterThan(0);
+
+    stepMs(game, JACKPOT_RESULT_HOLD_MS - 80);
+    expect(game.status).toBe("playing");
+    expect(game.jackpotRoll).not.toBeNull();
+    expect(game.jackpotRoll ? jackpotDisplayFade(game.jackpotRoll) : 0).toBe(1);
+    expect(game.jackpotBanner).toBe("JACKPOT !");
+
+    stepMs(game, JACKPOT_RESULT_FADE_MS + 80);
+    expect(game.jackpotRoll).toBeNull();
+    expect(game.jackpotBanner).toBeNull();
 
     const remaining = scrapTotal(game);
     stepMs(game, PERK_LIFE_MS + 80);

@@ -2,7 +2,10 @@ import {
   JACKPOT_BANNER_MS,
   JACKPOT_COIN_GRAVITY,
   JACKPOT_COIN_LIFE_MS,
+  JACKPOT_DISPLAY_MS,
   JACKPOT_REEL_STOP_MS,
+  JACKPOT_RESULT_FADE_MS,
+  JACKPOT_RESULT_HOLD_MS,
   JACKPOT_ROLL_MS,
   JACKPOT_SYMBOLS,
   JACKPOT_TOAST_LIFE_MS,
@@ -54,6 +57,22 @@ export function jackpotReelOffset(roll: JackpotRoll, reelIndex: number): number 
     return 0;
   }
   return (roll.elapsedMs * (0.18 + reelIndex * 0.04)) % 36;
+}
+
+export function jackpotResultVisible(roll: JackpotRoll): boolean {
+  return roll.elapsedMs >= JACKPOT_ROLL_MS || roll.payoutDone;
+}
+
+export function jackpotDisplayFade(roll: JackpotRoll): number {
+  const fadeStart = JACKPOT_ROLL_MS + JACKPOT_RESULT_HOLD_MS;
+  if (roll.elapsedMs <= fadeStart) {
+    return 1;
+  }
+  if (JACKPOT_RESULT_FADE_MS <= 0) {
+    return 0;
+  }
+  const t = (roll.elapsedMs - fadeStart) / JACKPOT_RESULT_FADE_MS;
+  return Math.max(0, Math.min(1, 1 - t));
 }
 
 function pickJackpotTier(state: GameState): JackpotTierId {
@@ -137,8 +156,8 @@ export function startJackpotRoll(state: GameState): JackpotRoll {
   const tier = pickJackpotTier(state);
   const amount = jackpotScrapAmount(tier, state.chestsOpened, currentJackpotScrapMultiplier(state));
   const roll: JackpotRoll = {
-    remainingMs: JACKPOT_ROLL_MS,
-    durationMs: JACKPOT_ROLL_MS,
+    remainingMs: JACKPOT_DISPLAY_MS,
+    durationMs: JACKPOT_DISPLAY_MS,
     elapsedMs: 0,
     tier,
     amount,
@@ -189,8 +208,10 @@ export function tickJackpot(state: GameState, dt: number): void {
   const dtMs = dt * 1000;
   roll.elapsedMs += dtMs;
   roll.remainingMs = Math.max(0, roll.remainingMs - dtMs);
-  if (roll.remainingMs <= 0) {
+  if (roll.elapsedMs >= JACKPOT_ROLL_MS) {
     settleJackpotPayout(state);
+  }
+  if (roll.remainingMs <= 0 || jackpotDisplayFade(roll) <= 0) {
     state.jackpotRoll = null;
   }
 }

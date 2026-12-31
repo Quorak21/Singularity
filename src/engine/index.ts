@@ -146,9 +146,11 @@ export {
 export {
   currentJackpotScrapMultiplier,
   jackpotCoinFade,
+  jackpotDisplayFade,
   jackpotReelOffset,
   jackpotReelStopped,
   jackpotReelSymbol,
+  jackpotResultVisible,
   jackpotScrapAmount,
   settleJackpotPayout,
   startJackpotRoll,

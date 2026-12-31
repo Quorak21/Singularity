@@ -96,7 +96,7 @@ import {
   JACKPOT_GOLD_COLOR,
 } from "../data";
 import { perkGroundVisual } from "../engine/perks";
-import { jackpotCoinFade, jackpotReelOffset, jackpotReelStopped, jackpotReelSymbol } from "../engine/jackpot";
+import { jackpotCoinFade, jackpotDisplayFade, jackpotReelOffset, jackpotReelStopped, jackpotReelSymbol } from "../engine/jackpot";
 import type { JackpotSymbolId, PerkId } from "../data/perks";
 import {
   isPlayerInChallengeTerminalRange,
@@ -162,7 +162,7 @@ function drawJackpotSlotMachine(gfx: Graphics, state: GameState): void {
   if (!roll) {
     return;
   }
-  const fade = Math.min(1, roll.remainingMs / 180 + 0.35);
+  const fade = jackpotDisplayFade(roll);
   const cx = state.player.x;
   const cy = state.player.y - state.player.radius - 58;
   gfx.roundRect(cx - 52, cy - 24, 104, 48, 6);

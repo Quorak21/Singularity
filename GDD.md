@@ -279,7 +279,7 @@ Déjà en jeu :
 - **Surcharge moteur** : +40 % de vitesse de marche pendant 10 s
 - **Cadence max** : +50 % de cadence pour toutes les armes pendant 10 s
 - **Bouclier** : absorbe les prochains hits (30 % des PV max) pendant 12 s max
-- **Jackpot** : plus rare que les 3 autres. Au ramassage, 3 rouleaux (Scraps / Rouage / Puce) pendant 1,5 s sans pause. Paliers Petit gain, Gros gain, JACKPOT (~5 %). Gerbe de Scraps au sol, montants liés au prix du coffre et au temps de run. Les Scraps ne despawnent jamais
+- **Jackpot** : plus rare que les 3 autres. Au ramassage, 3 rouleaux (Scraps / Rouage / Puce) pendant 1,5 s sans pause. Le résultat (symboles, palier, montant) reste 3 s, puis disparaît en fondu. Paliers Petit gain, Gros gain, JACKPOT (~5 %). Gerbe de Scraps au sol dès l'arrêt des rouleaux, montants liés au prix du coffre et au temps de run. Les Scraps ne despawnent jamais
 
 Jalons suivants :
 

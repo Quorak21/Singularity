@@ -5,7 +5,7 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 ## PR #37 — Perk Scraps jackpot
 
 - **Jackpot** : 4ᵉ perk au sol, plus rare (~15 % des drops de perk). Même plafond de **3** cadeaux, **30 s** max au sol, ramassage au contact. Visuel : gros cadeau doré, distinct des 3 autres
-- Au ramassage : 3 rouleaux (Scraps / Rouage / Puce) pendant **1,5 s**, sans pause. Paliers **Petit gain** (courant), **Gros gain**, **JACKPOT** (~5 %)
+- Au ramassage : 3 rouleaux (Scraps / Rouage / Puce) pendant **1,5 s**, sans pause. Paliers **Petit gain** (courant), **Gros gain**, **JACKPOT** (~5 %). Le résultat (symboles, palier, montant) reste **3 s**, puis disparaît en fondu calme
 - Ensuite, gerbe de Scraps autour de l'exo. Les Scraps restent au sol, fusion anti-lag inchangée. Montants liés au prix actuel du coffre (Petit ≈ 1 coffre, Gros ≈ 2–3, JACKPOT ≈ 5–6) et au scaling temporel des Scraps
 - Popup `+N Scraps`, bannière calme (`Petit gain` / `Gros gain` / `JACKPOT !`), pièces dorées qui rebondissent, halo doux, sans flash
 - `F2` : **Spawn Perk** cycle aussi le Jackpot ; **Forcer JACKPOT** pose un cadeau Jackpot et force le palier haut
