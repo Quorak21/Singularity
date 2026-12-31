@@ -97,7 +97,10 @@ import {
   JACKPOT_AMBER_COLOR,
   JACKPOT_CORE_COLOR,
   JACKPOT_GOLD_COLOR,
+  SURPUISSANCE_AURA_COLOR,
+  SURPUISSANCE_AURA_CORE,
 } from "../data";
+import { isJokerOutcomeActive, surpuissanceSizeFactor } from "../engine/joker";
 import { perkGroundVisual } from "../engine/perks";
 import { jackpotCoinFade, jackpotDisplayFade, jackpotReelOffset, jackpotReelStopped, jackpotReelSymbol } from "../engine/jackpot";
 import type { JackpotSymbolId, PerkId } from "../data/perks";
@@ -1201,15 +1204,16 @@ function drawChainBolt(
   },
   bolt: ChainBolt,
   timeMs: number,
+  sizeFactor = 1,
 ): void {
   const fade = bolt.lifeMs / bolt.maxLifeMs;
   const tier = bolt.overclockTier ?? 0;
   const style = overclockNeonStyle(tier);
   const pulse = neonPulse(timeMs, style.pulse);
   const accent = overclockNeonAccent("teslaArc", bolt.color);
-  const outerWidth = tier <= 0 ? 5 : 5 + style.ringWidth;
+  const outerWidth = (tier <= 0 ? 5 : 5 + style.ringWidth) * sizeFactor;
   const outerAlpha = tier <= 0 ? 0.28 + 0.35 * fade : Math.min(1, (0.42 + 0.4 * fade) * pulse);
-  const coreWidth = tier <= 0 ? 2 : 2.2 + tier * 0.25;
+  const coreWidth = (tier <= 0 ? 2 : 2.2 + tier * 0.25) * sizeFactor;
   const coreColor = style.chromatic ? 0xff_ff_ff : 0xf4_fd_ff;
 
   for (let i = 0; i < bolt.points.length - 1; i += 1) {
@@ -1738,7 +1742,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     }
 
     for (const bolt of state.chains) {
-      drawChainBolt(projectilesGfx, bolt, state.timeMs);
+      drawChainBolt(projectilesGfx, bolt, state.timeMs, surpuissanceSizeFactor(state));
     }
 
     for (const beam of state.lasers) {
@@ -2201,6 +2205,13 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     const knock = playerHitKnockOffset(state);
     const drawX = player.x + knock.x;
     const drawY = player.y + knock.y;
+    if (isJokerOutcomeActive(state, "surpuissance")) {
+      const aura = player.radius + 16;
+      playerGfx.circle(drawX, drawY, aura);
+      playerGfx.fill({ color: SURPUISSANCE_AURA_COLOR, alpha: 0.14 });
+      playerGfx.circle(drawX, drawY, aura);
+      playerGfx.stroke({ width: 2.2, color: SURPUISSANCE_AURA_CORE, alpha: 0.38 });
+    }
     const shield = state.activePerks.find((perk) => perk.id === "bouclier" && perk.remainingMs > 0);
     if (shield) {
       const shieldFade = shield.remainingMs < 1800 ? Math.max(0.28, shield.remainingMs / 1800) : 1;
@@ -2309,7 +2320,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
           droneIndex,
           droneCount,
         );
-        const radius = Math.max(4, weapon.droneRadius);
+        const radius = Math.max(4, weapon.droneRadius * surpuissanceSizeFactor(state));
         playerGfx.circle(drone.x, drone.y, radius + 4);
         playerGfx.fill({ color: weapon.color, alpha: 0.22 });
         playerGfx.poly([

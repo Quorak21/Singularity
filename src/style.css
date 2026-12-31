@@ -615,6 +615,13 @@ body,
   letter-spacing: 0.02em;
 }
 
+.hud-joker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+}
+
 .hud-joker {
   min-width: 180px;
   padding: 6px 12px 7px;

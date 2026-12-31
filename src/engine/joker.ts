@@ -9,27 +9,25 @@ import {
   DEMON_REWARD_PACKETS,
   DEMON_SPAWN_DIST,
   JOKER_BANNER_MS,
-  JOKER_BASIC_PERK_IDS,
-  JOKER_DOUBLE_FACTOR,
+  JOKER_OUTCOME_IDS,
   MEDOC_VISUAL_FADE_MS,
   MEDOC_XP_MULT,
   SCRAP_RADIUS,
+  SURPUISSANCE_DAMAGE_MULT,
+  SURPUISSANCE_SIZE_MULT,
   enemyScrapMultiplier,
   getScrapChestCost,
   isJokerOutcomeId,
   jokerOutcomeDef,
-  jokerOutcomeFromRoll,
+  jokerOutcomeFromRollAmong,
   nextJokerOutcomeId,
-  perkShieldHp,
   scaledScrapAmount,
 } from "../data";
 import type { JokerOutcomeId } from "../data/joker";
-import type { TimedPerkId } from "../data/perks";
 import { clampPointToArena } from "./arenaClamp";
 import { grantRunObject } from "./chests";
 import { nextEntityId } from "./ids";
 import { placeClearOfObstacles } from "./obstacles";
-import { activateTimedPerk, refreshActiveTimedPerks } from "./perks";
 import { spawnEnemy } from "./spawn";
 import type { ActiveJoker, EnemyState, GameState } from "./types";
 
@@ -41,16 +39,23 @@ export function livingDemon(state: GameState): EnemyState | undefined {
   return state.enemies.find((enemy) => isDemonEnemy(enemy) && enemy.hp > 0);
 }
 
-export function isJokerOutcomeActive(state: GameState, id?: JokerOutcomeId): boolean {
-  const active = state.activeJoker;
-  if (!active || active.remainingMs <= 0) {
-    return false;
-  }
-  return id === undefined ? true : active.id === id;
+export function activeJokerOutcome(state: GameState, id: JokerOutcomeId): ActiveJoker | undefined {
+  return state.activeJokers.find((joker) => joker.id === id && joker.remainingMs > 0);
 }
 
-export function perkEffectScale(state: GameState): number {
-  return isJokerOutcomeActive(state, "effetsDoubles") ? JOKER_DOUBLE_FACTOR : 1;
+export function isJokerOutcomeActive(state: GameState, id?: JokerOutcomeId): boolean {
+  if (id === undefined) {
+    return state.activeJokers.some((joker) => joker.remainingMs > 0);
+  }
+  return activeJokerOutcome(state, id) !== undefined;
+}
+
+export function surpuissanceDamageFactor(state: GameState): number {
+  return isJokerOutcomeActive(state, "surpuissance") ? SURPUISSANCE_DAMAGE_MULT : 1;
+}
+
+export function surpuissanceSizeFactor(state: GameState): number {
+  return isJokerOutcomeActive(state, "surpuissance") ? SURPUISSANCE_SIZE_MULT : 1;
 }
 
 export function jokerKillXpFactor(state: GameState): number {
@@ -84,8 +89,8 @@ export function invertMoveIfMedoc(
 }
 
 export function medocVisualFade(state: GameState): number {
-  const active = state.activeJoker;
-  if (!active || active.id !== "medoc") {
+  const active = state.activeJokers.find((joker) => joker.id === "medoc");
+  if (!active) {
     return 0;
   }
   if (active.remainingMs > 0) {
@@ -100,26 +105,41 @@ export function medocVisualFade(state: GameState): number {
 }
 
 function showJokerBanner(state: GameState, title: string, detail: string): void {
+  if (state.jokerBanner && state.jokerBannerMs > 0) {
+    state.jokerBannerQueue.push({ title, detail });
+    return;
+  }
   state.jokerBanner = title;
   state.jokerBannerDetail = detail;
   state.jokerBannerMs = JOKER_BANNER_MS;
 }
 
-function pickOutcome(state: GameState): JokerOutcomeId {
+function advanceJokerBanner(state: GameState): void {
+  const next = state.jokerBannerQueue.shift();
+  if (!next) {
+    state.jokerBanner = null;
+    state.jokerBannerDetail = null;
+    state.jokerBannerMs = 0;
+    return;
+  }
+  state.jokerBanner = next.title;
+  state.jokerBannerDetail = next.detail;
+  state.jokerBannerMs = JOKER_BANNER_MS;
+}
+
+function inactiveOutcomeIds(state: GameState): Array<JokerOutcomeId> {
+  return JOKER_OUTCOME_IDS.filter((id) => !isJokerOutcomeActive(state, id));
+}
+
+function pickOutcome(state: GameState, pool: ReadonlyArray<JokerOutcomeId>): JokerOutcomeId {
   if (state.forcedJokerOutcome && isJokerOutcomeId(state.forcedJokerOutcome)) {
     const forced = state.forcedJokerOutcome;
     state.forcedJokerOutcome = null;
-    return forced;
+    if (pool.includes(forced)) {
+      return forced;
+    }
   }
-  return jokerOutcomeFromRoll(state.rng.next());
-}
-
-function pickBasicPerk(state: GameState): TimedPerkId {
-  const index = Math.min(
-    JOKER_BASIC_PERK_IDS.length - 1,
-    Math.floor(state.rng.next() * JOKER_BASIC_PERK_IDS.length),
-  );
-  return JOKER_BASIC_PERK_IDS[index] ?? "surchargeMoteur";
+  return jokerOutcomeFromRollAmong(state.rng.next(), pool);
 }
 
 function spawnDemon(state: GameState): EnemyState {
@@ -189,17 +209,7 @@ function dismissDemon(state: GameState, reward: boolean): void {
   }
 }
 
-function restoreShieldAfterDouble(state: GameState): void {
-  const shield = state.activePerks.find((perk) => perk.id === "bouclier" && perk.remainingMs > 0);
-  if (!shield) {
-    return;
-  }
-  const normalMax = perkShieldHp(state.player.maxHp, 1);
-  shield.shieldMaxHp = normalMax;
-  shield.shieldHp = Math.min(shield.shieldHp, normalMax);
-}
-
-function beginOutcome(state: GameState, id: JokerOutcomeId, extended: boolean): ActiveJoker {
+function beginOutcome(state: GameState, id: JokerOutcomeId): ActiveJoker {
   const def = jokerOutcomeDef(id);
   const runtime: ActiveJoker = {
     id,
@@ -209,74 +219,68 @@ function beginOutcome(state: GameState, id: JokerOutcomeId, extended: boolean): 
     visualFadeMs: 0,
     demonEnemyId: null,
   };
-  state.activeJoker = runtime;
+  state.activeJokers = state.activeJokers.filter((joker) => joker.id !== id);
+  state.activeJokers.push(runtime);
 
-  if (id === "effetsDoubles") {
-    refreshActiveTimedPerks(state);
-    activateTimedPerk(state, pickBasicPerk(state));
-    const shield = state.activePerks.find((perk) => perk.id === "bouclier");
-    if (shield) {
-      const doubled = perkShieldHp(state.player.maxHp, JOKER_DOUBLE_FACTOR);
-      shield.shieldHp = doubled;
-      shield.shieldMaxHp = doubled;
-    }
-  } else if (id === "demon") {
+  if (id === "demon") {
     const demon = spawnDemon(state);
     runtime.demonEnemyId = demon.id;
   }
 
-  const detail = extended ? `${def.description} Durée prolongée.` : def.description;
-  showJokerBanner(state, def.banner, detail);
+  showJokerBanner(state, def.banner, def.description);
   return runtime;
 }
 
-function endOutcome(state: GameState, survivedDemon: boolean): void {
-  const active = state.activeJoker;
-  if (!active) {
-    return;
+function extendShortestOutcome(state: GameState): ActiveJoker {
+  const living = state.activeJokers.filter((joker) => joker.remainingMs > 0);
+  let shortest = living[0];
+  for (const joker of living) {
+    if (!shortest || joker.remainingMs < shortest.remainingMs) {
+      shortest = joker;
+    }
   }
+  if (!shortest) {
+    return beginOutcome(state, pickOutcome(state, JOKER_OUTCOME_IDS));
+  }
+  shortest.remainingMs = shortest.durationMs;
+  shortest.elapsedMs = 0;
+  if (shortest.id === "demon") {
+    const demon = livingDemon(state);
+    if (demon) {
+      demon.hp = demon.maxHp;
+    } else {
+      const spawned = spawnDemon(state);
+      shortest.demonEnemyId = spawned.id;
+    }
+  }
+  const def = jokerOutcomeDef(shortest.id);
+  showJokerBanner(state, def.banner, `${def.description} Durée prolongée.`);
+  return shortest;
+}
+
+function endOutcome(state: GameState, active: ActiveJoker, survivedDemon: boolean): void {
   if (active.id === "demon") {
     dismissDemon(state, survivedDemon);
-  }
-  if (active.id === "effetsDoubles") {
-    restoreShieldAfterDouble(state);
   }
   if (active.id === "medoc") {
     active.remainingMs = 0;
     active.visualFadeMs = MEDOC_VISUAL_FADE_MS;
     return;
   }
-  state.activeJoker = null;
+  state.activeJokers = state.activeJokers.filter((joker) => joker !== active);
 }
 
 export function startJokerOutcome(state: GameState, forced?: JokerOutcomeId): ActiveJoker {
-  if (isJokerOutcomeActive(state) && state.activeJoker) {
-    const current = state.activeJoker;
-    current.remainingMs = current.durationMs;
-    current.elapsedMs = 0;
-    if (current.id === "demon") {
-      const demon = livingDemon(state);
-      if (demon) {
-        demon.hp = demon.maxHp;
-      } else {
-        const spawned = spawnDemon(state);
-        current.demonEnemyId = spawned.id;
-      }
-    }
-    if (current.id === "effetsDoubles") {
-      refreshActiveTimedPerks(state);
-    }
-    const def = jokerOutcomeDef(current.id);
-    showJokerBanner(state, def.banner, `${def.description} Durée prolongée.`);
-    return current;
+  if (forced) {
+    state.forcedJokerOutcome = forced;
   }
-
-  if (state.activeJoker?.id === "medoc") {
-    state.activeJoker = null;
+  const inactive = inactiveOutcomeIds(state);
+  if (inactive.length === 0) {
+    state.forcedJokerOutcome = null;
+    return extendShortestOutcome(state);
   }
-
-  const id = forced ?? pickOutcome(state);
-  return beginOutcome(state, id, false);
+  const id = pickOutcome(state, inactive);
+  return beginOutcome(state, id);
 }
 
 export function pickupJoker(state: GameState): void {
@@ -295,45 +299,49 @@ export function tickJoker(state: GameState, dt: number): void {
   if (state.jokerBannerMs > 0) {
     state.jokerBannerMs = Math.max(0, state.jokerBannerMs - dtMs);
     if (state.jokerBannerMs <= 0) {
-      state.jokerBanner = null;
-      state.jokerBannerDetail = null;
+      advanceJokerBanner(state);
     }
   }
 
-  const active = state.activeJoker;
-  if (!active) {
-    return;
-  }
-
-  if (active.remainingMs > 0) {
-    active.elapsedMs += dtMs;
-    active.remainingMs = Math.max(0, active.remainingMs - dtMs);
-    if (active.id === "demon") {
-      const demon = livingDemon(state);
-      if (demon) {
-        demon.hp = demon.maxHp;
+  const survivors: Array<ActiveJoker> = [];
+  const ticking = [...state.activeJokers];
+  for (const active of ticking) {
+    if (active.remainingMs > 0) {
+      active.elapsedMs += dtMs;
+      active.remainingMs = Math.max(0, active.remainingMs - dtMs);
+      if (active.id === "demon") {
+        const demon = livingDemon(state);
+        if (demon) {
+          demon.hp = demon.maxHp;
+        }
+      }
+      if (active.remainingMs <= 0) {
+        endOutcome(state, active, state.player.hp > 0 && state.status === "playing");
+        if (active.id === "medoc" && active.visualFadeMs > 0) {
+          survivors.push(active);
+        }
+        continue;
+      }
+      survivors.push(active);
+      continue;
+    }
+    if (active.id === "medoc" && active.visualFadeMs > 0) {
+      active.visualFadeMs = Math.max(0, active.visualFadeMs - dtMs);
+      if (active.visualFadeMs > 0) {
+        survivors.push(active);
       }
     }
-    if (active.remainingMs <= 0) {
-      endOutcome(state, state.player.hp > 0 && state.status === "playing");
-    }
-    return;
   }
-
-  if (active.id === "medoc" && active.visualFadeMs > 0) {
-    active.visualFadeMs = Math.max(0, active.visualFadeMs - dtMs);
-    if (active.visualFadeMs <= 0) {
-      state.activeJoker = null;
-    }
-  }
+  state.activeJokers = survivors;
 }
 
 export function clearJokerOnRunEnd(state: GameState): void {
-  if (state.activeJoker?.id === "demon") {
+  if (isJokerOutcomeActive(state, "demon") || livingDemon(state)) {
     dismissDemon(state, false);
   }
-  state.activeJoker = null;
+  state.activeJokers = [];
   state.jokerBanner = null;
   state.jokerBannerDetail = null;
   state.jokerBannerMs = 0;
+  state.jokerBannerQueue = [];
 }

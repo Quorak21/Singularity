@@ -277,10 +277,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   const jokerBannerTitle = el("div", "hud-joker-banner-title", "Joker");
   const jokerBannerDetail = el("div", "hud-joker-banner-detail", "");
   jokerBanner.append(jokerBannerTitle, jokerBannerDetail);
-  const jokerHud = el("div", "hud-joker hidden");
-  const jokerHudName = el("div", "hud-joker-name", "Le Démon");
-  const jokerHudTime = el("div", "hud-joker-time", "0.0 s");
-  jokerHud.append(jokerHudName, jokerHudTime);
+  const jokerHud = el("div", "hud-joker-list hidden");
   timerBlock.append(timer, timerBar, miniBossHud, bigBossHud);
   const hudTop = el("div", "hud-top");
   hudTop.append(
@@ -911,7 +908,11 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         state.jokerBanner ?? "",
         state.jokerBannerDetail ?? "",
         state.jokerBannerMs.toFixed(0),
-        state.activeJoker ? `${state.activeJoker.id}:${state.activeJoker.remainingMs.toFixed(0)}` : "",
+        state.activeJokers
+          .filter((joker) => joker.remainingMs > 0)
+          .map((joker) => `${joker.id}:${joker.remainingMs.toFixed(0)}`)
+          .join(","),
+        state.jokerBannerQueue.map((banner) => banner.title).join(","),
         state.devJokerOutcome ?? "",
         state.jackpotRoll
           ? `${jackpotReelStopped(state.jackpotRoll, 0) ? "1" : "0"}${jackpotReelStopped(state.jackpotRoll, 1) ? "1" : "0"}${jackpotReelStopped(state.jackpotRoll, 2) ? "1" : "0"}:${state.jackpotRoll.reels.join(",")}:${jackpotDisplayFade(state.jackpotRoll).toFixed(2)}:${jackpotResultVisible(state.jackpotRoll) ? "1" : "0"}`
@@ -1040,13 +1041,20 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         jokerBanner.style.opacity = "1";
         setHidden(jokerBanner, true);
       }
-      if (state.activeJoker && state.activeJoker.remainingMs > 0) {
-        const outcome = jokerOutcomeDef(state.activeJoker.id);
-        jokerHudName.textContent = outcome.id === "apocalypse" ? "APOCALYPSE" : outcome.name;
-        jokerHudTime.textContent = formatJokerHudTime(state.activeJoker.remainingMs);
-        setHidden(jokerHud, false);
-      } else {
+      const liveJokers = state.activeJokers.filter((joker) => joker.remainingMs > 0);
+      jokerHud.replaceChildren();
+      if (liveJokers.length === 0) {
         setHidden(jokerHud, true);
+      } else {
+        setHidden(jokerHud, false);
+        for (const joker of liveJokers) {
+          const outcome = jokerOutcomeDef(joker.id);
+          const chip = el("div", "hud-joker");
+          const name = el("div", "hud-joker-name", outcome.id === "apocalypse" ? "APOCALYPSE" : outcome.name);
+          const time = el("div", "hud-joker-time", formatJokerHudTime(joker.remainingMs));
+          chip.append(name, time);
+          jokerHud.append(chip);
+        }
       }
       if (jokerCycleBtn) {
         jokerCycleBtn.textContent = formatForcedJokerLabel(state.devJokerOutcome);

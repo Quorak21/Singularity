@@ -168,9 +168,10 @@ export {
   jokerRunXpFactor,
   livingDemon,
   medocVisualFade,
-  perkEffectScale,
   pickupJoker,
   startJokerOutcome,
+  surpuissanceDamageFactor,
+  surpuissanceSizeFactor,
   tickJoker,
 } from "./joker";
 export {

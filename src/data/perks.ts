@@ -248,8 +248,8 @@ export function jackpotSymbolLabel(symbol: JackpotSymbolId): string {
   return "Puce";
 }
 
-export function perkShieldHp(maxHp: number, scale = 1): number {
-  return Math.max(1, maxHp * PERK_SHIELD_HP_RATIO * Math.max(1, scale));
+export function perkShieldHp(maxHp: number): number {
+  return Math.max(1, maxHp * PERK_SHIELD_HP_RATIO);
 }
 
 export function perkGroundFade(lifeMs: number): number {

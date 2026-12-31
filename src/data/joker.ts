@@ -1,7 +1,6 @@
 import { CAPACITOR_OBJECT_ID } from "./objects";
-import type { TimedPerkId } from "./perks";
 
-export type JokerOutcomeId = "effetsDoubles" | "apocalypse" | "demon" | "medoc";
+export type JokerOutcomeId = "surpuissance" | "apocalypse" | "demon" | "medoc";
 
 export interface JokerOutcomeDef {
   id: JokerOutcomeId;
@@ -13,18 +12,18 @@ export interface JokerOutcomeDef {
 }
 
 export const JOKER_OUTCOME_IDS: ReadonlyArray<JokerOutcomeId> = [
-  "effetsDoubles",
+  "surpuissance",
   "apocalypse",
   "demon",
   "medoc",
 ];
 
 export const JOKER_OUTCOMES: Record<JokerOutcomeId, JokerOutcomeDef> = {
-  effetsDoubles: {
-    id: "effetsDoubles",
-    name: "Effets doublés",
-    banner: "Effets doublés",
-    description: "Les perks actifs sont doublés pendant 20 s.",
+  surpuissance: {
+    id: "surpuissance",
+    name: "Surpuissance",
+    banner: "Surpuissance",
+    description: "Dégâts ×2 et tirs plus larges pendant 20 s.",
     durationMs: 20_000,
     weight: 0.35,
   },
@@ -61,12 +60,10 @@ export const JOKER_PERK_RADIUS = 32;
 export const JOKER_BANNER_HOLD_MS = 5000;
 export const JOKER_BANNER_FADE_MS = 700;
 export const JOKER_BANNER_MS = JOKER_BANNER_HOLD_MS + JOKER_BANNER_FADE_MS;
-export const JOKER_DOUBLE_FACTOR = 2;
-export const JOKER_BASIC_PERK_IDS: ReadonlyArray<TimedPerkId> = [
-  "surchargeMoteur",
-  "cadenceMax",
-  "bouclier",
-];
+export const SURPUISSANCE_DAMAGE_MULT = 2;
+export const SURPUISSANCE_SIZE_MULT = 1.6;
+export const SURPUISSANCE_AURA_COLOR = 0xff_b0_62;
+export const SURPUISSANCE_AURA_CORE = 0xff_e0_b0;
 
 export const APOCALYPSE_SPAWN_MULT = 10;
 export const APOCALYPSE_MAX_ENEMIES = 350;
@@ -103,7 +100,7 @@ export const JOKER_GIFT_RIBBON = 0x6a_32_a8;
 export const JOKER_GLOW_COLOR = 0x7a_48_c8;
 
 export function isJokerOutcomeId(value: string): value is JokerOutcomeId {
-  return value === "effetsDoubles" || value === "apocalypse" || value === "demon" || value === "medoc";
+  return value === "surpuissance" || value === "apocalypse" || value === "demon" || value === "medoc";
 }
 
 export function jokerOutcomeDef(id: JokerOutcomeId): JokerOutcomeDef {
@@ -119,12 +116,31 @@ export function jokerOutcomeFromRoll(roll: number): JokerOutcomeId {
       return id;
     }
   }
-  return "effetsDoubles";
+  return "surpuissance";
+}
+
+export function jokerOutcomeFromRollAmong(
+  roll: number,
+  ids: ReadonlyArray<JokerOutcomeId>,
+): JokerOutcomeId {
+  if (ids.length === 0) {
+    return "surpuissance";
+  }
+  const total = ids.reduce((sum, id) => sum + JOKER_OUTCOMES[id].weight, 0);
+  const clamped = Math.min(0.999999, Math.max(0, roll));
+  let cursor = 0;
+  for (const id of ids) {
+    cursor += total <= 0 ? 1 / ids.length : JOKER_OUTCOMES[id].weight / total;
+    if (clamped < cursor) {
+      return id;
+    }
+  }
+  return ids.at(-1) ?? "surpuissance";
 }
 
 export function nextJokerOutcomeId(current: JokerOutcomeId | null): JokerOutcomeId | null {
   if (current === null) {
-    return JOKER_OUTCOME_IDS[0] ?? "effetsDoubles";
+    return JOKER_OUTCOME_IDS[0] ?? "surpuissance";
   }
   const index = JOKER_OUTCOME_IDS.indexOf(current);
   if (index < 0 || index >= JOKER_OUTCOME_IDS.length - 1) {

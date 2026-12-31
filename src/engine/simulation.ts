@@ -163,6 +163,8 @@ import {
   jokerKillScrapFactor,
   jokerKillXpFactor,
   jokerRunXpFactor,
+  surpuissanceDamageFactor,
+  surpuissanceSizeFactor,
   tickJoker,
 } from "./joker";
 import { pulseTravelLifeSeconds } from "./weaponRuntime";
@@ -379,10 +381,11 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     jackpotBanner: null,
     jackpotBannerMs: 0,
     forcedJackpotTier: null,
-    activeJoker: null,
+    activeJokers: [],
     jokerBanner: null,
     jokerBannerDetail: null,
     jokerBannerMs: 0,
+    jokerBannerQueue: [],
     forcedJokerOutcome: null,
     devJokerOutcome: null,
     spawnBudget: SPAWN_DIRECTOR.startingBudget,
@@ -1077,7 +1080,7 @@ function pulseShotLifeMs(state: GameState, weapon: WeaponRuntime): number {
       weapon.projectileSpeed,
       state.player.radius + 4,
       maxAliveEnemyRadius(state.enemies),
-      weapon.projectileRadius,
+      weapon.projectileRadius * surpuissanceSizeFactor(state),
     ) * 1000;
   return Math.max(weapon.projectileLifetime * 1000, neededLifeMs);
 }
@@ -1095,8 +1098,8 @@ function firePulseShot(state: GameState, weapon: WeaponRuntime): boolean {
     y: state.player.y + dir.y * (state.player.radius + 4),
     vx: dir.x * weapon.projectileSpeed,
     vy: dir.y * weapon.projectileSpeed,
-    damage: weapon.damage,
-    radius: weapon.projectileRadius,
+    damage: weapon.damage * surpuissanceDamageFactor(state),
+    radius: weapon.projectileRadius * surpuissanceSizeFactor(state),
     lifeMs: pulseShotLifeMs(state, weapon),
     color: weapon.color,
     pierceRemaining: weapon.pierce,
@@ -1164,7 +1167,7 @@ function fireOneChain(
 
   const points = [{ x: state.player.x, y: state.player.y }];
   for (const enemy of hits) {
-    const dealt = enemyDamageTaken(state, enemy, weapon.damage);
+    const dealt = enemyDamageTaken(state, enemy, weapon.damage * surpuissanceDamageFactor(state));
     enemy.hp -= dealt;
     noteEnemyHit(state, enemy, dealt);
     points.push({ x: enemy.x, y: enemy.y });
@@ -1291,7 +1294,7 @@ function updateOrbitWeapons(state: GameState, dt: number): void {
     const nearby = enemyHash.query(
       state.player.x,
       state.player.y,
-      weapon.orbitRadius + weapon.droneRadius + hashedMaxEnemyRadius() + arcTravel,
+      weapon.orbitRadius + weapon.droneRadius * surpuissanceSizeFactor(state) + hashedMaxEnemyRadius() + arcTravel,
     );
 
     for (let droneIndex = 0; droneIndex < droneCount; droneIndex += 1) {
@@ -1318,7 +1321,7 @@ function updateOrbitWeapons(state: GameState, dt: number): void {
             circlesOverlap(
               drone.x,
               drone.y,
-              weapon.droneRadius,
+              weapon.droneRadius * surpuissanceSizeFactor(state),
               enemy.x,
               enemy.y,
               enemy.radius,
@@ -1335,7 +1338,7 @@ function updateOrbitWeapons(state: GameState, dt: number): void {
           continue;
         }
 
-        const dealt = enemyDamageTaken(state, enemy, weapon.damage);
+        const dealt = enemyDamageTaken(state, enemy, weapon.damage * surpuissanceDamageFactor(state));
         enemy.hp -= dealt;
         noteEnemyHit(state, enemy, dealt);
         applyOrbitKnockback(state, enemy, hitX, hitY, weapon.knockback);

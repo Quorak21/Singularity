@@ -241,7 +241,8 @@ export function grantKillMasteryXp(state: GameState, enemy: EnemyState): void {
       isBossEnemyId(enemy.defId),
     ),
   );
-  const scaled = gained * (state.activeJoker?.id === "medoc" && state.activeJoker.remainingMs > 0 ? 2 : 1);
+  const scaled =
+    gained * (state.activeJokers.some((joker) => joker.id === "medoc" && joker.remainingMs > 0) ? 2 : 1);
   if (scaled <= 0) {
     return;
   }

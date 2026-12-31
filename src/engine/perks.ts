@@ -41,16 +41,12 @@ export function activePerk(state: GameState, id: PerkId): ActivePerk | undefined
   return state.activePerks.find((perk) => perk.id === id && perk.remainingMs > 0);
 }
 
-export function perkEffectScale(state: GameState): number {
-  return state.activeJoker?.id === "effetsDoubles" && state.activeJoker.remainingMs > 0 ? 2 : 1;
-}
-
 export function perkMoveSpeedFactor(state: GameState): number {
-  return hasActivePerk(state, "surchargeMoteur") ? 1 + PERK_SPEED_BONUS * perkEffectScale(state) : 1;
+  return hasActivePerk(state, "surchargeMoteur") ? 1 + PERK_SPEED_BONUS : 1;
 }
 
 export function perkFireRateFactor(state: GameState): number {
-  return hasActivePerk(state, "cadenceMax") ? 1 + PERK_CADENCE_BONUS * perkEffectScale(state) : 1;
+  return hasActivePerk(state, "cadenceMax") ? 1 + PERK_CADENCE_BONUS : 1;
 }
 
 export function playerWalkSpeed(state: GameState, jammerFactor: number): number {
@@ -222,7 +218,7 @@ export function activateTimedPerk(state: GameState, id: PerkId): void {
   }
   const def = perkDef(id);
   const existing = state.activePerks.find((perk) => perk.id === id);
-  const shieldHp = id === "bouclier" ? perkShieldHp(state.player.maxHp, perkEffectScale(state)) : 0;
+  const shieldHp = id === "bouclier" ? perkShieldHp(state.player.maxHp) : 0;
   if (existing) {
     existing.remainingMs = def.durationMs;
     existing.durationMs = def.durationMs;
@@ -237,22 +233,6 @@ export function activateTimedPerk(state: GameState, id: PerkId): void {
     shieldHp,
     shieldMaxHp: shieldHp,
   });
-}
-
-export function refreshActiveTimedPerks(state: GameState): void {
-  for (const perk of state.activePerks) {
-    if (perk.remainingMs <= 0) {
-      continue;
-    }
-    const def = perkDef(perk.id);
-    perk.remainingMs = def.durationMs;
-    perk.durationMs = def.durationMs;
-    if (perk.id === "bouclier") {
-      const shieldHp = perkShieldHp(state.player.maxHp, perkEffectScale(state));
-      perk.shieldHp = shieldHp;
-      perk.shieldMaxHp = shieldHp;
-    }
-  }
 }
 
 function pickupPerk(state: GameState, drop: PerkDrop): void {

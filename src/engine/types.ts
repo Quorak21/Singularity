@@ -489,10 +489,11 @@ export interface GameState {
   jackpotBanner: string | null;
   jackpotBannerMs: number;
   forcedJackpotTier: JackpotTierId | null;
-  activeJoker: ActiveJoker | null;
+  activeJokers: Array<ActiveJoker>;
   jokerBanner: string | null;
   jokerBannerDetail: string | null;
   jokerBannerMs: number;
+  jokerBannerQueue: Array<{ title: string; detail: string }>;
   forcedJokerOutcome: JokerOutcomeId | null;
   devJokerOutcome: JokerOutcomeId | null;
   spawnBudget: number;

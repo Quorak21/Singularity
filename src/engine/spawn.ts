@@ -271,7 +271,7 @@ function underAliveCap(state: GameState, entry: SpawnTypeDef): boolean {
 }
 
 function apocalypseActive(state: GameState): boolean {
-  return state.activeJoker?.id === "apocalypse" && state.activeJoker.remainingMs > 0;
+  return state.activeJokers.some((joker) => joker.id === "apocalypse" && joker.remainingMs > 0);
 }
 
 export function currentEnemyCap(state: GameState): number {

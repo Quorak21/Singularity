@@ -281,11 +281,11 @@ Déjà en jeu :
 - **Bouclier** : absorbe les prochains hits (30 % des PV max) pendant 12 s max
 - **Jackpot** : plus rare que les 3 autres. Au ramassage, 3 rouleaux (Scraps / Rouage / Puce) pendant 1,5 s sans pause. Le résultat (symboles, palier, montant) reste 3 s, puis disparaît en fondu. Paliers Petit gain, Gros gain, JACKPOT (~5 %). Gerbe de Scraps au sol dès l'arrêt des rouleaux, montants liés au prix du coffre et au temps de run. Les Scraps ne despawnent jamais
 - **Joker** : très rare (~4 % des drops de perk), **non aspiré** par l’aimant à XP. Au ramassage, une issue, bannière calme :
-  - **Effets doublés** : 20 s, perks actifs rafraîchis et doublés, plus un perk de base aléatoire doublé
+  - **Surpuissance** : 20 s, dégâts d’armes ×2, projectiles / Arc Tesla / Drones Orbitaux plus larges
   - **Apocalypse** : 20 s, spawn ×10, plafond d’ennemis relevé, kills ×3 XP et ×3 Scraps ; les fenêtres boss restent inchangées
   - **Le Démon** : 45 s, chasseur invincible ; survie = Scraps et un objet ; mort = Game Over normal
   - **Médoc mystère** : 60 s, contrôles inversés, teinte lente, balancement doux, XP ×2
-- Une seule issue Joker à la fois. Un second Joker **prolonge** l’issue en cours. Les événements dynamiques continuent ; Le Démon ignore recul, gravité et panne énergétique
+- Un second Joker tire une issue **pas encore active** et les issues **s’empilent**. Si les 4 sont déjà actives, celle au temps restant le plus court est prolongée. Chaque issue a son chrono HUD ; les bannières se suivent (~5 s chacune). Les événements dynamiques continuent ; Le Démon ignore recul, gravité et panne énergétique
 
 ## Événements temporaires dynamiques en run
 

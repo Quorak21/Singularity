@@ -9,7 +9,7 @@ export interface ReleaseNoteEntry {
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
   {
     title: "Joker",
-    detail: "Le Joker rejoint les perks au sol, très rare, non aspiré par l'aimant. Au ramassage : Effets doublés, Apocalypse, Le Démon (45 s) ou Médoc mystère. Une seule issue à la fois ; un second Joker prolonge l'issue en cours. La bannière d'issue reste ~5 s, puis disparaît en fondu.",
+    detail: "Le Joker rejoint les perks au sol, très rare, non aspiré par l'aimant. Au ramassage : Surpuissance, Apocalypse, Le Démon (45 s) ou Médoc mystère. Un second Joker ajoute une issue encore inactive ; les effets s'empilent. La bannière d'issue reste ~5 s, puis disparaît en fondu.",
   },
   {
     title: "Perk Scraps jackpot",
