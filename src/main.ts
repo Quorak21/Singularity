@@ -26,11 +26,8 @@ import { medocVisualFade } from "./engine/joker";
 import { MEDOC_SATURATE, medocHueDegrees, medocSwayOffset } from "./data";
 import { createAudioPlayer } from "./audio";
 import { createRenderer } from "./render/renderer";
+import { persistEndedRun } from "./persistRun";
 import {
-  applyRunCredits,
-  applyRunMastery,
-  applyRunResult,
-  applyVictoryTierUnlock,
   loadSave,
   resetSave,
   setSelectedTier,
@@ -102,27 +99,11 @@ async function boot(): Promise<void> {
   };
 
   const persistRun = (state: GameState): void => {
-    if (recordedRunEnd) {
-      return;
-    }
-    recordedRunEnd = true;
-    save = applyRunResult(save, { kills: state.kills, timeMs: state.timeMs });
-    save = applyRunMastery(save, state.weaponMastery, state.chassisMastery);
-    save = applyRunCredits(save, {
-      credits: state.credits,
-      tier: state.tier,
-      miniBossFirstKill: state.runBossFirstKillClaimed.miniBoss,
-      bigBossFirstKill: state.runBossFirstKillClaimed.bigBoss,
-    });
-    if (state.status === "victory") {
-      const unlocked = applyVictoryTierUnlock(save, state.tier);
-      save = unlocked.save;
-      tier2JustUnlocked = unlocked.justUnlockedTier2;
-    }
-    try {
-      writeSave(save);
-    } catch {
-      // Quota, mode privé, ou stockage indisponible : la run reste jouable.
+    const persisted = persistEndedRun(save, state, recordedRunEnd);
+    save = persisted.save;
+    recordedRunEnd = persisted.recordedRunEnd;
+    if (persisted.justUnlockedTier2) {
+      tier2JustUnlocked = true;
     }
   };
 

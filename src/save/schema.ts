@@ -66,13 +66,6 @@ export function createDefaultWeaponProgress(): WeaponProgress {
   return { xp: 0, level: 1, overclockXp: 0 };
 }
 
-export {
-  claimBossFirstKillCredit,
-  cloneBossFirstKillCredits,
-  createDefaultBossFirstKillCredits,
-  hasBossFirstKillCredit,
-} from "../data/credits";
-
 export function createDefaultSave(): SaveData {
   const weapons = createDefaultWeaponMasteryMap();
   const chassis = createDefaultChassisMasteryMap();

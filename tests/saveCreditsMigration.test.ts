@@ -95,4 +95,45 @@ describe("migration des Crédits", () => {
     expect(loaded.account.bossFirstKillCredits.bigBossTiers).toEqual([2]);
     expect(loaded.stats.runs).toBe(3);
   });
+
+  it("normalise des champs Crédits v2 corrompus sans perdre le reste", () => {
+    const loaded = migrateSave({
+      schemaVersion: 2,
+      stats: { runs: 5, kills: 20, bestTimeMs: 8000 },
+      weapons: { pulse: { xp: 4, level: 3, overclockXp: 0 } },
+      account: {
+        credits: -12.8,
+        bossFirstKillCredits: { miniBossTiers: "nope", bigBossTiers: [2, 2, 99, "x"] },
+        highestUnlockedTier: 2,
+        selectedTier: 2,
+      },
+    });
+    expect(loaded.schemaVersion).toBe(2);
+    expect(loaded.stats.runs).toBe(5);
+    expect(loaded.weapons.pulse?.level).toBe(3);
+    expect(loaded.account.credits).toBe(0);
+    expect(loaded.account.bossFirstKillCredits.miniBossTiers).toEqual([]);
+    expect(loaded.account.bossFirstKillCredits.bigBossTiers).toEqual([2]);
+    expect(loaded.account.selectedTier).toBe(2);
+
+    const nonFinite = migrateSave({
+      schemaVersion: 2,
+      stats: { runs: 1, kills: 1, bestTimeMs: 1000 },
+      account: { credits: Number.NaN, bossFirstKillCredits: null },
+    });
+    expect(nonFinite.account.credits).toBe(0);
+    expect(nonFinite.account.bossFirstKillCredits).toEqual({ miniBossTiers: [], bigBossTiers: [] });
+    expect(nonFinite.stats.runs).toBe(1);
+  });
+
+  it("ignore une save de version future", () => {
+    const future = migrateSave({
+      schemaVersion: 99,
+      stats: { runs: 50, kills: 9, bestTimeMs: 1000 },
+      account: { credits: 44, bossFirstKillCredits: { miniBossTiers: [1], bigBossTiers: [1] } },
+    });
+    expect(future).toEqual(createDefaultSave());
+    expect(future.account.credits).toBe(0);
+  });
 });
+

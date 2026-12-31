@@ -49,7 +49,6 @@ import {
   formatMiniBossHpHud,
   formatRunTimerHud,
   formatRunXpHud,
-  formatCreditsBalance,
   formatCreditsGain,
   formatCreditsHud,
   formatScrapsHud,
@@ -659,7 +658,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
       el("div", "", `Runs ${save.stats.runs}`),
       el("div", "", `Kills ${save.stats.kills}`),
       el("div", "", `Meilleur ${formatTime(save.stats.bestTimeMs)}`),
-      el("div", "credits-gain", formatCreditsBalance(save.account.credits)),
+      el("div", "credits-gain", formatCreditsHud(save.account.credits)),
     );
     renderAudioSettings(titleAudio);
   };
@@ -682,7 +681,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     setHidden(devPanel, true);
     setHidden(invincibleBadge, true);
     setMetaTab(metaTab);
-    metaCredits.textContent = formatCreditsBalance(save.account.credits);
+    metaCredits.textContent = formatCreditsHud(save.account.credits);
     metaBody.replaceChildren();
 
     if (metaTab === "weapons") {
@@ -813,7 +812,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     for (const line of gameOverMasteryLines(state)) {
       overMastery.append(el("div", "mastery-line", line));
     }
-    overPersist.textContent = `Compte — Runs ${save.stats.runs} · Kills ${save.stats.kills} · Meilleur ${formatTime(save.stats.bestTimeMs)} · ${formatCreditsBalance(save.account.credits)}`;
+    overPersist.textContent = `Compte — Runs ${save.stats.runs} · Kills ${save.stats.kills} · Meilleur ${formatTime(save.stats.bestTimeMs)} · ${formatCreditsHud(save.account.credits)}`;
   };
 
   return {

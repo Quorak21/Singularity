@@ -8,7 +8,6 @@ export {
   formatRunTimerHud,
   formatRunXpHud,
   formatChestPrompt,
-  formatCreditsBalance,
   formatCreditsGain,
   formatCreditsHud,
   formatScrapsHud,

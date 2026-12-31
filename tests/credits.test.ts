@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  ARENA,
+  BIG_BOSS_RADIUS,
   BOSS_CREDIT_STANDARD_CHANCE,
   CREDIT_DROP_AMOUNT,
+  CREDIT_LOOT_CLEARANCE_PX,
   CREDIT_RADIUS,
   DEV_CREDIT_CHEAT_AMOUNT,
   ELITE_CREDIT_DROP_CHANCE,
   GEM_RADIUS,
   LOOT_SPREAD_MAX_PX,
   LOOT_SPREAD_MIN_PX,
+  MINI_BOSS_RADIUS,
   SCRAP_DRONE_ENEMY_ID,
   SCRAP_RADIUS,
 } from "../src/data";
@@ -21,10 +25,11 @@ import {
   spawnMiniBoss,
   stepGame,
 } from "../src/engine/simulation";
+import { persistEndedRun } from "../src/persistRun";
 import { createDefaultSave } from "../src/save/schema";
-import { applyRunCredits } from "../src/save/storage";
 import { formatCreditsGain, formatCreditsHud } from "../src/ui/format";
 import type { GameState } from "../src/engine/types";
+import type { StorageLike } from "../src/save/storage";
 
 function idle() {
   return { x: 0, y: 0, dash: false, interact: false };
@@ -43,21 +48,36 @@ function mockRolls(game: GameState, rolls: Array<number>): void {
   game.rng.next = () => rolls.shift() ?? 0.999;
 }
 
-function persistOnce(
-  save: ReturnType<typeof createDefaultSave>,
-  state: GameState,
-  recorded: { current: boolean },
-): ReturnType<typeof createDefaultSave> {
-  if (recorded.current) {
-    return save;
+function memoryStorage(): StorageLike {
+  const data = new Map<string, string>();
+  return {
+    getItem(key: string): string | null {
+      return data.get(key) ?? null;
+    },
+    setItem(key: string, value: string): void {
+      data.set(key, value);
+    },
+  };
+}
+
+function expectCreditClearOfLoot(game: GameState): void {
+  const credit = game.creditDrops[0] ?? null;
+  expect(credit).not.toBeNull();
+  if (!credit) {
+    return;
   }
-  recorded.current = true;
-  return applyRunCredits(save, {
-    credits: state.credits,
-    tier: state.tier,
-    miniBossFirstKill: state.runBossFirstKillClaimed.miniBoss,
-    bigBossFirstKill: state.runBossFirstKillClaimed.bigBoss,
-  });
+  expect(Math.abs(credit.x)).toBeLessThanOrEqual(ARENA.halfWidth - credit.radius + 0.01);
+  expect(Math.abs(credit.y)).toBeLessThanOrEqual(ARENA.halfHeight - credit.radius + 0.01);
+  for (const gem of game.gems) {
+    expect(Math.hypot(credit.x - gem.x, credit.y - gem.y)).toBeGreaterThanOrEqual(
+      credit.radius + gem.radius + CREDIT_LOOT_CLEARANCE_PX,
+    );
+  }
+  for (const scrap of game.scrapDrops) {
+    expect(Math.hypot(credit.x - scrap.x, credit.y - scrap.y)).toBeGreaterThanOrEqual(
+      credit.radius + scrap.radius + CREDIT_LOOT_CLEARANCE_PX,
+    );
+  }
 }
 
 describe("Crédits persistants", () => {
@@ -108,7 +128,7 @@ describe("Crédits persistants", () => {
     expect(creditDist).toBeLessThanOrEqual(LOOT_SPREAD_MAX_PX);
     expect(creditDist).toBeGreaterThanOrEqual(GEM_RADIUS + CREDIT_RADIUS);
     expect(Math.hypot(credit.x - scrap.x, credit.y - scrap.y)).toBeGreaterThanOrEqual(
-      CREDIT_RADIUS + SCRAP_RADIUS,
+      CREDIT_RADIUS + SCRAP_RADIUS + CREDIT_LOOT_CLEARANCE_PX,
     );
 
     const missed = createGame({ seed: 4103, autoSpawn: false });
@@ -137,6 +157,7 @@ describe("Crédits persistants", () => {
     stepGame(firstMini, idle(), FIXED_DT);
     expect(firstMini.creditDrops).toHaveLength(1);
     expect(firstMini.runBossFirstKillClaimed.miniBoss).toBe(true);
+    expectCreditClearOfLoot(firstMini);
 
     const secondMini = createGame({
       seed: 4105,
@@ -170,6 +191,7 @@ describe("Crédits persistants", () => {
     miniDrop.hp = 0;
     stepGame(secondMiniDrop, idle(), FIXED_DT);
     expect(secondMiniDrop.creditDrops).toHaveLength(1);
+    expectCreditClearOfLoot(secondMiniDrop);
 
     const palier2 = createGame({
       seed: 4107,
@@ -189,6 +211,7 @@ describe("Crédits persistants", () => {
     stepGame(palier2, idle(), FIXED_DT);
     expect(palier2.creditDrops).toHaveLength(1);
     expect(palier2.runBossFirstKillClaimed.miniBoss).toBe(true);
+    expectCreditClearOfLoot(palier2);
 
     const firstBig = createGame({ seed: 4108, autoSpawn: false });
     isolate(firstBig);
@@ -200,8 +223,69 @@ describe("Crédits persistants", () => {
     mockRolls(firstBig, [0.999, 0.999]);
     big.hp = 0;
     stepGame(firstBig, idle(), FIXED_DT);
-    expect(firstBig.creditDrops.length + firstBig.credits).toBeGreaterThanOrEqual(1);
+    expect(firstBig.status).toBe("victory");
+    expect(firstBig.credits).toBe(1);
+    expect(firstBig.creditDrops).toHaveLength(0);
     expect(firstBig.runBossFirstKillClaimed.bigBoss).toBe(true);
+  });
+
+  it("place le Crédit du Mini-boss et du Gros Boss hors des Scraps, y compris près du bord", () => {
+    const mini = createGame({ seed: 4113, autoSpawn: false });
+    isolate(mini);
+    const miniBoss = spawnMiniBoss(mini, 240, 0);
+    expect(miniBoss).not.toBeNull();
+    if (!miniBoss) {
+      return;
+    }
+    mockRolls(mini, [0.999, 0.999]);
+    miniBoss.hp = 0;
+    stepGame(mini, idle(), FIXED_DT);
+    expect(mini.scrapDrops.length).toBeGreaterThan(0);
+    expect(mini.creditDrops).toHaveLength(1);
+    expectCreditClearOfLoot(mini);
+
+    const big = createGame({ seed: 4114, autoSpawn: false });
+    isolate(big);
+    const bigBoss = spawnBigBoss(big, 280, 0);
+    expect(bigBoss).not.toBeNull();
+    if (!bigBoss) {
+      return;
+    }
+    mockRolls(big, [0.999, 0.999]);
+    bigBoss.hp = 0;
+    big.bigBossSpawned = false;
+    stepGame(big, idle(), FIXED_DT);
+    expect(big.status).toBe("playing");
+    expect(big.scrapDrops.length).toBeGreaterThan(0);
+    expect(big.creditDrops).toHaveLength(1);
+    expectCreditClearOfLoot(big);
+
+    const miniEdge = createGame({ seed: 4115, autoSpawn: false });
+    isolate(miniEdge);
+    const edgeMini = spawnMiniBoss(miniEdge, ARENA.halfWidth - MINI_BOSS_RADIUS, 0);
+    expect(edgeMini).not.toBeNull();
+    if (!edgeMini) {
+      return;
+    }
+    mockRolls(miniEdge, [0.999, 0.999]);
+    edgeMini.hp = 0;
+    stepGame(miniEdge, idle(), FIXED_DT);
+    expect(miniEdge.creditDrops).toHaveLength(1);
+    expectCreditClearOfLoot(miniEdge);
+
+    const bigEdge = createGame({ seed: 4116, autoSpawn: false });
+    isolate(bigEdge);
+    const edgeBig = spawnBigBoss(bigEdge, ARENA.halfWidth - BIG_BOSS_RADIUS, 0);
+    expect(edgeBig).not.toBeNull();
+    if (!edgeBig) {
+      return;
+    }
+    mockRolls(bigEdge, [0.999, 0.999]);
+    edgeBig.hp = 0;
+    bigEdge.bigBossSpawned = false;
+    stepGame(bigEdge, idle(), FIXED_DT);
+    expect(bigEdge.creditDrops).toHaveLength(1);
+    expectCreditClearOfLoot(bigEdge);
   });
 
   it("attire et ramasse un Crédit comme les autres loots, sans despawn", () => {
@@ -251,10 +335,12 @@ describe("Crédits persistants", () => {
     collectGroundCredits(death);
     expect(death.credits).toBe(3);
 
-    const recorded = { current: false };
-    let save = persistOnce(createDefaultSave(), death, recorded);
-    save = persistOnce(save, death, recorded);
-    expect(save.account.credits).toBe(3);
+    const storage = memoryStorage();
+    const first = persistEndedRun(createDefaultSave(), death, false, storage);
+    const second = persistEndedRun(first.save, death, first.recordedRunEnd, storage);
+    expect(first.save.account.credits).toBe(3);
+    expect(second.save.account.credits).toBe(3);
+    expect(second.save.stats.runs).toBe(1);
 
     const victory = createGame({ seed: 4111, autoSpawn: false });
     isolate(victory);
@@ -267,16 +353,20 @@ describe("Crédits persistants", () => {
     }
     stepGame(victory, idle(), FIXED_DT);
     expect(victory.status).toBe("victory");
-    expect(victory.credits).toBeGreaterThanOrEqual(2);
+    expect(victory.credits).toBe(2);
     expect(victory.creditDrops).toHaveLength(0);
-    const afterVictory = applyRunCredits(createDefaultSave(), {
-      credits: victory.credits,
-      tier: victory.tier,
-      miniBossFirstKill: victory.runBossFirstKillClaimed.miniBoss,
-      bigBossFirstKill: victory.runBossFirstKillClaimed.bigBoss,
-    });
-    expect(afterVictory.account.credits).toBe(victory.credits);
-    expect(afterVictory.account.bossFirstKillCredits.bigBossTiers).toEqual([1]);
+    const victoryStorage = memoryStorage();
+    const persisted = persistEndedRun(createDefaultSave(), victory, false, victoryStorage);
+    const persistedAgain = persistEndedRun(
+      persisted.save,
+      victory,
+      persisted.recordedRunEnd,
+      victoryStorage,
+    );
+    expect(persisted.save.account.credits).toBe(2);
+    expect(persistedAgain.save.account.credits).toBe(2);
+    expect(persisted.save.account.bossFirstKillCredits.bigBossTiers).toEqual([1]);
+    expect(persistedAgain.save.stats.runs).toBe(1);
   });
 
   it("ajoute +10 Crédits via l'outil dev pendant la run", () => {

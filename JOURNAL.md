@@ -31,7 +31,6 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 - Tempête d'éclairs : gemmes et Scraps ne sont plus attirés deux fois sur le tick d'impact
 - Tests de régression restaurés sous des noms thématiques
 - Code mort retiré (helpers de fondu de perk, cycle d'ID inutilisé, rayon Joker doublon)
-- Rapport : `PR40-REVIEW.md`
 - Version `0.1.25` (`prod.slice.iteration`, itération de Slice 1)
 
 ## PR #39 — Retrait barre doublon

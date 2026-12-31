@@ -8,6 +8,8 @@ import {
 import type { WeaponMasteryProgress } from "../data/mastery";
 import { CHASSIS_SELECT_ORDER } from "../data/chassis";
 import {
+  claimBossFirstKillCredit,
+  cloneBossFirstKillCredits,
   createDefaultBossFirstKillCredits,
   normalizeBossFirstKillTiers,
 } from "../data/credits";
@@ -24,8 +26,6 @@ import {
   SAVE_SCHEMA_VERSION,
   SAVE_SCHEMA_VERSION_V1,
   SAVE_STORAGE_KEY,
-  claimBossFirstKillCredit,
-  cloneBossFirstKillCredits,
   createDefaultSave,
   createDefaultWeaponProgress,
 } from "./schema";

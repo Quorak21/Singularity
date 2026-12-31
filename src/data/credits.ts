@@ -94,6 +94,9 @@ export const CREDIT_EDGE_COLOR = 0x7e_f0_e4;
 
 /** Angle de drop, distinct des Scraps (0), Nanoréparation (π) et perks (π/2). */
 export const CREDIT_DROP_ANGLE = -Math.PI / 2;
+export const CREDIT_PLACE_ANGLE_STEP = Math.PI / 6;
+export const CREDIT_PLACE_DISTANCES_PX: ReadonlyArray<number> = [16, 24, 32];
+export const CREDIT_LOOT_CLEARANCE_PX = 2;
 
 export const DEV_CREDIT_CHEAT_AMOUNT = 10;
 
