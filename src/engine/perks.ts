@@ -59,6 +59,7 @@ export function applyPlayerDamage(state: GameState, rawDamage: number): number {
     return 0;
   }
 
+  state.playerStruckThisTick = true;
   let leftover = incoming;
   const shield = activePerk(state, "bouclier");
   if (shield && shield.shieldHp > 0) {

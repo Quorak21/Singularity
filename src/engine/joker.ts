@@ -360,6 +360,15 @@ export function tickJoker(state: GameState, dt: number): void {
   state.activeJokers = survivors;
 }
 
+export function settleDemonOnVictory(state: GameState): void {
+  if (state.player.hp <= 0) {
+    return;
+  }
+  if (isJokerOutcomeActive(state, "demon") || livingDemon(state)) {
+    grantDemonSurvivalReward(state);
+  }
+}
+
 export function clearJokerOnRunEnd(state: GameState): void {
   if (isJokerOutcomeActive(state, "demon") || livingDemon(state)) {
     dismissDemon(state, false);

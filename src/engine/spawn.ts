@@ -16,6 +16,7 @@ import {
   APOCALYPSE_MAX_PURCHASES_PER_TICK,
   APOCALYPSE_SPAWN_MULT,
   DEMON_ENEMY_ID,
+  GOLDEN_MOB_ENEMY_ID,
   MAX_ENEMIES,
   MINI_BOSS_ENEMY_ID,
   MINI_BOSS_RADIUS,
@@ -281,7 +282,7 @@ export function currentEnemyCap(state: GameState): number {
 function capEnemyCount(state: GameState): number {
   let count = 0;
   for (const enemy of state.enemies) {
-    if (enemy.defId !== DEMON_ENEMY_ID) {
+    if (enemy.defId !== DEMON_ENEMY_ID && enemy.defId !== GOLDEN_MOB_ENEMY_ID && !enemy.challengeMarked) {
       count += 1;
     }
   }

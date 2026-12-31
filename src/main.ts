@@ -361,8 +361,8 @@ async function boot(): Promise<void> {
       }
 
       ui.updateHud(game);
-      audio.setPaused(game.status === "paused" || game.status === "levelup");
       audio.playCues(drainSfxCues(game));
+      audio.setPaused(game.status === "paused" || game.status === "levelup");
     },
     () => {
       renderer.draw(game);

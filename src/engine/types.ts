@@ -512,6 +512,7 @@ export interface GameState {
   nanorepairDropCooldownMs: number;
   perkDropCooldownMs: number;
   playerHpLostThisTick: number;
+  playerStruckThisTick: boolean;
   devPerkCycleId: PerkId | null;
   nextId: number;
   autoSpawn: boolean;

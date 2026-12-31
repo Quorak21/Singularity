@@ -6,7 +6,7 @@ Périmètre : code jouable après Anomalie gravitationnelle, sauvegarde protég�
 
 ## Verdict
 
-Le jeu était lançable. La review a trouvé un spawn du Démon collé à l'exo près du bord, des armes qui vidaient leurs tirs sur un chasseur invincible, un Jackpot et des Scraps de boss perdus à la Victoire, un Zéro dégât masqué par la Nanoréparation, des Scraps de défi hors arène, et des structures de map qui se superposaient. Ces points sont corrigés.
+Le jeu était lançable. La review a trouvé un spawn du Démon collé à l'exo près du bord, des armes qui vidaient leurs tirs sur un chasseur invincible, un Jackpot et des Scraps de boss perdus à la Victoire, un Zéro dégât masqué par la Nanoréparation ou le Bouclier, une charge de Tour radio à travers un mur, un **E** volé par un coffre pendant le Coffre éphémère, des Scraps de défi hors arène, et des structures de map qui se superposaient. Ces points sont corrigés.
 
 ## Bugs et failles corrigés
 
@@ -26,13 +26,31 @@ Correctif : Le Démon est ignoré par le ciblage, les chaînes, les drones et le
 
 La mort du Noyau Oméga figeait la run avant le ramassage. Les Scraps du boss, le Jackpot encore en cours et le loot au sol n'entraient pas dans le total. Le Démon restait affiché.
 
-Correctif : en fin de run, Jackpot soldé, Scraps au sol crédités, issues Joker et Démon retirés. Un ramassage de loot suit aussi les kills de Tempête d'éclairs.
+Correctif : en fin de run, Jackpot soldé, Scraps au sol crédités, issues Joker et Démon retirés. Si Le Démon est encore en chasse à la Victoire, la récompense de survie est accordée. Un ramassage de loot suit aussi les kills de Tempête d'éclairs.
 
 ### Zéro dégât masqué
 
-La Nanoréparation est ramassée avant le contact. Un soin puis un hit sur le même tick pouvaient laisser les PV au-dessus du snapshot et faire réussir le défi.
+La Nanoréparation est ramassée avant le contact. Un soin puis un hit sur le même tick pouvaient laisser les PV au-dessus du snapshot. Un hit entièrement absorbé par le Bouclier ne baissait pas les PV.
 
-Correctif : le défi échoue dès qu'un hit retire réellement des PV.
+Correctif : le défi échoue dès qu'un hit est réellement appliqué, Bouclier compris. Dash et `F1` restent sans effet.
+
+### Tour radio à travers un mur
+
+La charge ne regardait que la distance. Un mur dans le rayon permettait de charger à couvert.
+
+Correctif : ligne de vue exigée, comme pour les coffres et les terminaux. Pas de charge si l'exo est déjà à 0 PV.
+
+### E et Coffre éphémère
+
+Un coffre à Scraps plus proche volait **E**, même à 0 Scrap.
+
+Correctif : pendant ce défi, le coffre éphémère à portée passe en premier.
+
+### Plafond d'ennemis et défis
+
+Le Mob doré et la Horde marquée s'ajoutaient au-delà de `MAX_ENEMIES` et bloquaient ensuite le directeur.
+
+Correctif : ces unités de défi ne comptent plus dans le plafond.
 
 ### Scraps de défi hors arène
 
@@ -68,7 +86,7 @@ Correctif : scaling de palier seulement, comme les boss.
 
 - `npm run lint`
 - `npm run typecheck`
-- `npm test` — 414 tests, dont `tests/reviewPr40.test.ts`
+- `npm test` — 419 tests, dont `tests/reviewPr40.test.ts`
 - `npm run build`
 - Navigateur `http://127.0.0.1:5173` : titre, Hangar, Jouer, pause `Tab` + **Reprendre**
 
@@ -82,6 +100,8 @@ Correctif : scaling de palier seulement, comme les boss.
 4. **Placeholders modules** — réservés à la Slice 2.
 5. **Bouclier sans feedback de hit** — les PV ne bougent pas, donc pas de teinte / shake.
 6. **Tick de zone Brouilleur** — inchangé depuis PR #20.
+7. **Horde marquée après échec** — les chasseurs restent, démarqués. L'échec reste sans pénalité de Scraps.
+8. **SFX coffre + succès** — Tour radio et défi jouent encore le son d'ouverture de coffre avec leur cue dédiée.
 
 ## Fichiers touchés
 

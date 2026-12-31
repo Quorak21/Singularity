@@ -23,7 +23,7 @@ import {
 import { grantRunObject } from "./chests";
 import { spawnChestOpenFx } from "./fx";
 import { nextEntityId } from "./ids";
-import { isClearOfObstacles } from "./obstacles";
+import { hasClearObstaclePath, isClearOfObstacles } from "./obstacles";
 import { queueSfx } from "./sfx";
 import type { GameState, RadioTower } from "./types";
 
@@ -58,7 +58,10 @@ export function isPlayerInRadioTowerRange(state: GameState, tower: RadioTower): 
   const dx = state.player.x - tower.x;
   const dy = state.player.y - tower.y;
   const radius = tower.chargeRadius;
-  return dx * dx + dy * dy <= radius * radius;
+  if (dx * dx + dy * dy > radius * radius) {
+    return false;
+  }
+  return hasClearObstaclePath(state.obstacles, state.player.x, state.player.y, tower.x, tower.y);
 }
 
 function farEnoughFromTowers(state: GameState, x: number, y: number): boolean {
@@ -261,7 +264,7 @@ function tickTowerCharge(state: GameState, dt: number): void {
       tower.fadeOutMs = Math.max(0, tower.fadeOutMs - dtMs);
       continue;
     }
-    const inside = isPlayerInRadioTowerRange(state, tower);
+    const inside = state.player.hp > 0 && isPlayerInRadioTowerRange(state, tower);
     if (inside) {
       tower.charging = true;
       tower.chargeMs = Math.min(RADIO_TOWER_CHARGE_MS, tower.chargeMs + dtMs);

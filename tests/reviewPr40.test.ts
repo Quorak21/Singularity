@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  CAPACITOR_OBJECT_ID,
   DEMON_CONTACT_DAMAGE,
   DEMON_SPAWN_DIST,
   DEMON_SPAWN_MIN_DIST,
+  GOLDEN_MOB_ENEMY_ID,
   JACKPOT_ROLL_MS,
   MAP_STRUCTURE_CLEARANCE,
+  MAX_ENEMIES,
   PERK_LIFE_MS,
   RADIO_TOWER_CHARGE_RADIUS,
   RADIO_TOWER_SPAWN_MARGIN,
@@ -14,10 +17,11 @@ import { spawnChallengeTerminalNearPlayer } from "../src/engine/challengeTermina
 import { FIXED_DT } from "../src/engine/loop";
 import { startJackpotRoll } from "../src/engine/jackpot";
 import { livingDemon, startJokerOutcome } from "../src/engine/joker";
-import { forceJackpotNearPlayer, spawnJokerNearPlayer } from "../src/engine/perks";
+import { activateTimedPerk, forceJackpotNearPlayer, spawnJokerNearPlayer } from "../src/engine/perks";
 import { spawnRadioTowerNearPlayer } from "../src/engine/radioTower";
+import { currentEnemyCap } from "../src/engine/spawn";
 import { createGame, spawnBigBoss, spawnEnemy, stepGame } from "../src/engine/simulation";
-import type { GameState } from "../src/engine/types";
+import type { GameState, ObstacleState } from "../src/engine/types";
 
 function idle(interact = false) {
   return { x: 0, y: 0, dash: false, interact };
@@ -273,5 +277,115 @@ describe("PR 40 — review et stabilisation", () => {
     expect(earlyDemon?.contactDamage).toBeCloseTo(DEMON_CONTACT_DAMAGE);
     expect(lateDemon?.contactDamage).toBeCloseTo(earlyDemon?.contactDamage ?? 0);
     expect(DEMON_SPAWN_DIST).toBe(600);
+  });
+
+  it("récompense la survie du Démon si le Noyau Oméga tombe pendant la chasse", () => {
+    const game = createGame({ seed: 4014, autoSpawn: false });
+    isolate(game);
+    startJokerOutcome(game, "demon");
+    const objectsBefore = game.runObjects[CAPACITOR_OBJECT_ID] ?? 0;
+    const boss = spawnBigBoss(game, 400, 0);
+    if (boss) {
+      boss.hp = 0;
+    }
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.status).toBe("victory");
+    expect(livingDemon(game)).toBeUndefined();
+    expect(game.runObjects[CAPACITOR_OBJECT_ID] ?? 0).toBeGreaterThan(objectsBefore);
+    expect(game.scraps).toBeGreaterThan(0);
+  });
+
+  it("empêche de charger une Tour radio à travers un obstacle", () => {
+    const game = createGame({ seed: 4015, autoSpawn: false });
+    isolate(game);
+    const tower = spawnRadioTowerNearPlayer(game);
+    expect(tower).not.toBeNull();
+    if (!tower) {
+      return;
+    }
+    const wall: ObstacleState = {
+      id: 77,
+      kind: "wall",
+      x: tower.x + 50,
+      y: tower.y,
+      halfWidth: 12,
+      halfHeight: 80,
+    };
+    game.obstacles = [wall];
+    game.player.x = tower.x + 100;
+    game.player.y = tower.y;
+    stepMs(game, 1500);
+    expect(tower.chargeMs).toBe(0);
+    expect(tower.charging).toBe(false);
+  });
+
+  it("fait échouer Zéro dégât quand le Bouclier absorbe un hit", () => {
+    const game = createGame({ seed: 4016, autoSpawn: false });
+    isolate(game);
+    game.player.hp = 100;
+    game.player.maxHp = 100;
+    game.forcedChallengeId = "noDamage";
+    const terminal = spawnChallengeTerminalNearPlayer(game);
+    expect(terminal).not.toBeNull();
+    if (!terminal) {
+      return;
+    }
+    game.player.x = terminal.x;
+    game.player.y = terminal.y;
+    stepGame(game, idle(true), FIXED_DT);
+    activateTimedPerk(game, "bouclier");
+    spawnEnemy(game, "scrapDrone", game.player.x, game.player.y);
+    const hp = game.player.hp;
+    stepGame(game, idle(), FIXED_DT);
+    expect(game.player.hp).toBe(hp);
+    expect(game.activeChallenge).toBeNull();
+    expect(game.challengeBanner).toBe("fail");
+  });
+
+  it("ouvre le coffre éphémère avec E même si un coffre à Scraps est plus proche", () => {
+    const game = createGame({ seed: 4017, autoSpawn: false });
+    isolate(game);
+    game.forcedChallengeId = "ephemeralChest";
+    const terminal = spawnChallengeTerminalNearPlayer(game);
+    expect(terminal).not.toBeNull();
+    if (!terminal) {
+      return;
+    }
+    game.player.x = terminal.x;
+    game.player.y = terminal.y;
+    stepGame(game, idle(true), FIXED_DT);
+    const ephemeral = game.ephemeralChest;
+    expect(ephemeral).not.toBeNull();
+    if (!ephemeral) {
+      return;
+    }
+    game.scraps = 0;
+    game.chests = [{ id: 701, x: ephemeral.x + 8, y: ephemeral.y, radius: 18 }];
+    game.player.x = ephemeral.x;
+    game.player.y = ephemeral.y;
+    stepGame(game, idle(true), FIXED_DT);
+    expect(game.activeChallenge).toBeNull();
+    expect(game.challengeBanner).toBe("success");
+    expect(game.chestsOpened).toBe(0);
+  });
+
+  it("ne compte pas le Mob doré ni la Horde marquée dans le plafond d'ennemis", () => {
+    const game = createGame({ seed: 4018, autoSpawn: false });
+    isolate(game);
+    for (let i = 0; i < MAX_ENEMIES; i += 1) {
+      spawnEnemy(game, "scrapDrone", 400 + (i % 20) * 8, 400 + Math.floor(i / 20) * 8);
+    }
+    expect(currentEnemyCap(game)).toBe(MAX_ENEMIES);
+    game.forcedChallengeId = "goldenMob";
+    const terminal = spawnChallengeTerminalNearPlayer(game);
+    expect(terminal).not.toBeNull();
+    if (!terminal) {
+      return;
+    }
+    game.player.x = terminal.x;
+    game.player.y = terminal.y;
+    stepGame(game, idle(true), FIXED_DT);
+    expect(game.enemies.some((enemy) => enemy.defId === GOLDEN_MOB_ENEMY_ID)).toBe(true);
+    expect(game.enemies.length).toBeGreaterThan(MAX_ENEMIES);
   });
 });

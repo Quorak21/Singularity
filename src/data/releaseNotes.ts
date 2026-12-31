@@ -9,7 +9,7 @@ export interface ReleaseNoteEntry {
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
   {
     title: "Review et stabilisation",
-    detail: "Le Démon apparaît à distance même près du bord et n'attire plus les tirs. Jackpot et Scraps au sol sont crédités en fin de run. Zéro dégât échoue dès qu'un hit retire des PV. Tours, terminaux, coffres et hordes se placent sans se superposer.",
+    detail: "Le Démon apparaît à distance même près du bord et n'attire plus les tirs. Jackpot et Scraps au sol sont crédités en fin de run. Zéro dégât échoue dès qu'un hit arrive. La Tour radio se charge seulement en ligne de vue. Tours, terminaux, coffres et hordes se placent sans se superposer.",
   },
   {
     title: "Retrait barre doublon",

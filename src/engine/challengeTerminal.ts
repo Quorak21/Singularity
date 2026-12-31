@@ -549,6 +549,10 @@ export function tryInteractChallenge(state: GameState, interact: boolean): boole
   const terminal = findNearestTerminalInRange(state);
   const chest = state.ephemeralChest;
   const chestInRange = chest && isPlayerInEphemeralChestRange(state, chest) ? chest : null;
+  if (state.activeChallenge?.id === "ephemeralChest" && chestInRange) {
+    succeedChallenge(state);
+    return true;
+  }
   const scrap = findNearestChestInRange(state);
 
   let bestKind: "terminal" | "ephemeral" | "scrap" | null = null;
@@ -629,7 +633,7 @@ function tickActiveChallenge(state: GameState, dt: number): void {
   challenge.remainingMs = Math.max(0, challenge.remainingMs - dtMs);
 
   if (challenge.id === "noDamage") {
-    if (state.playerHpLostThisTick > 0) {
+    if (state.playerStruckThisTick || state.playerHpLostThisTick > 0) {
       failChallenge(state);
       return;
     }

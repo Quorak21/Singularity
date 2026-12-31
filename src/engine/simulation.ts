@@ -166,6 +166,7 @@ import {
   jokerRunXpFactor,
   surpuissanceDamageFactor,
   surpuissanceSizeFactor,
+  settleDemonOnVictory,
   tickJoker,
 } from "./joker";
 import { pulseTravelLifeSeconds } from "./weaponRuntime";
@@ -405,6 +406,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     nanorepairDropCooldownMs: 0,
     perkDropCooldownMs: 0,
     playerHpLostThisTick: 0,
+    playerStruckThisTick: false,
     devPerkCycleId: null,
     nextId: 1,
     autoSpawn: options.autoSpawn ?? true,
@@ -469,6 +471,7 @@ function finalizeRunEnd(state: GameState): void {
 }
 
 function completeVictory(state: GameState): void {
+  settleDemonOnVictory(state);
   finalizeRunEnd(state);
   state.status = "victory";
   queueSfx(state, "victory");
@@ -1883,6 +1886,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
 
   state.timeMs += dt * 1000;
   state.playerHpLostThisTick = 0;
+  state.playerStruckThisTick = false;
   state.player.dashCooldownMs = Math.max(0, state.player.dashCooldownMs - dt * 1000);
   state.nanorepairDropCooldownMs = Math.max(0, state.nanorepairDropCooldownMs - dt * 1000);
   tickPerkDropCooldown(state, dt);

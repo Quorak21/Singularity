@@ -6,8 +6,11 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 
 - Review du code jouable après gravité, sauvegarde protégée, feedback de hit, Tour radio, Terminaux de défi, perks au sol, Jackpot et Joker
 - Le Démon ne se clamp plus sur l'exo près du bord ; spawn minimal respecté ; armes et projectiles l'ignorent
-- Victoire : Le Démon et les issues Joker sont retirés ; Scraps au sol et Jackpot encore en cours sont crédités
-- Zéro dégât : un hit qui retire des PV fait échouer le défi même si une Nanoréparation soigne sur le même tick
+- Victoire : Le Démon et les issues Joker sont retirés ; survie du Démon récompensée ; Scraps au sol et Jackpot encore en cours sont crédités
+- Zéro dégât : un hit fait échouer le défi, y compris s'il est absorbé par le Bouclier ou masqué par une Nanoréparation
+- Tour radio : la charge exige une ligne de vue, comme les coffres et les terminaux
+- Coffre éphémère : **E** l'ouvre en priorité pendant ce défi
+- Mob doré et Horde marquée hors plafond d'ennemis du directeur
 - Scraps de défi / Jackpot / Démon restent dans l'arène et hors obstacles
 - Tours radio, Terminaux, coffres et coffre éphémère respectent un écart minimal ; la Horde marquée respecte les zones d'exclusion
 - Palier Jackpot / issue Joker forcés `F2` expirés ne fuitent plus sur le drop suivant
