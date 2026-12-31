@@ -786,16 +786,6 @@ function drawRadioTower(
         alpha: 0.98 * fade,
       });
     }
-    const barW = 42;
-    const barH = 6;
-    const barX = tower.x - barW / 2;
-    const barY = tower.y + body + 14;
-    gfx.rect(barX, barY, barW, barH);
-    gfx.fill({ color: RADIO_TOWER_TRACK_COLOR, alpha: 0.9 * fade });
-    if (ratio > 0) {
-      gfx.rect(barX, barY, barW * ratio, barH);
-      gfx.fill({ color: RADIO_TOWER_PROGRESS_COLOR, alpha: 0.98 * fade });
-    }
   }
 }
 

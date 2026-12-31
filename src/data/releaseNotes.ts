@@ -1,4 +1,4 @@
-export const GAME_VERSION = "0.0.38";
+export const GAME_VERSION = "0.0.39";
 
 export interface ReleaseNoteEntry {
   title: string;
@@ -7,6 +7,10 @@ export interface ReleaseNoteEntry {
 
 /** Changelog rapide des évolutions jouables récentes. */
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "Retrait barre doublon",
+    detail: "La Tour radio n'affiche plus la barre de charge sous le sprite. L'anneau de charge reste l'indicateur dans le monde ; la barre HUD Tour radio est inchangée.",
+  },
   {
     title: "Joker",
     detail: "Le Joker rejoint les perks au sol, très rare, non aspiré par l'aimant. Au ramassage : Surpuissance, Apocalypse, Le Démon (45 s) ou Médoc mystère. Un second Joker ajoute une issue encore inactive ; les effets s'empilent. La bannière d'issue reste ~5 s, puis disparaît en fondu.",

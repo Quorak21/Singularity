@@ -16,6 +16,11 @@ Slice 0 jouable : exo-squelettes, armes, roster, maîtrise, Hangar, lisibilité 
 
 ## Slice 1 — Map, coffres, boss, events
 
+### PR #39 — Retrait barre doublon
+
+- Tour radio : retirer la barre de charge sous le sprite ; l’anneau reste l’indicateur
+- HUD inchangé
+
 ### PR #40 — Review et stabilisation
 
 - Review du code jouable après perks au sol, perk Scraps et Joker
