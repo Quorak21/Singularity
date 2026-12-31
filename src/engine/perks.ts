@@ -10,7 +10,6 @@ import {
   PERK_LIFE_MS,
   PERK_LOOT_CLEARANCE_PX,
   PERK_PICKUP_PAD,
-  PERK_RADIUS,
   PERK_SPEED_BONUS,
   PERK_TOAST_LIFE_MS,
   formatPerkPickupToast,
@@ -18,6 +17,8 @@ import {
   isMiniBossId,
   perkDef,
   perkDropChance,
+  perkDropRadius,
+  perkIdFromRoll,
   perkShieldHp,
 } from "../data";
 import type { PerkId } from "../data/perks";
@@ -27,6 +28,7 @@ import { spawnRunToast } from "./fx";
 import { nextEntityId } from "./ids";
 import { incomingPlayerDamage } from "./mastery";
 import { distSq } from "./math";
+import { startJackpotRoll } from "./jackpot";
 import { isClearOfObstacles, placeClearOfObstacles } from "./obstacles";
 import type { ActivePerk, EnemyState, GameState, PerkDrop } from "./types";
 
@@ -110,8 +112,12 @@ function perkPlacementClear(state: GameState, x: number, y: number, radius: numb
   );
 }
 
-function placePerkDrop(state: GameState, originX: number, originY: number): { x: number; y: number } {
-  const radius = PERK_RADIUS;
+function placePerkDrop(
+  state: GameState,
+  originX: number,
+  originY: number,
+  radius: number,
+): { x: number; y: number } {
   const headings = [
     PERK_DROP_ANGLE,
     PERK_DROP_ANGLE + Math.PI,
@@ -139,8 +145,7 @@ function placePerkDrop(state: GameState, originX: number, originY: number): { x:
 }
 
 function pickPerkId(state: GameState): PerkId {
-  const picked = state.rng.pick(PERK_IDS);
-  return picked;
+  return perkIdFromRoll(state.rng.next());
 }
 
 export function spawnPerkDrop(
@@ -152,13 +157,14 @@ export function spawnPerkDrop(
   if (state.perks.length >= MAX_GROUND_PERKS) {
     return null;
   }
-  const position = placePerkDrop(state, originX, originY);
+  const radius = perkDropRadius(perkId);
+  const position = placePerkDrop(state, originX, originY, radius);
   const drop: PerkDrop = {
     id: nextEntityId(state),
     perkId,
     x: position.x,
     y: position.y,
-    radius: PERK_RADIUS,
+    radius,
     lifeMs: PERK_LIFE_MS,
   };
   state.perks.push(drop);
@@ -226,6 +232,10 @@ function activatePerk(state: GameState, id: PerkId): void {
 }
 
 function pickupPerk(state: GameState, drop: PerkDrop): void {
+  if (drop.perkId === "jackpot") {
+    startJackpotRoll(state);
+    return;
+  }
   activatePerk(state, drop.perkId);
   spawnRunToast(
     state,
@@ -234,6 +244,14 @@ function pickupPerk(state: GameState, drop: PerkDrop): void {
     formatPerkPickupToast(drop.perkId),
     PERK_TOAST_LIFE_MS,
   );
+}
+
+export function forceJackpotNearPlayer(state: GameState): PerkDrop | null {
+  if (state.status !== "playing") {
+    return null;
+  }
+  state.forcedJackpotTier = "jackpot";
+  return spawnPerkNearPlayer(state, "jackpot");
 }
 
 export function tickGroundPerks(state: GameState, dt: number): void {

@@ -154,6 +154,7 @@ import {
   tickGroundPerks,
   tickPerkDropCooldown,
 } from "./perks";
+import { settleJackpotPayout, tickJackpot } from "./jackpot";
 import { pulseTravelLifeSeconds } from "./weaponRuntime";
 import { applyRunXp } from "./xp";
 import {
@@ -363,6 +364,11 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     ephemeralChest: null,
     challengeBanner: null,
     challengeBannerMs: 0,
+    jackpotRoll: null,
+    jackpotCoins: [],
+    jackpotBanner: null,
+    jackpotBannerMs: 0,
+    forcedJackpotTier: null,
     spawnBudget: SPAWN_DIRECTOR.startingBudget,
     specialistBudget: SPAWN_DIRECTOR.startingSpecialistBudget,
     pendingSpawnId: null,
@@ -436,6 +442,7 @@ function resetCameraShake(state: GameState): void {
 }
 
 function completeVictory(state: GameState): void {
+  settleJackpotPayout(state);
   state.status = "victory";
   queueSfx(state, "victory");
   resetCameraShake(state);
@@ -500,9 +507,11 @@ export function jumpRunTimeToMiniBossNear(state: GameState): boolean {
 
 function resolveRunClock(state: GameState): void {
   if (state.status === "victory") {
+    settleJackpotPayout(state);
     return;
   }
   if (state.player.hp <= 0 || state.status === "gameover") {
+    settleJackpotPayout(state);
     queueSfx(state, "gameOver");
     state.status = "gameover";
     resetCameraShake(state);
@@ -523,6 +532,7 @@ function haltIfRunStopped(state: GameState): boolean {
   if (state.status === "playing") {
     return false;
   }
+  settleJackpotPayout(state);
   resolveRunClock(state);
   return true;
 }
@@ -1864,6 +1874,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   updateNanorepairs(state, dt);
   updateScraps(state, dt);
   tickGroundPerks(state, dt);
+  tickJackpot(state, dt);
   applyContactDamage(state, dt);
   if (haltIfRunStopped(state)) {
     return;

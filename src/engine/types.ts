@@ -5,7 +5,7 @@ import type { DynamicEventId } from "../data/events";
 import type { LevelUpChoice, ObstacleKind, WeaponKind } from "../data/types";
 import type { SfxId } from "../data/sfx";
 import type { ChallengeId } from "../data/challengeTerminal";
-import type { PerkId } from "../data/perks";
+import type { JackpotSymbolId, JackpotTierId, PerkId } from "../data/perks";
 import type { Rng } from "./rng";
 
 export type RunStatus = "playing" | "paused" | "levelup" | "gameover" | "victory";
@@ -163,6 +163,28 @@ export interface ActivePerk {
   durationMs: number;
   shieldHp: number;
   shieldMaxHp: number;
+}
+
+export interface JackpotRoll {
+  remainingMs: number;
+  durationMs: number;
+  elapsedMs: number;
+  tier: JackpotTierId;
+  amount: number;
+  reels: [JackpotSymbolId, JackpotSymbolId, JackpotSymbolId];
+  payoutDone: boolean;
+}
+
+export interface JackpotCoin {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  groundY: number;
+  bounces: number;
+  lifeMs: number;
+  maxLifeMs: number;
 }
 
 export interface ChestState {
@@ -452,6 +474,11 @@ export interface GameState {
   ephemeralChest: EphemeralChest | null;
   challengeBanner: ChallengeBannerKind | null;
   challengeBannerMs: number;
+  jackpotRoll: JackpotRoll | null;
+  jackpotCoins: Array<JackpotCoin>;
+  jackpotBanner: string | null;
+  jackpotBannerMs: number;
+  forcedJackpotTier: JackpotTierId | null;
   spawnBudget: number;
   specialistBudget: number;
   pendingSpawnId: string | null;

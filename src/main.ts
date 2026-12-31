@@ -12,6 +12,7 @@ import {
   spawnMiniBossNearPlayer,
   spawnBigBossNearPlayer,
   spawnPerkNearPlayer,
+  forceJackpotNearPlayer,
   stepGame,
   togglePause,
   drainSfxCues,
@@ -201,6 +202,13 @@ async function boot(): Promise<void> {
         return;
       }
       spawnPerkNearPlayer(game);
+      requireUi().updateHud(game);
+    },
+    onDevForceJackpot: () => {
+      if (!game || game.status !== "playing") {
+        return;
+      }
+      forceJackpotNearPlayer(game);
       requireUi().updateHud(game);
     },
     getAudioSettings: () => audio.getSettings(),
