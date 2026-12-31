@@ -1,4 +1,8 @@
-export const GAME_VERSION = "0.0.40";
+/** `prod.slice.iteration` — prod `0` avant la v1 ; l'itération repart à `01` à chaque slice. */
+export const GAME_VERSION_PROD = 0;
+export const GAME_VERSION_SLICE = 1;
+export const GAME_VERSION_ITERATION = 25;
+export const GAME_VERSION = `${GAME_VERSION_PROD}.${GAME_VERSION_SLICE}.${String(GAME_VERSION_ITERATION).padStart(2, "0")}`;
 
 export interface ReleaseNoteEntry {
   title: string;
@@ -9,7 +13,7 @@ export interface ReleaseNoteEntry {
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
   {
     title: "Review et stabilisation",
-    detail: "Le Démon apparaît à distance même près du bord et n'attire plus les tirs. Jackpot et Scraps au sol sont crédités en fin de run. Zéro dégât échoue dès qu'un hit arrive. La Tour radio se charge seulement en ligne de vue. Tours, terminaux, coffres et hordes se placent sans se superposer.",
+    detail: "Le Démon apparaît à distance même près du bord et n'attire plus les tirs. Jackpot et Scraps au sol sont crédités en fin de run. Zéro dégât échoue dès qu'un hit arrive. La Tour radio se charge seulement en ligne de vue. Le Tireur n'a plus de plafond maxAlive. Le Bouclier affiche le feedback de hit même si les PV ne bougent pas.",
   },
   {
     title: "Retrait barre doublon",

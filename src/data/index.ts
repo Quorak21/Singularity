@@ -422,7 +422,14 @@ export {
   nextChallengeTerminalBossWindowResumeMs,
 } from "./challengeTerminal";
 export type { ChallengeDef, ChallengeId } from "./challengeTerminal";
-export { CHANGELOG, GAME_VERSION, ROADMAP_MILESTONES } from "./releaseNotes";
+export {
+  CHANGELOG,
+  GAME_VERSION,
+  GAME_VERSION_ITERATION,
+  GAME_VERSION_PROD,
+  GAME_VERSION_SLICE,
+  ROADMAP_MILESTONES,
+} from "./releaseNotes";
 export type { ReleaseNoteEntry } from "./releaseNotes";
 export {
   DEFAULT_DIFFICULTY_TIER,

@@ -86,7 +86,7 @@ Correctif : scaling de palier seulement, comme les boss.
 
 - `npm run lint`
 - `npm run typecheck`
-- `npm test` — 419 tests, dont `tests/reviewPr40.test.ts`
+- `npm test` — 402 tests, dont `tests/reviewPr40.test.ts`
 - `npm run build`
 - Navigateur `http://127.0.0.1:5173` : titre, Hangar, Jouer, pause `Tab` + **Reprendre**
 
@@ -95,13 +95,11 @@ Correctif : scaling de palier seulement, comme les boss.
 À traiter dans les PR suivantes, sans bloquer la slice actuelle :
 
 1. **Relais sans `maxAlive`** — voulu. Apocalypse (plafond 350) accentue la saturation.
-2. **Tireur `maxAlive` 10** — Apocalypse multiplie le budget, pas le plafond de Tireurs.
-3. **Arc Tesla / Drones Orbitaux à travers les obstacles** — voulu depuis la PR #26.
-4. **Placeholders modules** — réservés à la Slice 2.
-5. **Bouclier sans feedback de hit** — les PV ne bougent pas, donc pas de teinte / shake.
-6. **Tick de zone Brouilleur** — inchangé depuis PR #20.
-7. **Horde marquée après échec** — les chasseurs restent, démarqués. L'échec reste sans pénalité de Scraps.
-8. **SFX coffre + succès** — Tour radio et défi jouent encore le son d'ouverture de coffre avec leur cue dédiée.
+2. **Arc Tesla / Drones Orbitaux à travers les obstacles** — voulu depuis la PR #26.
+3. **Placeholders modules** — réservés à la Slice 2.
+4. **Tick de zone Brouilleur** — inchangé depuis PR #20.
+5. **Horde marquée après échec** — les chasseurs restent, démarqués. L'échec reste sans pénalité de Scraps.
+6. **SFX coffre + succès** — Tour radio et défi jouent encore le son d'ouverture de coffre avec leur cue dédiée.
 
 ## Fichiers touchés
 

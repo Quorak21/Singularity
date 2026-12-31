@@ -43,6 +43,7 @@ Séparer les données du moteur. Une nouvelle arme, un ennemi ou un exo-squelett
 Chaque PR doit laisser le jeu **lançable et jouable**. Pas de PR « moteur seulement » sans boucle visible.
 
 - Une PR = un incrément clair (fondation, 3 armes, 3 ennemis, etc.).
+- Version : `prod.slice.iteration` (ex. `0.1.25`). `prod` reste `0` avant la v1 ; `slice` est la slice en cours ; `iteration` compte les incréments de cette slice, sur 2 chiffres, et repart à `01` à chaque nouvelle slice (`0.2.01`). Les n° de PR restent internes.
 - Mettre à jour `ROADMAP.md` si le découpage change.
 - Ajouter ou ajuster les tests Vitest de la logique touchée.
 - Vérifier `npm run lint`, `npm run typecheck`, `npm test` et `npm run build` avant de proposer la PR.

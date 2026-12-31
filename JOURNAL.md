@@ -15,9 +15,11 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 - Tours radio, Terminaux, coffres et coffre éphémère respectent un écart minimal ; la Horde marquée respecte les zones d'exclusion
 - Palier Jackpot / issue Joker forcés `F2` expirés ne fuitent plus sur le drop suivant
 - Contact du Démon : scaling de palier seulement, sans multiplicateur temporel
+- Tireur sans plafond `maxAlive`, comme le Chasseur
+- Bouclier : teinte, popup, recul et shake même si les PV ne bougent pas
 - Code mort retiré (helpers de fondu de perk, cycle d'ID inutilisé, rayon Joker doublon)
 - Rapport : `PR40-REVIEW.md`
-- Version `0.0.40`
+- Version `0.1.25` (`prod.slice.iteration`, itération de Slice 1)
 
 ## PR #39 — Retrait barre doublon
 
@@ -113,7 +115,6 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 - Save : IDs connus seulement, XP de maîtrise plafonnée au palier courant, `highestUnlockedTier` borné, stats bornées à `MAX_SAFE_INTEGER`
 - Titre : actions Jouer / Hangar / reset visibles sur petit écran ; double-clic ne confirme plus la remise à zéro
 - Code mort retiré (exports d'événements, agrégat Élite, couleurs de barres boss inutilisées)
-- Rapport : `PR30-REVIEW.md`
 - Version `0.0.30`
 
 ## PR #29 — Événement dynamique : Panne énergétique
@@ -212,7 +213,6 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 - Plafonds loot / zones Brouilleur, grille d’arène statique, pause / coffres / Game Over toujours lançables en 1 clic
 - Dash : i-frames sur toute la durée, dernière frame comprise ; contact pendant le dash pose le cooldown sans dégâts
 - Victoire à 20:00 dès 72 000 ticks ; Game Over gèle les FX ; ennemis empilés se séparent ; `schemaVersion: "1"` conservé
-- Rapport : `PR20-REVIEW.md`
 
 ## PR #19 — Coffres à Scraps
 

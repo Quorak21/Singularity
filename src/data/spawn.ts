@@ -47,7 +47,6 @@ export const SPAWN_DIRECTOR: SpawnDirectorDef = {
       unlockTimeMs: 35_000,
       spawnWeight: 2,
       spawnClass: "mass",
-      maxAlive: 10,
     },
     {
       enemyId: "sniper",

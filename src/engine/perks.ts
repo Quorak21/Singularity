@@ -61,9 +61,10 @@ export function applyPlayerDamage(state: GameState, rawDamage: number): number {
 
   state.playerStruckThisTick = true;
   let leftover = incoming;
+  let absorbed = 0;
   const shield = activePerk(state, "bouclier");
   if (shield && shield.shieldHp > 0) {
-    const absorbed = Math.min(shield.shieldHp, leftover);
+    absorbed = Math.min(shield.shieldHp, leftover);
     shield.shieldHp -= absorbed;
     leftover -= absorbed;
     if (shield.shieldHp <= 0) {
@@ -74,7 +75,7 @@ export function applyPlayerDamage(state: GameState, rawDamage: number): number {
 
   if (leftover <= 0) {
     pruneExpiredPerks(state);
-    return 0;
+    return absorbed;
   }
 
   const before = state.player.hp;
@@ -84,7 +85,7 @@ export function applyPlayerDamage(state: GameState, rawDamage: number): number {
     state.playerHpLostThisTick += lost;
   }
   pruneExpiredPerks(state);
-  return lost;
+  return absorbed + lost;
 }
 
 function pruneExpiredPerks(state: GameState): void {
