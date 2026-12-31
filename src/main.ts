@@ -13,12 +13,16 @@ import {
   spawnBigBossNearPlayer,
   spawnPerkNearPlayer,
   forceJackpotNearPlayer,
+  spawnJokerNearPlayer,
+  cycleForcedJokerOutcome,
   stepGame,
   togglePause,
   drainSfxCues,
 } from "./engine";
 import type { GameState } from "./engine/types";
 import { cameraShakeOffset } from "./engine/fx";
+import { medocVisualFade } from "./engine/joker";
+import { MEDOC_SATURATE, medocHueDegrees, medocSwayOffset } from "./data";
 import { createAudioPlayer } from "./audio";
 import { createRenderer } from "./render/renderer";
 import {
@@ -54,9 +58,17 @@ function applyScreenShake(state: GameState | null): void {
     state.status === "gameover" ||
     state.status === "victory";
   const offset = frozen || !state ? { x: 0, y: 0 } : cameraShakeOffset(state);
-  const x = offset.x === 0 ? 0 : offset.x;
-  const y = offset.y === 0 ? 0 : offset.y;
+  const fade = frozen || !state ? 0 : medocVisualFade(state);
+  const sway = fade > 0 && state ? medocSwayOffset(state.timeMs, fade) : { x: 0, y: 0 };
+  const x = offset.x + sway.x;
+  const y = offset.y + sway.y;
   mountApp.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  if (!state || fade <= 0) {
+    mountGame.style.filter = "";
+    return;
+  }
+  const hue = medocHueDegrees(state.timeMs, fade);
+  mountGame.style.filter = `hue-rotate(${hue.toFixed(2)}deg) saturate(${(1 - (1 - MEDOC_SATURATE) * fade).toFixed(3)})`;
 }
 
 async function boot(): Promise<void> {
@@ -209,6 +221,20 @@ async function boot(): Promise<void> {
         return;
       }
       forceJackpotNearPlayer(game);
+      requireUi().updateHud(game);
+    },
+    onDevSpawnJoker: () => {
+      if (!game || game.status !== "playing") {
+        return;
+      }
+      spawnJokerNearPlayer(game);
+      requireUi().updateHud(game);
+    },
+    onDevCycleJoker: () => {
+      if (!game || game.status !== "playing") {
+        return;
+      }
+      cycleForcedJokerOutcome(game);
       requireUi().updateHud(game);
     },
     getAudioSettings: () => audio.getSettings(),

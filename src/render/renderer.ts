@@ -84,6 +84,9 @@ import {
   CHALLENGE_TERMINAL_BODY_COLOR,
   CHALLENGE_TERMINAL_CORE_COLOR,
   CHALLENGE_TERMINAL_FRAME_COLOR,
+  DEMON_ACCENT_COLOR,
+  DEMON_CORE_COLOR,
+  DEMON_ENEMY_ID,
   GOLDEN_MOB_ENEMY_ID,
   challengeTerminalVisualFade,
   formatChallengeInteractPrompt,
@@ -94,7 +97,10 @@ import {
   JACKPOT_AMBER_COLOR,
   JACKPOT_CORE_COLOR,
   JACKPOT_GOLD_COLOR,
+  SURPUISSANCE_AURA_COLOR,
+  SURPUISSANCE_AURA_CORE,
 } from "../data";
+import { isJokerOutcomeActive, surpuissanceSizeFactor } from "../engine/joker";
 import { perkGroundVisual } from "../engine/perks";
 import { jackpotCoinFade, jackpotDisplayFade, jackpotReelOffset, jackpotReelStopped, jackpotReelSymbol } from "../engine/jackpot";
 import type { JackpotSymbolId, PerkId } from "../data/perks";
@@ -207,12 +213,13 @@ function drawPerkGift(
   const def = perkDef(perkId);
   const size = radius * (0.72 + 0.28 * fade);
   const jackpot = perkId === "jackpot";
-  gfx.circle(x, y + 3, size + (jackpot ? 14 : 10));
-  gfx.fill({ color: def.color, alpha: (jackpot ? glow + 0.08 : glow) * fade });
+  const large = jackpot || perkId === "joker";
+  gfx.circle(x, y + 3, size + (large ? 16 : 10));
+  gfx.fill({ color: def.color, alpha: (large ? glow + 0.1 : glow) * fade });
   gfx.roundRect(x - size, y - size * 0.78, size * 2, size * 1.62, 5);
   gfx.fill({ color: def.color, alpha: 0.96 * fade });
   gfx.roundRect(x - size, y - size * 0.78, size * 2, size * 1.62, 5);
-  gfx.stroke({ width: jackpot ? 2.8 : 2.2, color: def.coreColor, alpha: 0.9 * fade });
+  gfx.stroke({ width: large ? 2.8 : 2.2, color: def.coreColor, alpha: 0.9 * fade });
   gfx.rect(x - 3.2, y - size * 0.78, 6.4, size * 1.62);
   gfx.fill({ color: def.ribbonColor, alpha: 0.95 * fade });
   gfx.rect(x - size, y - 3.2, size * 2, 6.4);
@@ -250,6 +257,19 @@ function drawPerkGift(
     gfx.lineTo(x - 7.5, y - 3);
     gfx.closePath();
     gfx.stroke({ width: 2.2, color: def.coreColor, alpha: 0.95 * fade });
+  } else if (perkId === "joker") {
+    const arcCx = x;
+    const arcCy = y - 1.5;
+    const arcR = 6.4;
+    const arcStart = Math.PI * 1.05;
+    gfx.moveTo(arcCx + Math.cos(arcStart) * arcR, arcCy + Math.sin(arcStart) * arcR);
+    gfx.arc(arcCx, arcCy, arcR, arcStart, Math.PI * 2.15);
+    gfx.stroke({ width: 2.4, color: def.coreColor, alpha: 0.96 * fade });
+    gfx.moveTo(x + 5.4, y + 1.2);
+    gfx.lineTo(x, y + 5.2);
+    gfx.stroke({ width: 2.4, color: def.coreColor, alpha: 0.96 * fade });
+    gfx.circle(x, y + 9.2, 1.7);
+    gfx.fill({ color: def.coreColor, alpha: 0.96 * fade });
   } else {
     gfx.circle(x, y + 2, 8.4);
     gfx.fill({ color: def.coreColor, alpha: 0.92 * fade });
@@ -1184,15 +1204,16 @@ function drawChainBolt(
   },
   bolt: ChainBolt,
   timeMs: number,
+  sizeFactor = 1,
 ): void {
   const fade = bolt.lifeMs / bolt.maxLifeMs;
   const tier = bolt.overclockTier ?? 0;
   const style = overclockNeonStyle(tier);
   const pulse = neonPulse(timeMs, style.pulse);
   const accent = overclockNeonAccent("teslaArc", bolt.color);
-  const outerWidth = tier <= 0 ? 5 : 5 + style.ringWidth;
+  const outerWidth = (tier <= 0 ? 5 : 5 + style.ringWidth) * sizeFactor;
   const outerAlpha = tier <= 0 ? 0.28 + 0.35 * fade : Math.min(1, (0.42 + 0.4 * fade) * pulse);
-  const coreWidth = tier <= 0 ? 2 : 2.2 + tier * 0.25;
+  const coreWidth = (tier <= 0 ? 2 : 2.2 + tier * 0.25) * sizeFactor;
   const coreColor = style.chromatic ? 0xff_ff_ff : 0xf4_fd_ff;
 
   for (let i = 0; i < bolt.points.length - 1; i += 1) {
@@ -1721,7 +1742,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     }
 
     for (const bolt of state.chains) {
-      drawChainBolt(projectilesGfx, bolt, state.timeMs);
+      drawChainBolt(projectilesGfx, bolt, state.timeMs, surpuissanceSizeFactor(state));
     }
 
     for (const beam of state.lasers) {
@@ -1856,7 +1877,51 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
         enemiesGfx.fill({ color: CHALLENGE_GOLDEN_CORE_COLOR, alpha: 0.95 });
       }
 
-      if (def?.shape === "omega") {
+      if (def?.shape === "demon" || enemy.defId === DEMON_ENEMY_ID) {
+        enemiesGfx.circle(enemy.x, enemy.y, enemy.radius + 10);
+        enemiesGfx.fill({ color: DEMON_ACCENT_COLOR, alpha: 0.16 });
+        enemiesGfx.poly([
+          enemy.x,
+          enemy.y - enemy.radius * 1.12,
+          enemy.x + enemy.radius * 0.92,
+          enemy.y - enemy.radius * 0.18,
+          enemy.x + enemy.radius * 0.62,
+          enemy.y + enemy.radius * 0.92,
+          enemy.x - enemy.radius * 0.62,
+          enemy.y + enemy.radius * 0.92,
+          enemy.x - enemy.radius * 0.92,
+          enemy.y - enemy.radius * 0.18,
+        ]);
+        enemiesGfx.fill({ color, alpha: 0.97 });
+        enemiesGfx.poly([
+          enemy.x - enemy.radius * 0.42,
+          enemy.y - enemy.radius * 0.08,
+          enemy.x - enemy.radius * 0.18,
+          enemy.y + enemy.radius * 0.12,
+          enemy.x - enemy.radius * 0.5,
+          enemy.y + enemy.radius * 0.18,
+        ]);
+        enemiesGfx.fill({ color: DEMON_CORE_COLOR, alpha: 0.95 });
+        enemiesGfx.poly([
+          enemy.x + enemy.radius * 0.42,
+          enemy.y - enemy.radius * 0.08,
+          enemy.x + enemy.radius * 0.18,
+          enemy.y + enemy.radius * 0.12,
+          enemy.x + enemy.radius * 0.5,
+          enemy.y + enemy.radius * 0.18,
+        ]);
+        enemiesGfx.fill({ color: DEMON_CORE_COLOR, alpha: 0.95 });
+        enemiesGfx.moveTo(enemy.x - enemy.radius * 0.38, enemy.y - enemy.radius * 0.72);
+        enemiesGfx.lineTo(enemy.x - enemy.radius * 0.18, enemy.y - enemy.radius * 1.18);
+        enemiesGfx.lineTo(enemy.x - enemy.radius * 0.02, enemy.y - enemy.radius * 0.62);
+        enemiesGfx.fill({ color: DEMON_ACCENT_COLOR, alpha: 0.95 });
+        enemiesGfx.moveTo(enemy.x + enemy.radius * 0.38, enemy.y - enemy.radius * 0.72);
+        enemiesGfx.lineTo(enemy.x + enemy.radius * 0.18, enemy.y - enemy.radius * 1.18);
+        enemiesGfx.lineTo(enemy.x + enemy.radius * 0.02, enemy.y - enemy.radius * 0.62);
+        enemiesGfx.fill({ color: DEMON_ACCENT_COLOR, alpha: 0.95 });
+        enemiesGfx.circle(enemy.x, enemy.y + enemy.radius * 0.28, enemy.radius * 0.16);
+        enemiesGfx.fill({ color: 0x1a_04_08, alpha: 0.95 });
+      } else if (def?.shape === "omega") {
         const phase2 = enemy.maxHp > 0 && enemy.hp / enemy.maxHp < 0.5;
         const body = phase2 ? BIG_BOSS_PHASE2_COLOR : color;
         const accent = phase2 ? BIG_BOSS_PHASE2_ACCENT : BIG_BOSS_ACCENT_COLOR;
@@ -2140,6 +2205,13 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     const knock = playerHitKnockOffset(state);
     const drawX = player.x + knock.x;
     const drawY = player.y + knock.y;
+    if (isJokerOutcomeActive(state, "surpuissance")) {
+      const aura = player.radius + 16;
+      playerGfx.circle(drawX, drawY, aura);
+      playerGfx.fill({ color: SURPUISSANCE_AURA_COLOR, alpha: 0.14 });
+      playerGfx.circle(drawX, drawY, aura);
+      playerGfx.stroke({ width: 2.2, color: SURPUISSANCE_AURA_CORE, alpha: 0.38 });
+    }
     const shield = state.activePerks.find((perk) => perk.id === "bouclier" && perk.remainingMs > 0);
     if (shield) {
       const shieldFade = shield.remainingMs < 1800 ? Math.max(0.28, shield.remainingMs / 1800) : 1;
@@ -2248,7 +2320,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
           droneIndex,
           droneCount,
         );
-        const radius = Math.max(4, weapon.droneRadius);
+        const radius = Math.max(4, weapon.droneRadius * surpuissanceSizeFactor(state));
         playerGfx.circle(drone.x, drone.y, radius + 4);
         playerGfx.fill({ color: weapon.color, alpha: 0.22 });
         playerGfx.poly([

@@ -29,6 +29,7 @@ import { nextEntityId } from "./ids";
 import { incomingPlayerDamage } from "./mastery";
 import { distSq } from "./math";
 import { startJackpotRoll } from "./jackpot";
+import { pickupJoker } from "./joker";
 import { isClearOfObstacles, placeClearOfObstacles } from "./obstacles";
 import type { ActivePerk, EnemyState, GameState, PerkDrop } from "./types";
 
@@ -211,7 +212,10 @@ function nextCycle(current: PerkId): PerkId {
   return PERK_IDS[(index + 1) % PERK_IDS.length] ?? "surchargeMoteur";
 }
 
-function activatePerk(state: GameState, id: PerkId): void {
+export function activateTimedPerk(state: GameState, id: PerkId): void {
+  if (id === "jackpot" || id === "joker") {
+    return;
+  }
   const def = perkDef(id);
   const existing = state.activePerks.find((perk) => perk.id === id);
   const shieldHp = id === "bouclier" ? perkShieldHp(state.player.maxHp) : 0;
@@ -236,7 +240,11 @@ function pickupPerk(state: GameState, drop: PerkDrop): void {
     startJackpotRoll(state);
     return;
   }
-  activatePerk(state, drop.perkId);
+  if (drop.perkId === "joker") {
+    pickupJoker(state);
+    return;
+  }
+  activateTimedPerk(state, drop.perkId);
   spawnRunToast(
     state,
     state.player.x,
@@ -252,6 +260,16 @@ export function forceJackpotNearPlayer(state: GameState): PerkDrop | null {
   }
   state.forcedJackpotTier = "jackpot";
   return spawnPerkNearPlayer(state, "jackpot");
+}
+
+export function spawnJokerNearPlayer(state: GameState): PerkDrop | null {
+  if (state.status !== "playing") {
+    return null;
+  }
+  if (state.devJokerOutcome) {
+    state.forcedJokerOutcome = state.devJokerOutcome;
+  }
+  return spawnPerkNearPlayer(state, "joker");
 }
 
 export function tickGroundPerks(state: GameState, dt: number): void {
@@ -298,7 +316,8 @@ export function perkGroundVisual(
 ): { bobY: number; glow: number; fade: number; ringRatio: number; showRing: boolean } {
   const fade = drop.lifeMs >= PERK_FADE_MS ? 1 : Math.max(0, drop.lifeMs / PERK_FADE_MS);
   const bobY = Math.sin(timeMs / 420 + drop.id * 0.7) * 3.4;
-  const glow = 0.26 + 0.08 * Math.sin(timeMs / 560 + drop.id);
+  const glowPeriod = drop.perkId === "joker" ? 920 : 560;
+  const glow = 0.26 + 0.08 * Math.sin(timeMs / glowPeriod + drop.id);
   return {
     bobY,
     glow,

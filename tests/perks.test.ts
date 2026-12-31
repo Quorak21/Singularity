@@ -91,7 +91,8 @@ describe("Perks au sol", () => {
     expect(PERKS.cadenceMax.durationMs).toBe(10_000);
     expect(PERKS.bouclier.durationMs).toBe(12_000);
     expect(PERKS.jackpot.durationMs).toBe(0);
-    expect(PERK_IDS).toHaveLength(4);
+    expect(PERK_IDS).toHaveLength(5);
+    expect(PERK_IDS).toContain("joker");
     expect(PERK_SPEED_BONUS).toBe(0.4);
     expect(PERK_CADENCE_BONUS).toBe(0.5);
     expect(PERK_SHIELD_HP_RATIO).toBe(0.3);

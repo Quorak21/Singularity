@@ -1,4 +1,6 @@
-export type PerkId = "surchargeMoteur" | "cadenceMax" | "bouclier" | "jackpot";
+import { PERK_JOKER_DROP_WEIGHT } from "./joker";
+
+export type PerkId = "surchargeMoteur" | "cadenceMax" | "bouclier" | "jackpot" | "joker";
 
 export type TimedPerkId = "surchargeMoteur" | "cadenceMax" | "bouclier";
 
@@ -24,7 +26,7 @@ export interface JackpotTierDef {
   packets: number;
 }
 
-export const PERK_IDS: ReadonlyArray<PerkId> = ["surchargeMoteur", "cadenceMax", "bouclier", "jackpot"];
+export const PERK_IDS: ReadonlyArray<PerkId> = ["surchargeMoteur", "cadenceMax", "bouclier", "jackpot", "joker"];
 
 export const TIMED_PERK_IDS: ReadonlyArray<TimedPerkId> = ["surchargeMoteur", "cadenceMax", "bouclier"];
 
@@ -61,6 +63,14 @@ export const PERKS: Record<PerkId, PerkDef> = {
     coreColor: 0xff_f4_c4,
     ribbonColor: 0xc4_86_12,
   },
+  joker: {
+    id: "joker",
+    name: "Joker",
+    durationMs: 0,
+    color: 0x3a_14_62,
+    coreColor: 0xd8_c4_ff,
+    ribbonColor: 0x6a_32_a8,
+  },
 };
 
 /** Chances de drop au kill. Les Élites et les boss ont un taux plus élevé. */
@@ -72,12 +82,15 @@ export const PERK_BIG_BOSS_DROP_CHANCE = 0.42;
 /** Part des drops de perk qui sont un Jackpot. Plus rare que les 3 autres. */
 export const PERK_JACKPOT_DROP_WEIGHT = 0.15;
 
+export { PERK_JOKER_DROP_WEIGHT } from "./joker";
+
 export const PERK_DROP_COOLDOWN_MS = 7000;
 export const MAX_GROUND_PERKS = 3;
 export const PERK_LIFE_MS = 30_000;
 export const PERK_FADE_MS = 5000;
 export const PERK_RADIUS = 22;
 export const JACKPOT_PERK_RADIUS = 28;
+export const JOKER_DROP_RADIUS = 32;
 export const PERK_PICKUP_PAD = 2;
 export const PERK_DROP_SPREAD_PX = 38;
 export const PERK_DROP_ANGLE = Math.PI / 2;
@@ -143,7 +156,13 @@ export function perkDef(id: PerkId): PerkDef {
 }
 
 export function isPerkId(value: string): value is PerkId {
-  return value === "surchargeMoteur" || value === "cadenceMax" || value === "bouclier" || value === "jackpot";
+  return (
+    value === "surchargeMoteur" ||
+    value === "cadenceMax" ||
+    value === "bouclier" ||
+    value === "jackpot" ||
+    value === "joker"
+  );
 }
 
 export function isTimedPerkId(value: PerkId): value is TimedPerkId {
@@ -155,6 +174,9 @@ export function isJackpotTierId(value: string): value is JackpotTierId {
 }
 
 export function perkDropRadius(id: PerkId): number {
+  if (id === "joker") {
+    return JOKER_DROP_RADIUS;
+  }
   return id === "jackpot" ? JACKPOT_PERK_RADIUS : PERK_RADIUS;
 }
 
@@ -173,10 +195,13 @@ export function perkDropChance(isElite: boolean, isMiniBoss: boolean, isBigBoss:
 
 export function perkIdFromRoll(roll: number): PerkId {
   const clamped = Math.min(0.999999, Math.max(0, roll));
-  if (clamped >= 1 - PERK_JACKPOT_DROP_WEIGHT) {
+  if (clamped >= 1 - PERK_JOKER_DROP_WEIGHT) {
+    return "joker";
+  }
+  if (clamped >= 1 - PERK_JOKER_DROP_WEIGHT - PERK_JACKPOT_DROP_WEIGHT) {
     return "jackpot";
   }
-  const span = 1 - PERK_JACKPOT_DROP_WEIGHT;
+  const span = 1 - PERK_JOKER_DROP_WEIGHT - PERK_JACKPOT_DROP_WEIGHT;
   const t = span <= 0 ? 0 : clamped / span;
   const index = Math.min(TIMED_PERK_IDS.length - 1, Math.floor(t * TIMED_PERK_IDS.length));
   return TIMED_PERK_IDS[index] ?? "surchargeMoteur";

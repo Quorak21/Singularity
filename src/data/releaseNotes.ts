@@ -1,4 +1,4 @@
-export const GAME_VERSION = "0.0.37";
+export const GAME_VERSION = "0.0.38";
 
 export interface ReleaseNoteEntry {
   title: string;
@@ -7,6 +7,10 @@ export interface ReleaseNoteEntry {
 
 /** Changelog rapide des évolutions jouables récentes. */
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "Joker",
+    detail: "Le Joker rejoint les perks au sol, très rare, non aspiré par l'aimant. Au ramassage : Surpuissance, Apocalypse, Le Démon (45 s) ou Médoc mystère. Un second Joker ajoute une issue encore inactive ; les effets s'empilent. La bannière d'issue reste ~5 s, puis disparaît en fondu.",
+  },
   {
     title: "Perk Scraps jackpot",
     detail: "Le Jackpot rejoint les perks au sol, plus rare. Au ramassage, 3 rouleaux tournent 1,5 s sans pause, puis une gerbe de Scraps tombe au sol. Le résultat reste 3 s, puis disparaît en fondu. Petit gain, Gros gain ou JACKPOT, montants liés au prix du coffre et au temps de run.",
@@ -91,10 +95,6 @@ export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
 
 /** Roadmap grossière pour les testeurs. */
 export const ROADMAP_MILESTONES: ReadonlyArray<ReleaseNoteEntry> = [
-  {
-    title: "Joker",
-    detail: "Drop rare non aspiré par l'aimant à XP. Premier effet : doubler les perks précédents.",
-  },
   {
     title: "Méta, Ateliers et Crédits",
     detail: "Crédits persistants, raretés, modules, Tâches, ateliers et casier.",

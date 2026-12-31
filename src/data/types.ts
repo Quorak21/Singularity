@@ -50,10 +50,19 @@ export type EnemyBehavior =
   | "support"
   | "jam"
   | "flee"
+  | "demon"
   | "miniboss"
   | "boss";
 
-export type EnemyShape = "triangle" | "diamond" | "chevron" | "hexagon" | "octagon" | "crusher" | "omega";
+export type EnemyShape =
+  | "triangle"
+  | "diamond"
+  | "chevron"
+  | "hexagon"
+  | "octagon"
+  | "crusher"
+  | "omega"
+  | "demon";
 
 export interface EnemyRangedDef {
   preferredRange: number;

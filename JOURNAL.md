@@ -2,6 +2,14 @@
 
 Historique des PR mergées, de la plus récente à la plus ancienne.
 
+## PR #38 — Joker
+
+- **Joker** : 5ᵉ perk au sol, très rare (~4 % des drops de perk). Même plafond de **3** cadeaux, **30 s** max au sol, ramassage au contact. **Non aspiré** par l’aimant à XP. Visuel : gros cadeau violet sombre, symbole `?`, halo doux
+- Au ramassage, une issue parmi 4, bannière centrée calme (~**5 s**, puis fondu) avec le nom et une ligne : **Surpuissance** (**20 s**, dégâts ×2, projectiles / Arc Tesla / Drones plus larges, aura chaude), **Apocalypse** (**20 s**, spawn ×10, plafond **350**, kills ×3 XP et ×3 Scraps, fenêtres boss inchangées), **Le Démon** (**45 s**, chasseur invincible à ~85 % de la marche, contact lourd, Dash et `F1` protègent), **Médoc mystère** (**60 s**, contrôles inversés, teinte lente, balancement doux, XP ×2)
+- Un second Joker tire une issue **pas encore active** ; les issues **s’empilent** (ex. Démon + Apocalypse). Si les 4 sont déjà actives, celle au temps restant le plus court est prolongée. Chaque issue a son chrono HUD compact, empilé à gauche sous les PV / XP ; la bannière d’annonce reste en haut au centre. Les bannières se suivent. Les événements dynamiques continuent ; Le Démon ignore recul, gravité, panne et dégâts. Si l’exo survit au Démon : Scraps ≈ **4** coffres + un objet de la pool. Mort : Game Over normal
+- `F2` : **Spawn Joker** et **Joker : <issue>** (cycle, aléatoire par défaut)
+- Version `0.0.38`
+
 ## PR #37 — Perk Scraps jackpot
 
 - **Jackpot** : 4ᵉ perk au sol, plus rare (~15 % des drops de perk). Même plafond de **3** cadeaux, **30 s** max au sol, ramassage au contact. Visuel : gros cadeau doré, distinct des 3 autres

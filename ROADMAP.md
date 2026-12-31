@@ -16,12 +16,6 @@ Slice 0 jouable : exo-squelettes, armes, roster, maîtrise, Hangar, lisibilité 
 
 ## Slice 1 — Map, coffres, boss, events
 
-### PR #38 — Joker
-
-- Drop rare, **non aspiré** par l’aimant à XP
-- Premier effet : doubler les perks précédents
-- Autres issues ensuite si besoin de rester petit : Apocalypse, Le Démon, Médoc mystère (1 min)
-
 ### PR #40 — Review et stabilisation
 
 - Review du code jouable après perks au sol, perk Scraps et Joker
