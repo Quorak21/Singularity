@@ -1,7 +1,7 @@
 /** `prod.slice.iteration` — prod `0` avant la v1 ; l'itération repart à `01` à chaque slice. */
 export const GAME_VERSION_PROD = 0;
-export const GAME_VERSION_SLICE = 1;
-export const GAME_VERSION_ITERATION = 25;
+export const GAME_VERSION_SLICE = 2;
+export const GAME_VERSION_ITERATION = 1;
 export const GAME_VERSION = `${GAME_VERSION_PROD}.${GAME_VERSION_SLICE}.${String(GAME_VERSION_ITERATION).padStart(2, "0")}`;
 
 export interface ReleaseNoteEntry {
@@ -11,6 +11,10 @@ export interface ReleaseNoteEntry {
 
 /** Changelog rapide des évolutions jouables récentes. */
 export const CHANGELOG: ReadonlyArray<ReleaseNoteEntry> = [
+  {
+    title: "Crédits persistants",
+    detail: "Les Élites lâchent parfois 1 Crédit. Mini-boss et Gros Boss en donnent 1 au premier kill d'un palier, puis au taux standard. Les Crédits restent au sol, se ramassent comme le loot, et s'ajoutent au solde même en cas de mort.",
+  },
   {
     title: "Review et stabilisation",
     detail: "Le Démon apparaît à distance même près du bord, varie son point d'apparition et n'attire plus les tirs. Survivre à sa chasse est récompensé. Jackpot et Scraps au sol sont crédités en fin de run. Zéro dégât échoue dès qu'un hit arrive après activation. La Tour radio se charge seulement en ligne de vue. Le Tireur est plafonné à 22 simultanés. Le Bouclier affiche le feedback de hit même si les PV ne bougent pas.",

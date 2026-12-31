@@ -67,6 +67,18 @@ export function formatScrapsHud(scraps: number): string {
   return `Scraps ${Math.max(0, Math.floor(scraps))}`;
 }
 
+export function formatCreditsHud(credits: number): string {
+  return `Crédits ${Math.max(0, Math.floor(credits))}`;
+}
+
+export function formatCreditsGain(credits: number): string {
+  return `+${Math.max(0, Math.floor(credits))} Crédits`;
+}
+
+export function formatCreditsBalance(credits: number): string {
+  return `Crédits ${Math.max(0, Math.floor(credits))}`;
+}
+
 export function formatChestPrompt(cost: number, ready: boolean): string {
   return formatScrapChestPrompt(cost, ready);
 }

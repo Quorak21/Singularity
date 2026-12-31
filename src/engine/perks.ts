@@ -111,6 +111,7 @@ function perkPlacementClear(state: GameState, x: number, y: number, radius: numb
   return (
     !lootTooClose(x, y, radius, state.gems) &&
     !lootTooClose(x, y, radius, state.scrapDrops) &&
+    !lootTooClose(x, y, radius, state.creditDrops) &&
     !lootTooClose(x, y, radius, state.nanorepairs) &&
     !lootTooClose(x, y, radius, state.perks)
   );

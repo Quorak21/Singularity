@@ -7,6 +7,7 @@ import type { SfxId } from "../data/sfx";
 import type { ChallengeId } from "../data/challengeTerminal";
 import type { JackpotSymbolId, JackpotTierId, PerkId } from "../data/perks";
 import type { JokerOutcomeId } from "../data/joker";
+import type { BossFirstKillCredits } from "../data/credits";
 import type { Rng } from "./rng";
 
 export type RunStatus = "playing" | "paused" | "levelup" | "gameover" | "victory";
@@ -147,6 +148,19 @@ export interface ScrapState {
   value: number;
   radius: number;
   lifeMs?: number;
+}
+
+export interface CreditDrop {
+  id: number;
+  x: number;
+  y: number;
+  value: number;
+  radius: number;
+}
+
+export interface RunBossFirstKillClaimed {
+  miniBoss: boolean;
+  bigBoss: boolean;
 }
 
 export interface PerkDrop {
@@ -435,6 +449,7 @@ export interface GameState {
   timeMs: number;
   kills: number;
   scraps: number;
+  credits: number;
   chestsOpened: number;
   runObjects: Record<string, number>;
   level: number;
@@ -452,6 +467,7 @@ export interface GameState {
   gems: Array<GemState>;
   nanorepairs: Array<NanorepairState>;
   scrapDrops: Array<ScrapState>;
+  creditDrops: Array<CreditDrop>;
   perks: Array<PerkDrop>;
   activePerks: Array<ActivePerk>;
   chests: Array<ChestState>;
@@ -528,6 +544,8 @@ export interface GameState {
   runXpFactor: number;
   tier: number;
   highestUnlockedTier: number;
+  bossFirstKillCredits: BossFirstKillCredits;
+  runBossFirstKillClaimed: RunBossFirstKillClaimed;
 }
 
 export interface CreateGameOptions {
@@ -539,4 +557,5 @@ export interface CreateGameOptions {
   chassisMastery?: Record<string, ChassisMasteryProgress>;
   tier?: number;
   highestUnlockedTier?: number;
+  bossFirstKillCredits?: BossFirstKillCredits;
 }

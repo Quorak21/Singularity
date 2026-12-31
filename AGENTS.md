@@ -68,6 +68,6 @@ npm test
 ## Sauvegarde
 
 - Clé `localStorage` : `singularity.save`
-- `schemaVersion: 1` dès la Slice 0
-- Stats déjà persistées : runs, kills, meilleur temps
+- `schemaVersion: 2` : migration depuis la v1 (Crédits à 0, progression intacte)
+- Stats déjà persistées : runs, kills, meilleur temps, Crédits, premiers kills Mini-boss / Gros Boss par palier
 - Emplacements déjà prévus : XP d’armes, Overclock, XP d’exo-squelette, paliers, bonus partagés

@@ -29,6 +29,7 @@ import {
   PLAYER_HIT_TINT_HOLD_RATIO,
   PLAYER_HIT_TINT_MS,
   PLAYER_HURT_POPUP_LIFE_MS,
+  CREDIT_COLOR,
   SCRAP_CHEST_RING_LIFE_MS,
   SCRAP_COLOR,
 } from "../data";
@@ -258,6 +259,10 @@ export function spawnGemAbsorb(state: GameState, x: number, y: number): void {
 
 export function spawnScrapAbsorb(state: GameState, x: number, y: number): void {
   spawnRing(state, x, y, "pickup", 3.5, GEM_ABSORB_LIFE_MS, SCRAP_COLOR);
+}
+
+export function spawnCreditAbsorb(state: GameState, x: number, y: number): void {
+  spawnRing(state, x, y, "pickup", 3.5, GEM_ABSORB_LIFE_MS, CREDIT_COLOR);
 }
 
 export function spawnChestOpenFx(

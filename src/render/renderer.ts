@@ -41,6 +41,9 @@ import {
   SCRAP_CHEST_CORE_COLOR,
   SCRAP_CHEST_CORE_READY_COLOR,
   SCRAP_CHEST_FRAME_COLOR,
+  CREDIT_COLOR,
+  CREDIT_CORE_COLOR,
+  CREDIT_EDGE_COLOR,
   SCRAP_COLOR,
   SCRAP_CORE_COLOR,
   SCRAP_HOLE_COLOR,
@@ -1271,6 +1274,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
   const zonesGfx = new Graphics();
   const gemsGfx = new Graphics();
   const scrapsGfx = new Graphics();
+  const creditsGfx = new Graphics();
   const chestsGfx = new Graphics();
   const nanorepairsGfx = new Graphics();
   const perksGfx = new Graphics();
@@ -1291,6 +1295,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     zonesGfx,
     gemsGfx,
     scrapsGfx,
+    creditsGfx,
     chestsGfx,
     nanorepairsGfx,
     perksGfx,
@@ -1460,6 +1465,7 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
     obstaclesGfx.clear();
     gemsGfx.clear();
     scrapsGfx.clear();
+    creditsGfx.clear();
     chestsGfx.clear();
     nanorepairsGfx.clear();
     perksGfx.clear();
@@ -1613,6 +1619,20 @@ export async function createRenderer(host: HTMLElement): Promise<GameRenderer> {
       scrapsGfx.fill({ color: SCRAP_HOLE_COLOR, alpha: 0.96 });
       scrapsGfx.poly(regularPolygonPoints(scrap.x, scrap.y, scrap.radius, 6, -Math.PI / 2));
       scrapsGfx.stroke({ width: 1.15, color: SCRAP_CORE_COLOR, alpha: 0.88 });
+    }
+
+    for (const credit of state.creditDrops) {
+      if (!inView(credit.x, credit.y, credit.radius + 4)) {
+        continue;
+      }
+      const halfW = credit.radius * 1.15;
+      const halfH = credit.radius * 0.78;
+      creditsGfx.roundRect(credit.x - halfW, credit.y - halfH, halfW * 2, halfH * 2, 2.2);
+      creditsGfx.fill({ color: CREDIT_COLOR, alpha: 0.96 });
+      creditsGfx.roundRect(credit.x - halfW, credit.y - halfH, halfW * 2, halfH * 2, 2.2);
+      creditsGfx.stroke({ width: 1.2, color: CREDIT_EDGE_COLOR, alpha: 0.9 });
+      creditsGfx.circle(credit.x, credit.y, Math.max(1.8, credit.radius * 0.28));
+      creditsGfx.fill({ color: CREDIT_CORE_COLOR, alpha: 0.95 });
     }
 
     const chestCost = getScrapChestCost(state.chestsOpened);

@@ -157,6 +157,8 @@ import {
 } from "./perks";
 import { settleJackpotPayout, tickJackpot } from "./jackpot";
 import { collectGroundScraps } from "./scrapBurst";
+import { collectGroundCredits, maybeDropCredit, updateCredits } from "./credits";
+import { cloneBossFirstKillCredits, createDefaultBossFirstKillCredits } from "../data/credits";
 import {
   clearJokerOnRunEnd,
   invertMoveIfMedoc,
@@ -189,6 +191,7 @@ export {
   spawnBigBoss,
   spawnBigBossNearPlayer,
 } from "./spawn";
+export { addDevCredits, collectGroundCredits } from "./credits";
 export {
   livingMiniBoss,
   miniBossChargeCorridor,
@@ -308,6 +311,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     timeMs: 0,
     kills: 0,
     scraps: 0,
+    credits: 0,
     chestsOpened: 0,
     runObjects: {},
     level: 1,
@@ -346,6 +350,7 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     gems: [],
     nanorepairs: [],
     scrapDrops: [],
+    creditDrops: [],
     perks: [],
     activePerks: [],
     chests: [],
@@ -422,6 +427,10 @@ export function createGame(options: CreateGameOptions = {}): GameState {
     runXpFactor: 1,
     tier,
     highestUnlockedTier,
+    bossFirstKillCredits: cloneBossFirstKillCredits(
+      options.bossFirstKillCredits ?? createDefaultBossFirstKillCredits(),
+    ),
+    runBossFirstKillClaimed: { miniBoss: false, bigBoss: false },
   };
 
   applySharedBonusesToChassis(state, state.sharedBonuses);
@@ -466,6 +475,7 @@ function resetCameraShake(state: GameState): void {
 function finalizeRunEnd(state: GameState): void {
   settleJackpotPayout(state);
   collectGroundScraps(state);
+  collectGroundCredits(state);
   clearJokerOnRunEnd(state);
 }
 
@@ -1488,6 +1498,7 @@ function killEnemy(state: GameState, enemy: EnemyState): void {
   mergeOldestLoot(state.gems, MAX_GEMS, GEM_RADIUS, GEM_PILE_RADIUS_MAX);
   maybeDropNanorepair(state, enemy.x, enemy.y);
   maybeDropScrap(state, enemy);
+  maybeDropCredit(state, enemy);
   maybeDropPerk(state, enemy);
   spawnDeathShards(state, enemy);
   if (isMiniBossEnemy(enemy)) {
@@ -1921,6 +1932,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
   updateGems(state, dt);
   updateNanorepairs(state, dt);
   updateScraps(state, dt);
+  updateCredits(state, dt);
   tickGroundPerks(state, dt);
   tickJackpot(state, dt);
   applyContactDamage(state, dt);
@@ -1940,6 +1952,7 @@ export function stepGame(state: GameState, input: MoveInput, dt: number): void {
     resolveDeadEnemies(state);
     updateGems(state, dt, false);
     updateScraps(state, dt, false);
+    updateCredits(state, dt, false);
   }
   if (haltIfRunStopped(state)) {
     return;

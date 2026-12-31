@@ -1,5 +1,6 @@
 import "./style.css";
 import {
+  addDevCredits,
   addDevScraps,
   applyUpgrade,
   createGame,
@@ -26,6 +27,7 @@ import { MEDOC_SATURATE, medocHueDegrees, medocSwayOffset } from "./data";
 import { createAudioPlayer } from "./audio";
 import { createRenderer } from "./render/renderer";
 import {
+  applyRunCredits,
   applyRunMastery,
   applyRunResult,
   applyVictoryTierUnlock,
@@ -106,6 +108,12 @@ async function boot(): Promise<void> {
     recordedRunEnd = true;
     save = applyRunResult(save, { kills: state.kills, timeMs: state.timeMs });
     save = applyRunMastery(save, state.weaponMastery, state.chassisMastery);
+    save = applyRunCredits(save, {
+      credits: state.credits,
+      tier: state.tier,
+      miniBossFirstKill: state.runBossFirstKillClaimed.miniBoss,
+      bigBossFirstKill: state.runBossFirstKillClaimed.bigBoss,
+    });
     if (state.status === "victory") {
       const unlocked = applyVictoryTierUnlock(save, state.tier);
       save = unlocked.save;
@@ -132,6 +140,7 @@ async function boot(): Promise<void> {
       chassisMastery: save.chassis,
       tier: save.account.selectedTier,
       highestUnlockedTier: save.account.highestUnlockedTier,
+      bossFirstKillCredits: save.account.bossFirstKillCredits,
     });
     const ui = requireUi();
     ui.showRun();
@@ -246,6 +255,16 @@ async function boot(): Promise<void> {
     },
     onDevAddScraps: () => {
       if (!game || !addDevScraps(game)) {
+        return;
+      }
+      const ui = requireUi();
+      ui.updateHud(game);
+      if (game.status === "paused") {
+        ui.showPause(game);
+      }
+    },
+    onDevAddCredits: () => {
+      if (!game || !addDevCredits(game)) {
         return;
       }
       const ui = requireUi();

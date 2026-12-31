@@ -500,6 +500,24 @@ export {
 } from "./loot";
 export type { ScrapDropDef } from "./loot";
 export {
+  BOSS_CREDIT_STANDARD_CHANCE,
+  CREDIT_COLOR,
+  CREDIT_CORE_COLOR,
+  CREDIT_DROP_AMOUNT,
+  CREDIT_DROP_ANGLE,
+  CREDIT_EDGE_COLOR,
+  CREDIT_PILE_RADIUS_MAX,
+  CREDIT_RADIUS,
+  DEV_CREDIT_CHEAT_AMOUNT,
+  ELITE_CREDIT_DROP_CHANCE,
+  MAX_CREDIT_DROPS,
+  claimBossFirstKillCredit,
+  cloneBossFirstKillCredits,
+  createDefaultBossFirstKillCredits,
+  hasBossFirstKillCredit,
+} from "./credits";
+export type { BossFirstKillCredits, BossFirstKillKind } from "./credits";
+export {
   JACKPOT_AMBER_COLOR,
   JACKPOT_BANNER_MS,
   JACKPOT_COIN_GRAVITY,

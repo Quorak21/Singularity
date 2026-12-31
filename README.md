@@ -25,6 +25,7 @@ Ouvrir l’URL affichée par Vite (par défaut `http://127.0.0.1:5173`).
 - Pause et stats live : **Tab**
 - Ouvrir un coffre à Scraps : **E** (à portée, si le coût est payable)
 - Ramasser un perk au sol : marcher dessus (Surcharge moteur, Cadence max, Bouclier, Jackpot, Joker)
+- Ramasser un Crédit : marcher dessus (puce cyan, persistante)
 - Level-up : clic sur une upgrade, ou touches **1 / 2 / 3**
 - Relancer : bouton **Rejouer** sur l’écran Game Over ou Victoire
 - Remise à zéro : bouton **Réinitialiser la sauvegarde** sur l’écran titre (double confirmation)
