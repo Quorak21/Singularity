@@ -210,8 +210,7 @@ function drawPerkGift(
   const def = perkDef(perkId);
   const size = radius * (0.72 + 0.28 * fade);
   const jackpot = perkId === "jackpot";
-  const joker = perkId === "joker";
-  const large = jackpot || joker;
+  const large = jackpot || perkId === "joker";
   gfx.circle(x, y + 3, size + (large ? 16 : 10));
   gfx.fill({ color: def.color, alpha: (large ? glow + 0.1 : glow) * fade });
   gfx.roundRect(x - size, y - size * 0.78, size * 2, size * 1.62, 5);
@@ -256,7 +255,12 @@ function drawPerkGift(
     gfx.closePath();
     gfx.stroke({ width: 2.2, color: def.coreColor, alpha: 0.95 * fade });
   } else if (perkId === "joker") {
-    gfx.arc(x, y - 1.5, 6.4, Math.PI * 1.05, Math.PI * 2.15);
+    const arcCx = x;
+    const arcCy = y - 1.5;
+    const arcR = 6.4;
+    const arcStart = Math.PI * 1.05;
+    gfx.moveTo(arcCx + Math.cos(arcStart) * arcR, arcCy + Math.sin(arcStart) * arcR);
+    gfx.arc(arcCx, arcCy, arcR, arcStart, Math.PI * 2.15);
     gfx.stroke({ width: 2.4, color: def.coreColor, alpha: 0.96 * fade });
     gfx.moveTo(x + 5.4, y + 1.2);
     gfx.lineTo(x, y + 5.2);

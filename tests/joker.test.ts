@@ -5,6 +5,9 @@ import {
   APOCALYPSE_MAX_ENEMIES,
   DEMON_ENEMY_ID,
   DEMON_SPAWN_DIST,
+  JOKER_BANNER_FADE_MS,
+  JOKER_BANNER_HOLD_MS,
+  JOKER_BANNER_MS,
   JOKER_OUTCOMES,
   JOKER_OUTCOME_IDS,
   MAX_ENEMIES,
@@ -90,7 +93,7 @@ describe("Joker", () => {
     expect(jokerOutcomeFromRoll(0.4)).toBe("apocalypse");
     expect(jokerOutcomeFromRoll(0.7)).toBe("demon");
     expect(jokerOutcomeFromRoll(0.9)).toBe("medoc");
-    expect(JOKER_OUTCOMES.demon.durationMs).toBe(60_000);
+    expect(JOKER_OUTCOMES.demon.durationMs).toBe(45_000);
     expect(MEDOC_HUE_PERIOD_MS).toBeGreaterThanOrEqual(6000);
 
     const counts: Record<JokerOutcomeId, number> = {
@@ -125,6 +128,13 @@ describe("Joker", () => {
     expect(game.perks).toHaveLength(0);
     expect(game.activeJoker?.id).toBe("effetsDoubles");
     expect(game.jokerBanner).toBe("Effets doublés");
+    expect(JOKER_BANNER_HOLD_MS).toBe(5000);
+    expect(JOKER_BANNER_MS).toBe(JOKER_BANNER_HOLD_MS + JOKER_BANNER_FADE_MS);
+    stepMs(game, 4000);
+    expect(game.jokerBanner).toBe("Effets doublés");
+    expect(game.jokerBannerMs).toBeGreaterThan(JOKER_BANNER_FADE_MS);
+    stepMs(game, JOKER_BANNER_MS);
+    expect(game.jokerBanner).toBeNull();
   });
 
   it("démarre et termine Effets doublés, avec perk de base doublé", () => {
@@ -206,15 +216,15 @@ describe("Joker", () => {
     expect(afterGem?.value ?? 0).toBeCloseTo(afterXp);
   });
 
-  it("fait chasser Le Démon 60 s, invincible, puis récompense la survie", () => {
+  it("fait chasser Le Démon 45 s, invincible, puis récompense la survie", () => {
     const game = createGame({ seed: 3805, autoSpawn: false });
     isolate(game);
     startJokerOutcome(game, "demon");
     const demon = livingDemon(game);
     expect(demon).toBeDefined();
     expect(demon?.defId).toBe(DEMON_ENEMY_ID);
-    expect(game.activeJoker?.remainingMs ?? 0).toBeGreaterThan(59_000);
-    expect(game.activeJoker?.durationMs).toBe(60_000);
+    expect(game.activeJoker?.remainingMs ?? 0).toBeGreaterThan(44_000);
+    expect(game.activeJoker?.durationMs).toBe(45_000);
     const dist = Math.hypot((demon?.x ?? 0) - game.player.x, (demon?.y ?? 0) - game.player.y);
     expect(dist).toBeGreaterThan(DEMON_SPAWN_DIST - 80);
 
@@ -284,12 +294,12 @@ describe("Joker", () => {
     stepGame(godGame, idle(), FIXED_DT);
     expect(godGame.player.hp).toBe(godHp);
 
-    stepMs(game, 30_000);
+    stepMs(game, 22_000);
     expect(livingDemon(game)).toBeDefined();
-    expect(game.activeJoker?.remainingMs ?? 0).toBeGreaterThan(28_000);
+    expect(game.activeJoker?.remainingMs ?? 0).toBeGreaterThan(21_000);
 
     const objectsBefore = Object.keys(game.runObjects).length;
-    stepMs(game, 30_400);
+    stepMs(game, 23_400);
     expect(livingDemon(game)).toBeUndefined();
     expect(game.activeJoker).toBeNull();
     expect(scrapTotal(game)).toBeGreaterThanOrEqual(getScrapChestCost(0) * 4 - 2);
@@ -356,12 +366,12 @@ describe("Joker", () => {
     startJokerOutcome(game, "demon");
     stepMs(game, 1500);
     const remaining = game.activeJoker?.remainingMs ?? 0;
-    expect(remaining).toBeLessThan(60_000);
+    expect(remaining).toBeLessThan(45_000);
     game.forcedJokerOutcome = "apocalypse";
     placeJoker(game, 0, 0);
     stepGame(game, idle(), FIXED_DT);
     expect(game.activeJoker?.id).toBe("demon");
-    expect(game.activeJoker?.remainingMs ?? 0).toBeGreaterThan(59_000);
+    expect(game.activeJoker?.remainingMs ?? 0).toBeGreaterThan(44_000);
     expect(game.enemies.filter((enemy) => enemy.defId === DEMON_ENEMY_ID)).toHaveLength(1);
     expect(isJokerOutcomeActive(game, "apocalypse")).toBe(false);
     expect(game.jokerBannerDetail).toContain("prolongée");

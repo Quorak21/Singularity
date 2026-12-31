@@ -5,7 +5,7 @@ Historique des PR mergées, de la plus récente à la plus ancienne.
 ## PR #38 — Joker
 
 - **Joker** : 5ᵉ perk au sol, très rare (~4 % des drops de perk). Même plafond de **3** cadeaux, **30 s** max au sol, ramassage au contact. **Non aspiré** par l’aimant à XP. Visuel : gros cadeau violet sombre, symbole `?`, halo doux
-- Au ramassage, une issue parmi 4, bannière centrée calme (~**2,5 s**) avec le nom et une ligne : **Effets doublés** (**20 s**, perks actifs rafraîchis et doublés, plus un perk de base aléatoire doublé), **Apocalypse** (**20 s**, spawn ×10, plafond **350**, kills ×3 XP et ×3 Scraps, fenêtres boss inchangées), **Le Démon** (**60 s**, chasseur invincible à ~85 % de la marche, contact lourd, Dash et `F1` protègent), **Médoc mystère** (**60 s**, contrôles inversés, teinte lente, balancement doux, XP ×2)
+- Au ramassage, une issue parmi 4, bannière centrée calme (~**5 s**, puis fondu) avec le nom et une ligne : **Effets doublés** (**20 s**, perks actifs rafraîchis et doublés, plus un perk de base aléatoire doublé), **Apocalypse** (**20 s**, spawn ×10, plafond **350**, kills ×3 XP et ×3 Scraps, fenêtres boss inchangées), **Le Démon** (**45 s**, chasseur invincible à ~85 % de la marche, contact lourd, Dash et `F1` protègent), **Médoc mystère** (**60 s**, contrôles inversés, teinte lente, balancement doux, XP ×2)
 - Une seule issue Joker à la fois. Un second Joker pendant une issue **prolonge** calmement l’issue en cours. Les événements dynamiques continuent ; Le Démon ignore recul, gravité, panne et dégâts. Si l’exo survit au Démon : Scraps ≈ **4** coffres + un objet de la pool. Mort : Game Over normal
 - `F2` : **Spawn Joker** et **Joker : <issue>** (cycle, aléatoire par défaut)
 - Version `0.0.38`

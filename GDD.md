@@ -283,7 +283,7 @@ Déjà en jeu :
 - **Joker** : très rare (~4 % des drops de perk), **non aspiré** par l’aimant à XP. Au ramassage, une issue, bannière calme :
   - **Effets doublés** : 20 s, perks actifs rafraîchis et doublés, plus un perk de base aléatoire doublé
   - **Apocalypse** : 20 s, spawn ×10, plafond d’ennemis relevé, kills ×3 XP et ×3 Scraps ; les fenêtres boss restent inchangées
-  - **Le Démon** : 60 s, chasseur invincible ; survie = Scraps et un objet ; mort = Game Over normal
+  - **Le Démon** : 45 s, chasseur invincible ; survie = Scraps et un objet ; mort = Game Over normal
   - **Médoc mystère** : 60 s, contrôles inversés, teinte lente, balancement doux, XP ×2
 - Une seule issue Joker à la fois. Un second Joker **prolonge** l’issue en cours. Les événements dynamiques continuent ; Le Démon ignore recul, gravité et panne énergétique
 

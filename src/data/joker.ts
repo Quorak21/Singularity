@@ -40,8 +40,8 @@ export const JOKER_OUTCOMES: Record<JokerOutcomeId, JokerOutcomeDef> = {
     id: "demon",
     name: "Le Démon",
     banner: "Le Démon",
-    description: "Survivez 60 s. Il ne peut pas être détruit.",
-    durationMs: 60_000,
+    description: "Survivez 45 s. Il ne peut pas être détruit.",
+    durationMs: 45_000,
     weight: 0.2,
   },
   medoc: {
@@ -58,8 +58,9 @@ export const JOKER_OUTCOMES: Record<JokerOutcomeId, JokerOutcomeDef> = {
 export const PERK_JOKER_DROP_WEIGHT = 0.04;
 
 export const JOKER_PERK_RADIUS = 32;
-export const JOKER_BANNER_MS = 2500;
-export const JOKER_BANNER_FADE_MS = 420;
+export const JOKER_BANNER_HOLD_MS = 5000;
+export const JOKER_BANNER_FADE_MS = 700;
+export const JOKER_BANNER_MS = JOKER_BANNER_HOLD_MS + JOKER_BANNER_FADE_MS;
 export const JOKER_DOUBLE_FACTOR = 2;
 export const JOKER_BASIC_PERK_IDS: ReadonlyArray<TimedPerkId> = [
   "surchargeMoteur",
