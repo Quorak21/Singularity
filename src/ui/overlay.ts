@@ -290,7 +290,6 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
     jackpotRollHud,
     jackpotBanner,
     jokerBanner,
-    jokerHud,
   );
   const metaHud = el("div", "hud-meta");
   const palierHud = el("div", "hud-palier", "Palier 1");
@@ -299,7 +298,7 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
   metaHud.append(palierHud, kills, scraps);
   const invincibleBadge = el("div", "dev-badge hidden", "DEV · INVINCIBLE");
   const hudPauseHint = el("div", "hud-hint", "Tab · Pause");
-  hud.append(hudLeft, hudTop, metaHud, invincibleBadge, hudPauseHint);
+  hud.append(hudLeft, hudTop, jokerHud, metaHud, invincibleBadge, hudPauseHint);
 
   const devPanel = el("div", "dev-panel hidden");
   let jokerCycleBtn: HTMLButtonElement | null = null;
@@ -1050,8 +1049,8 @@ export function createUi(host: HTMLElement, handlers: UiHandlers): GameUi {
         for (const joker of liveJokers) {
           const outcome = jokerOutcomeDef(joker.id);
           const chip = el("div", "hud-joker");
-          const name = el("div", "hud-joker-name", outcome.id === "apocalypse" ? "APOCALYPSE" : outcome.name);
-          const time = el("div", "hud-joker-time", formatJokerHudTime(joker.remainingMs));
+          const name = el("span", "hud-joker-name", outcome.id === "apocalypse" ? "APOCALYPSE" : outcome.name);
+          const time = el("span", "hud-joker-time", formatJokerHudTime(joker.remainingMs));
           chip.append(name, time);
           jokerHud.append(chip);
         }
